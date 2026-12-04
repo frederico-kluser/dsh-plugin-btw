@@ -823,6 +823,16 @@ async function main() {
   await page.goto(process.env.DSH_URL, { waitUntil: 'domcontentloaded', timeout: 60000 })
   const shell = await lib.waitShell(page)
   gate('shell renderiza', shell, shell ? 'body com texto' : 'body vazio em 60 s')
+  // E6: o erro de `openContent` SEM sessão em tela é medido antes de qualquer
+  // workspace (o alpha.3 cria um "default workspace" ~1 s depois do boot).
+  const openWithoutSession = await page.evaluate(() => globalThis.__btwSpike?.openExpanded('sidebar') ?? null)
+  report.extra.openContentWithoutSession = openWithoutSession
+  note(
+    'E6',
+    'openContent/overlay sem sessão em tela (erro registrado)',
+    openWithoutSession !== null && openWithoutSession.ok === false && typeof openWithoutSession.error === 'string',
+    JSON.stringify(openWithoutSession),
+  )
   await lib.waitComposer(page)
 
   // Estado SEM workspace (E4 documenta o limite): compositor inerte e sem cartão.
@@ -833,15 +843,7 @@ async function main() {
     phase: document.querySelector('[data-content-phase]')?.getAttribute('data-content-phase') ?? null,
   }))
   report.extra.e4NoWorkspace = noWorkspace
-
-  // E6: `openContent` sem sessão em tela deve falhar de forma explícita.
-  const openWithoutSession = await page.evaluate(() => globalThis.__btwSpike?.openExpanded('sidebar') ?? null)
-  report.extra.openContentWithoutSession = openWithoutSession
-  gate(
-    'E6 openContent/overlay sem sessão em tela registra erro explícito',
-    openWithoutSession !== null && openWithoutSession.ok === false && typeof openWithoutSession.error === 'string',
-    JSON.stringify(openWithoutSession),
-  )
+  report.extra.bootNotice = await lib.dismissBootNotice(page)
 
   const bootIntro = await lib.introspect(page)
   report.extra.introspectBoot = bootIntro

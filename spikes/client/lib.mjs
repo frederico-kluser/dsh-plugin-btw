@@ -56,6 +56,21 @@ export async function waitComposer(page, ms = 30000) {
   return waitFor(async () => (await page.locator('[data-composer-input]').count()) > 0, ms, 250)
 }
 
+/**
+ * Fecha o modal "Preview Notice" que o perfil web mostra no primeiro boot
+ * (a máscara dele intercepta todo clique da página).
+ * @param page - página com a shell montada.
+ * @returns `{ shown }` — se o modal estava aberto.
+ */
+export async function dismissBootNotice(page) {
+  const button = page.getByRole('button', { name: 'Continue', exact: true }).first()
+  if ((await button.count()) === 0) return { shown: false }
+  if (!(await button.isVisible().catch(() => false))) return { shown: false }
+  await button.click({ timeout: 8000 }).catch(() => {})
+  await sleep(300)
+  return { shown: true }
+}
+
 /** `[data-composer-input]` está editável? */
 export async function composerEditable(page) {
   return (await page.locator('[data-composer-input][contenteditable="true"]').count()) > 0
@@ -70,7 +85,12 @@ export async function composerEditable(page) {
  * @param root - diretório a adotar como workspace (normalmente `$E2E_WS`).
  */
 export async function connectWorkspace(page, root) {
+  const notice = await dismissBootNotice(page)
   if (await composerEditable(page)) return { ok: true, skipped: true }
+  // O alpha.3 cria um "default workspace" no primeiro uso do perfil: se ele
+  // destravar o compositor em ~4 s, não é preciso escolher diretório.
+  const auto = await waitFor(() => composerEditable(page), 4000, 100)
+  if (auto) return { ok: true, skipped: true, autoWorkspace: true, notice }
   const drawerExpected = await page.evaluate(
     () => window.innerWidth < 768 && !document.documentElement.hasAttribute('data-windows-titlebar'),
   )
@@ -94,7 +114,7 @@ export async function connectWorkspace(page, root) {
   await pathInput.press('Enter')
   await dialog.getByRole('button', { name: 'Open', exact: true }).click()
   const editable = await waitFor(() => composerEditable(page), 30000, 250)
-  return { ok: editable, skipped: false }
+  return { ok: editable, skipped: false, autoWorkspace: false, notice }
 }
 
 /** Garante compositor editável (reconecta o workspace se preciso). */
