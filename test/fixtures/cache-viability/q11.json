@@ -5,7 +5,7 @@
   "mode": "mock",
   "prefixTokens": 50000,
   "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
-  "generatedAt": "2026-12-04T23:39:46.417Z",
+  "generatedAt": "2026-12-04T23:44:06.411Z",
   "records": [
     {
       "repId": "q11",
@@ -43,7 +43,7 @@
           "usd": 0.0000016499999999999999
         }
       ],
-      "durationMs": 209
+      "durationMs": 186
     }
   ]
 }

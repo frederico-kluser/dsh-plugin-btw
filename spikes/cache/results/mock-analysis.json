@@ -6,13 +6,13 @@
       "scale": 1,
       "prefixTokens": 50000,
       "seed": 20261204,
-      "startedAt": "2026-12-04T23:35:39.683Z",
-      "elapsedMs": 66601,
+      "startedAt": "2026-12-04T23:40:11.553Z",
+      "elapsedMs": 54693,
       "exitCode": 0,
       "ledger": {
         "capUsd": 2,
-        "spentUsd": 0.0002739,
-        "calls": 166
+        "spentUsd": 0.0003267,
+        "calls": 198
       },
       "records": 8,
       "invalidReps": 0,
@@ -34,7 +34,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 4.762917000000016,
+        "ttfbMedian": 5.811792000000423,
         "values": [
           0
         ]
@@ -50,7 +50,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 8.282790999997815,
+        "ttfbMedian": 7.874791000002006,
         "values": [
           0
         ]
@@ -66,7 +66,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 4.762917000000016,
+        "ttfbMedian": 5.811792000000423,
         "values": [
           0
         ]
@@ -82,7 +82,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 8.282790999997815,
+        "ttfbMedian": 7.874791000002006,
         "values": [
           0
         ]
@@ -127,7 +127,7 @@
       "mean": 0,
       "best3": 0,
       "cost": 0.0000016499999999999999,
-      "ttfbMedian": 5.190958999999566,
+      "ttfbMedian": 16.418750000004366,
       "values": [
         0
       ]
@@ -152,7 +152,7 @@
             "user"
           ],
           "cost": 0.0000032999999999999997,
-          "ttfbMedian": 13.663832999998704
+          "ttfbMedian": 12.2032500000023
         },
         "c": {
           "n": 0,
@@ -194,7 +194,7 @@
             "user"
           ],
           "cost": 0.0000032999999999999997,
-          "ttfbMedian": 9.669207999999344
+          "ttfbMedian": 13.539458499999455
         }
       },
       "framing": "d0"
@@ -344,15 +344,13 @@
         "pass": true
       },
       "c2": {
-        "identical": false,
-        "systemEqual": false,
-        "toolsEqual": false,
-        "commonMessages": 0,
+        "identical": true,
+        "systemEqual": true,
+        "toolsEqual": true,
+        "commonMessages": 3,
         "parentMessages": 3,
-        "lateralMessages": 0,
-        "reasons": [
-          "pedido ausente no observador"
-        ]
+        "lateralMessages": 5,
+        "reasons": []
       },
       "c3": {
         "measured": true,

@@ -4,13 +4,13 @@
   "scale": 1,
   "prefixTokens": 50000,
   "seed": 20261204,
-  "startedAt": "2026-12-04T23:35:39.683Z",
-  "elapsedMs": 66601,
+  "startedAt": "2026-12-04T23:40:11.553Z",
+  "elapsedMs": 54693,
   "exitCode": 0,
   "ledger": {
     "capUsd": 2,
-    "spentUsd": 0.0002739,
-    "calls": 166
+    "spentUsd": 0.0003267,
+    "calls": 198
   },
   "records": 8,
   "invalidReps": 0,
