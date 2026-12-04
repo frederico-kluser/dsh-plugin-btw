@@ -11,6 +11,7 @@ import { describe, it } from 'node:test'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { dshSkip, loadDsh } from '../../helpers/dsh-loader.ts'
 import { chunksOf, type ScriptedTurn } from '../../helpers/scripted-adapter.ts'
+import { createRecordingAdapter } from '../../helpers/recording-adapter.ts'
 import { composeLight, type LightComposition } from '../../helpers/composition.ts'
 
 const skip = dshSkip()
@@ -238,6 +239,45 @@ describe('scripted-adapter: composição real do LlmRuntime', { skip }, () => {
     const dsh = await loadDsh()
     await withLight({}, async (composition) => {
       assert.ok(composition.adapter.adapter instanceof dsh.llm.LlmAdapter)
+    })
+  })
+})
+
+describe('recording-adapter', { skip }, () => {
+  it('grava cada request e responde sempre com o mesmo texto', async () => {
+    const dsh = await loadDsh()
+    await withLight({}, async (composition) => {
+      const recording = createRecordingAdapter(dsh, { reply: 'gravado' })
+      const dispose = recording.register(composition.ctx, ['rec'])
+      try {
+        const first = await collect(composition.ctx.llm.stream({ provider: 'rec', model: 'rec-model', messages: MESSAGES as never }))
+        const second = await collect(composition.ctx.llm.stream({ provider: 'rec', model: 'rec-model', messages: MESSAGES as never }))
+        const textOf = (chunks: StreamChunk[]): string => chunks
+          .filter(chunk => chunk.type === 'text-delta')
+          .map(chunk => (chunk as { text: string }).text)
+          .join('')
+        assert.equal(textOf(first), 'gravado')
+        assert.equal(textOf(second), 'gravado', 'o turno é repetido (repeatLast)')
+        assert.equal(recording.requests.length, 2)
+        assert.equal(recording.requests[0]?.provider, 'rec')
+        assert.equal(recording.calls.length, 2, 'requests é a view viva de calls')
+      } finally {
+        dispose()
+      }
+    })
+  })
+
+  it('modelInfo do recording-adapter chega ao prepared.toolUpdate', async () => {
+    const dsh = await loadDsh()
+    await withLight({}, async (composition) => {
+      const recording = createRecordingAdapter(dsh, { modelInfo: { toolUpdate: 'addition-only' } })
+      const dispose = recording.register(composition.ctx, ['rec'])
+      try {
+        const prepared = await composition.ctx.llm.prepareCall({ provider: 'rec', model: 'rec-model' })
+        assert.equal(prepared.toolUpdate, 'addition-only')
+      } finally {
+        dispose()
+      }
     })
   })
 })
