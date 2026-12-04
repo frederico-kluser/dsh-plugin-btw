@@ -252,6 +252,7 @@ function emitTypes(pkgDir) {
       moduleResolution: 'Bundler',
       skipLibCheck: true,
       types: [],
+      rootDir: './src',
       outDir: './lib',
     },
     files: ['./src/types.ts'],
