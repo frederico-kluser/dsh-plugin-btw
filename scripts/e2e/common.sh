@@ -199,17 +199,29 @@ e2e_start_server() {
   export E2E_PORT
 }
 
+# Processo vivo de verdade: um zumbi já morreu (só espera o `wait` o recolher);
+# `kill -0` responde "sim" para zumbi e faria o stop esperar os 10 s à toa.
+e2e_pid_alive() {
+  local p=$1 state
+  kill -0 "$p" 2>/dev/null || return 1
+  state=$(ps -p "$p" -o stat= 2>/dev/null | tr -d '[:space:]')
+  case "$state" in
+    Z*) return 1 ;;
+  esac
+  return 0
+}
+
 # e2e_stop_server [pid] — TERM, aguarda até 10 s (40 × 0,25 s), KILL se preciso.
 e2e_stop_server() {
   local pid=${1:-${E2E_SERVER_PID:-}} i=0
   [ -n "$pid" ] || return 0
-  kill -0 "$pid" 2>/dev/null || {
+  if ! e2e_pid_alive "$pid"; then
     wait "$pid" 2>/dev/null || true
     return 0
-  }
+  fi
   kill -TERM "$pid" 2>/dev/null || true
   while [ "$i" -lt 40 ]; do
-    if ! kill -0 "$pid" 2>/dev/null; then
+    if ! e2e_pid_alive "$pid"; then
       wait "$pid" 2>/dev/null || true
       return 0
     fi

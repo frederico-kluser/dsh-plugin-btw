@@ -76,9 +76,14 @@ mkdir -p "$OUT_DIR" ||
 
 server_started=0
 child_started=0
+child_pid=""
 cleanup() {
   local rc=$?
   trap - EXIT INT TERM HUP
+  if [ -n "$child_pid" ] && kill -0 "$child_pid" 2>/dev/null; then
+    kill -TERM "$child_pid" 2>/dev/null || true
+    wait "$child_pid" 2>/dev/null || true
+  fi
   if [ "$server_started" = 1 ]; then
     e2e_stop_server "$E2E_SERVER_PID"
   fi
@@ -101,9 +106,15 @@ export DSH_URL="$E2E_URL" E2E_PORT E2E_SERVER_PID E2E_ROOT DSH_HOME E2E_WS E2E_S
 cd "$repo" ||
   e2e_die "não foi possível entrar na raiz do repo: $repo" "rode o script pelo caminho do repositório"
 
+# O filho roda em BACKGROUND + `wait`: com o filho em foreground, o bash 3.2 do
+# macOS adia o trap de TERM até o filho terminar (um `sleep 120` seguraria o
+# wrapper por 2 minutos e deixaria o servidor órfão). `wait` é interrompido pelo
+# trap, que mata o filho antes de derrubar o servidor.
 child_started=1
+"$@" &
+child_pid=$!
 set +e
-"$@"
+wait "$child_pid"
 rc=$?
 set -e
 exit "$rc"
