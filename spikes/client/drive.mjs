@@ -335,9 +335,11 @@ async function runE7(page) {
   // Sessão NOVA: isola o E7 do estado herdado dos experimentos anteriores.
   const fresh = await lib.newSession(page)
   report.extra.e7Session = fresh
+  await lib.sleep(1500)
   await lib.waitTurnIdle(page)
   const requestsBefore = lib.mockRequestCount()
-  await lib.sendParent(page, 'E2E_PARENT_SLEEP')
+  const sent = await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
+  gate('E7 mensagem do pai entregue (turno iniciou)', sent.delivered, JSON.stringify(sent))
   const running = await lib.waitFor(async () => lib.turnRunning(page), 20000)
   // Âncora forte de "turno rodando": o cartão de bash em execução
   // (`sleep 12`) e o botão de parada presentes ao mesmo tempo.
@@ -396,8 +398,10 @@ async function runE7(page) {
   // CONTROLE: Esc×2 no compositor PARA o turno (o botão some e PARENT-FINISHED NÃO aparece).
   await lib.waitTurnIdle(page)
   await lib.newSession(page)
+  await lib.sleep(1500)
   const requestsBeforeControl = lib.mockRequestCount()
-  await lib.sendParent(page, 'E2E_PARENT_SLEEP')
+  const sentControl = await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
+  gate('E7 controle: mensagem entregue (turno iniciou)', sentControl.delivered, JSON.stringify(sentControl))
   const runningControl = await lib.waitFor(async () => lib.turnRunning(page), 20000)
   await lib.sleep(1200)
   const controlBefore = await lib.turnSnapshot(page)

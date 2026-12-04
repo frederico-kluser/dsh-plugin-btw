@@ -328,15 +328,40 @@ export async function waitTurnIdle(page, ms = 45000) {
 
 /**
  * Envia uma mensagem ao agente-pai pelo compositor (sentinela do mock da F0-06).
- * Espera o turno anterior terminar antes de digitar (não enfileira por engano).
+ *
+ * O alpha.3 às vezes engole a PRIMEIRA submissão de uma sessão recém-criada (o
+ * turno automático de contexto ainda está fechando e a mensagem vira apenas
+ * histórico, sem pedido ao modelo). Por isso a entrega é verificada e
+ * re-tentada: com `expectTurn`, "entregue" = botão de parada presente.
+ * @param page - página com a comissão montada.
+ * @param text - sentinela do mock.
+ * @param options.expectTurn - exige o turno em execução (padrão: turno OU texto no transcript).
  */
-export async function sendParent(page, text) {
+export async function sendParent(page, text, options = {}) {
+  const expectTurn = options.expectTurn === true
   await waitTurnIdle(page, 20000)
-  await clearDraft(page)
-  await composer(page).click()
-  await page.keyboard.type(text)
-  await page.keyboard.press('Enter')
-  await sleep(250)
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await clearDraft(page)
+    await composer(page).click()
+    await page.keyboard.type(text)
+    await page.keyboard.press('Enter')
+    if (expectTurn) {
+      if (await waitFor(() => turnRunning(page), 5000, 150)) {
+        await sleep(200)
+        return { delivered: true, attempt }
+      }
+    } else if (await waitFor(async () => {
+      if (await turnRunning(page)) return true
+      const chat = await page.evaluate(
+        () => document.querySelector('[data-conversation-region="chat"]')?.innerText ?? '',
+      )
+      return chat.includes(text)
+    }, 4000, 150)) {
+      await sleep(200)
+      return { delivered: true, attempt }
+    }
+  }
+  return { delivered: false, attempt: 3 }
 }
 
 /** Retrato da UI de turno/compositor (evidência de E7). */
