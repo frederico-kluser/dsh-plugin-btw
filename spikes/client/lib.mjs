@@ -364,6 +364,27 @@ export async function sendParent(page, text, options = {}) {
   return { delivered: false, attempt: 3 }
 }
 
+/**
+ * "Primer" de sessão: a PRIMEIRA submissão de uma sessão carrega um
+ * `<system-reminder>` como último user message, então a sentinela do mock não é
+ * detectada (resposta PARENT-OK, sem tool-call). Um turno curto de aquecimento
+ * absorve isso; o `E2E_PARENT_SLEEP` seguinte chega limpo (ver E7).
+ */
+export async function primeParent(page) {
+  await waitTurnIdle(page, 20000)
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await clearDraft(page)
+    await composer(page).click()
+    await page.keyboard.type('E2E_PARENT_PRIMER')
+    await page.keyboard.press('Enter')
+    const started = await waitFor(() => turnRunning(page), 6000, 100)
+    if (started || (await waitTurnIdle(page, 12000))) break
+  }
+  await waitTurnIdle(page, 20000)
+  await sleep(300)
+  return true
+}
+
 /** Retrato da UI de turno/compositor (evidência de E7). */
 export async function turnSnapshot(page) {
   return page.evaluate(() => {

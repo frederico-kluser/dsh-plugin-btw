@@ -336,7 +336,7 @@ async function runE7(page) {
   const fresh = await lib.newSession(page)
   report.extra.e7Session = fresh
   await lib.sleep(1500)
-  await lib.waitTurnIdle(page)
+  await lib.primeParent(page)
   const requestsBefore = lib.mockRequestCount()
   const sent = await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
   gate('E7 mensagem do pai entregue (turno iniciou)', sent.delivered, JSON.stringify(sent))
@@ -399,6 +399,7 @@ async function runE7(page) {
   await lib.waitTurnIdle(page)
   await lib.newSession(page)
   await lib.sleep(1500)
+  await lib.primeParent(page)
   const requestsBeforeControl = lib.mockRequestCount()
   const sentControl = await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
   gate('E7 controle: mensagem entregue (turno iniciou)', sentControl.delivered, JSON.stringify(sentControl))
@@ -581,7 +582,8 @@ async function runE6(page) {
 
   // P4: Stop não é impedido com o float aberto.
   await lib.clearDraft(page)
-  await lib.sendParent(page, 'E2E_PARENT_SLEEP')
+  await lib.primeParent(page)
+  await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
   const stop = lib.stopButton(page)
   const running = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
   await lib.focusComposer(page)
