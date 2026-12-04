@@ -1,0 +1,7 @@
+# Camada de bundle do dsh-plugin-btw: `dsh plugin --profile <web|desktop> add
+# dsh-btw-sidecar` insere esta linha na composição do perfil. O `name` é o NOME
+# DE PACOTE NU (não "./lib/index.js"): o DSH resolve o entry pelo manifesto.
+# Não duplique esta linha à mão; a configuração (`config`) do plugin entra na F3-06.
+- insert:
+    - id: dsh-btw-sidecar
+      name: 'dsh-btw-sidecar'

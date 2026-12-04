@@ -1,0 +1,156 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  BtwConfigError,
+  DEFAULT_BTW_CONFIG,
+  resolveConfig,
+  type BtwConfig,
+} from '../../src/shared/config.ts'
+
+const LITERAL: BtwConfig = {
+  enabled: true,
+  persistence: 'memory',
+  privateJsonl: { ttlDays: 7, maxRecords: 500 },
+  history: { maxExchanges: 20 },
+  limits: {
+    maxQuestionChars: 8000,
+    maxAnswerBytes: 262144,
+    maxActivePerSession: 1,
+    maxActiveGlobal: 4,
+    watchdogMs: 600000,
+  },
+  model: { sideEffort: 'inherit', maxTokens: 16384 },
+  sessionIdPolicy: 'omit',
+  suffixFraming: 'append',
+  expanded: 'auto',
+  promotion: { enabled: true, delivery: 'parent' },
+  fallbackCommand: { enabled: false },
+  allowSubagentSessions: false,
+  cost: { show: true },
+}
+
+function bad(value: unknown): BtwConfigError {
+  try {
+    resolveConfig(value as never)
+  } catch (error) {
+    assert.ok(error instanceof BtwConfigError, 'deve lançar BtwConfigError')
+    return error
+  }
+  assert.fail('resolveConfig deveria lançar BtwConfigError')
+}
+
+test('DEFAULT_BTW_CONFIG é exatamente a tabela §5.4', () => {
+  assert.deepEqual(DEFAULT_BTW_CONFIG, LITERAL)
+})
+
+test('resolveConfig() / ({}) / (undefined) devolvem o padrão em objeto NOVO', () => {
+  for (const value of [resolveConfig(), resolveConfig({}), resolveConfig(undefined)]) {
+    assert.deepEqual(value, LITERAL)
+    assert.notEqual(value, DEFAULT_BTW_CONFIG)
+    assert.notEqual(value.limits, DEFAULT_BTW_CONFIG.limits)
+  }
+})
+
+test('merge parcial muda só o que foi passado', () => {
+  const config = resolveConfig({ limits: { watchdogMs: 60000 }, history: { maxExchanges: 5 }, persistence: 'none' })
+  assert.equal(config.limits.watchdogMs, 60000)
+  assert.equal(config.history.maxExchanges, 5)
+  assert.equal(config.persistence, 'none')
+  assert.equal(config.limits.maxQuestionChars, 8000)
+  assert.equal(config.model.maxTokens, 16384)
+})
+
+test('resultado é congelado em profundidade e mutação lança TypeError', () => {
+  const config = resolveConfig()
+  assert.ok(Object.isFrozen(config))
+  assert.ok(Object.isFrozen(config.limits))
+  assert.ok(Object.isFrozen(config.privateJsonl))
+  assert.throws(() => {
+    ;(config as { limits: { watchdogMs: number } }).limits.watchdogMs = 1
+  }, TypeError)
+})
+
+test('valores inválidos são rejeitados com o caminho exato no problema', () => {
+  const cases: Array<[unknown, string]> = [
+    [{ persistence: 'disk' }, 'persistence'],
+    [{ history: { maxExchanges: 0 } }, 'history.maxExchanges'],
+    [{ history: { maxExchanges: 101 } }, 'history.maxExchanges'],
+    [{ history: { maxExchanges: 2.5 } }, 'history.maxExchanges'],
+    [{ limits: { maxQuestionChars: -1 } }, 'limits.maxQuestionChars'],
+    [{ limits: { maxActivePerSession: 5, maxActiveGlobal: 2 } }, 'limits.maxActivePerSession'],
+    [{ model: { sideEffort: '' } }, 'model.sideEffort'],
+    [{ model: { sideEffort: 'Max' } }, 'model.sideEffort'],
+    [{ model: { maxTokens: 8 } }, 'model.maxTokens'],
+    [{ sessionIdPolicy: 'x' }, 'sessionIdPolicy'],
+    [{ suffixFraming: 'x' }, 'suffixFraming'],
+    [{ expanded: 'x' }, 'expanded'],
+    [{ promotion: { delivery: 'x' } }, 'promotion.delivery'],
+    [{ enabled: 'yes' }, 'enabled'],
+    [{ fallbackCommand: { enabled: 1 } }, 'fallbackCommand.enabled'],
+    [{ privateJsonl: { ttlDays: 0 } }, 'privateJsonl.ttlDays'],
+    [{ cost: { pricingOverride: { 'a/b': { offPeak: { hit: -1, miss: 0, out: 0 } } } } }, 'cost.pricingOverride.a/b.offPeak.hit'],
+    [{ limitz: {} }, 'limitz'],
+    [{ limits: { watchdog: {} } }, 'limits.watchdog'],
+  ]
+  for (const [value, path] of cases) {
+    const error = bad(value)
+    assert.equal(error.problems[0]?.path, path, `caminho do problema em ${JSON.stringify(value)}`)
+    assert.match(error.message, /^Erro: .+ — Solução: .+/m)
+  }
+})
+
+test('agrega múltiplos problemas numa chamada', () => {
+  const error = bad({ history: { maxExchanges: 0 }, model: { maxTokens: 8 } })
+  const paths = [...new Set(error.problems.map(problem => problem.path))]
+  assert.deepEqual(paths.sort(), ['history.maxExchanges', 'model.maxTokens'])
+})
+
+test('raiz null, array ou string é rejeitada', () => {
+  for (const value of [null, [], 'config', 42]) {
+    const error = bad(value)
+    assert.ok(error.problems.some(problem => problem.path === 'config'))
+  }
+})
+
+test('__proto__ injetado por JSON é rejeitado e não polui Object.prototype', () => {
+  const payload = JSON.parse('{"__proto__":{"enabled":false}}')
+  const error = bad(payload)
+  assert.ok(error.problems.some(problem => problem.path === '__proto__'))
+  assert.equal(({} as { enabled?: boolean }).enabled, undefined)
+})
+
+test('pricingOverride válido é clonado, congelado e preservado', () => {
+  const override = {
+    'deepseek-official/deepseek-flash': {
+      offPeak: { hit: 0.003, miss: 0.15, out: 0.6 },
+      peak: { hit: 0.006, miss: 0.3, out: 1.2 },
+    },
+  }
+  const config = resolveConfig({ cost: { show: false, pricingOverride: override } })
+  assert.deepEqual(config.cost.pricingOverride, override)
+  assert.notEqual(config.cost.pricingOverride, override)
+  assert.ok(Object.isFrozen(config.cost.pricingOverride))
+  assert.ok(Object.isFrozen(config.cost.pricingOverride?.['deepseek-official/deepseek-flash']))
+  assert.equal(Object.isFrozen(override), false)
+  assert.throws(() => {
+    ;(config.cost.pricingOverride as Record<string, unknown>)['x'] = {}
+  }, TypeError)
+})
+
+test('{ enabled: undefined } mantém o padrão', () => {
+  const config = resolveConfig({ enabled: undefined })
+  assert.equal(config.enabled, true)
+})
+
+test('cada chamada devolve objetos distintos', () => {
+  const first = resolveConfig()
+  const second = resolveConfig()
+  assert.notEqual(first, second)
+  assert.notEqual(first.limits, second.limits)
+  assert.notEqual(first.history, second.history)
+})
+
+test('cost sem pricingOverride não ganha a chave', () => {
+  const config = resolveConfig()
+  assert.deepEqual(config.cost, { show: true })
+})

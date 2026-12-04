@@ -1,0 +1,89 @@
+{
+  "name": "dsh-btw-sidecar",
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@11.23.0",
+  "description": "Pergunta lateral efêmera (/btw) para o DeepSeek Harness: sem ferramentas, sem escrever na sessão, preservando o prefixo de KV-cache.",
+  "main": "./lib/index.js",
+  "engines": {
+    "node": ">=24",
+    "dsh": "^0.2.3-alpha.3"
+  },
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.cjs"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.cjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-input-trigger",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0-alpha.2"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^28.0.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.3.2",
+    "@types/react-dom": "~19.3.0",
+    "jsdom": "29.1.1",
+    "playwright-core": "1.62.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsdown": "^0.22.2",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "setup:dev": "node scripts/setup-dev-env.mjs",
+    "check:lib": "node scripts/check-lib.mjs",
+    "typecheck": "node scripts/setup-dev-env.mjs --check && tsc -p tsconfig.json && tsc -p tsconfig.host.json && tsc -p tsconfig.client.json",
+    "build": "pnpm run typecheck && tsdown --config tsdown.config.ts",
+    "check": "pnpm run build && pnpm test && pnpm run check:lib",
+    "test": "node --test --test-reporter=spec \"test/unit/**/*.test.ts\" \"test/integration/**/*.test.ts\" \"test/client/**/*.test.ts\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/frederico-kluser/dsh-plugin-btw.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "btw",
+    "side-question"
+  ],
+  "bugs": {
+    "url": "https://github.com/frederico-kluser/dsh-plugin-btw/issues"
+  },
+  "homepage": "https://github.com/frederico-kluser/dsh-plugin-btw#readme"
+}

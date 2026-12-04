@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BTW">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#11131a"/>
+  <path d="M16 20h32a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H30l-9 8v-8h-5a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z" fill="#e8ecf4"/>
+  <circle cx="24" cy="32" r="3" fill="#11131a"/>
+  <circle cx="32" cy="32" r="3" fill="#11131a"/>
+  <circle cx="40" cy="32" r="3" fill="#11131a"/>
+</svg>
