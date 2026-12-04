@@ -29,3 +29,18 @@ Adotar **D1** se o *hit-rate* medido for ≥ 10 p.p. melhor que **D0**.
 ## Tarefas
 
 **F0-09**
+
+## Evidência (F0-09)
+
+Spike real **bloqueado na autenticação (HTTP 401)** com a chave disponível no
+ambiente do Mac; nenhuma chamada paga. Δ = mediana(D1) − mediana(D0) e Δ_pool dos
+28 pares (b-live + c + d + e) ficaram **não medidos**, portanto a **regra de troca
+não foi aplicada** e o status permanece **🟡 Provisório — D0** (anexar/fundir)
+até a F0-GATE ou uma reexecução da F0-09 com chave válida — ver
+[`docs/spikes/cache-viability.md`](../spikes/cache-viability.md).
+
+O harness da F0-09 já implementa as duas variantes exatamente como descritas
+(`side.ts`: D0 = prefixo balanceado + sufixo; D1 = corte até ao último `assistant`
+sem `tool-call` + reinjeção da cauda em `<recent-activity>`, args ≤ 400 chars),
+com par despachado concorrente no mesmo snapshot, ordem aleatória e Δ por par —
+pronto para medir D0 × D1 em b-live, b-hold, c, d e e.
