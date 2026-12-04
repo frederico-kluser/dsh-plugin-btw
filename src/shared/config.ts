@@ -1,0 +1,375 @@
+/**
+ * Configuração do plugin (ROADMAP §5.4) — neutra: sem Node, sem DOM, sem
+ * dependências. A F3-06 transforma isto num schema Cordis; F1-03/F1-07/F1-08
+ * apenas LEEM `BtwConfig`. Chave desconhecida em qualquer nível é erro.
+ */
+
+/** Recursão de parcial profundo (sem funções/arrays na config). */
+export type DeepPartial<T> = T extends (...args: never[]) => unknown
+  ? T
+  : T extends readonly unknown[]
+    ? T
+    : T extends object
+      ? { readonly [K in keyof T]?: DeepPartial<T[K]> }
+      : T
+
+/** Preço em US$ por 1M de tokens. */
+export interface BtwPrice {
+  readonly hit: number
+  readonly miss: number
+  readonly out: number
+}
+
+/** Preços de uma rota `<provider>/<model>` (off-peak e, opcionalmente, peak). */
+export interface BtwPricing {
+  readonly offPeak: BtwPrice
+  readonly peak?: BtwPrice
+}
+
+/** Overrides de preço por rota. */
+export type BtwPricingOverride = Readonly<Record<string, BtwPricing>>
+
+/** Modos de persistência do fio lateral (ADR-09). */
+export const PERSISTENCE_MODES = ['memory', 'none', 'private-jsonl'] as const
+/** Modo de persistência do fio lateral. */
+export type PersistenceMode = (typeof PERSISTENCE_MODES)[number]
+
+/** Política de `sessionId` na chamada lateral (ADR-04). */
+export const SESSION_ID_POLICIES = ['omit', 'pass-and-exclude'] as const
+/** Política de `sessionId` na chamada lateral. */
+export type SessionIdPolicy = (typeof SESSION_ID_POLICIES)[number]
+
+/** Enquadramento do sufixo lateral (ADR-06). */
+export const SUFFIX_FRAMINGS = ['append', 'cut-to-assistant'] as const
+/** Enquadramento do sufixo lateral. */
+export type SuffixFraming = (typeof SUFFIX_FRAMINGS)[number]
+
+/** Modo expandido do cartão (ADR-07; a F0-10 decide). */
+export const EXPANDED_MODES = ['auto', 'sidebar', 'overlay'] as const
+/** Modo expandido do cartão. */
+export type ExpandedMode = (typeof EXPANDED_MODES)[number]
+
+/** `delivery` da promoção a subagente (ADR-10). */
+export const PROMOTION_DELIVERIES = ['parent', 'caller'] as const
+/** `delivery` da promoção a subagente. */
+export type PromotionDelivery = (typeof PROMOTION_DELIVERIES)[number]
+
+/** Configuração completa do plugin (tudo `readonly`). */
+export interface BtwConfig {
+  readonly enabled: boolean
+  readonly persistence: PersistenceMode
+  readonly privateJsonl: {
+    readonly ttlDays: number
+    readonly maxRecords: number
+  }
+  readonly history: {
+    readonly maxExchanges: number
+  }
+  readonly limits: {
+    readonly maxQuestionChars: number
+    readonly maxAnswerBytes: number
+    readonly maxActivePerSession: number
+    readonly maxActiveGlobal: number
+    readonly watchdogMs: number
+  }
+  readonly model: {
+    readonly sideEffort: string
+    readonly maxTokens: number
+  }
+  readonly sessionIdPolicy: SessionIdPolicy
+  readonly suffixFraming: SuffixFraming
+  readonly expanded: ExpandedMode
+  readonly promotion: {
+    readonly enabled: boolean
+    readonly delivery: PromotionDelivery
+  }
+  readonly fallbackCommand: {
+    readonly enabled: boolean
+  }
+  readonly allowSubagentSessions: boolean
+  readonly cost: {
+    readonly show: boolean
+    readonly pricingOverride?: BtwPricingOverride
+  }
+}
+
+/** Um problema de configuração (caminho exato + explicação). */
+export interface BtwConfigProblem {
+  readonly path: string
+  readonly message: string
+}
+
+/** Erro de configuração com TODOS os problemas acumulados. */
+export class BtwConfigError extends Error {
+  readonly problems: readonly BtwConfigProblem[]
+
+  constructor(problems: readonly BtwConfigProblem[]) {
+    super(
+      problems
+        .map(problem => `Erro: ${problem.path || 'config'} ${problem.message} — Solução: corrija o valor`)
+        .join('\n'),
+    )
+    this.name = 'BtwConfigError'
+    this.problems = problems
+  }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) deepFreeze((value as Record<string, unknown>)[key])
+    Object.freeze(value)
+  }
+  return value
+}
+
+/** Padrões do ROADMAP §5.4 (congelados em profundidade). */
+export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
+  enabled: true,
+  persistence: 'memory',
+  privateJsonl: { ttlDays: 7, maxRecords: 500 },
+  history: { maxExchanges: 20 },
+  limits: {
+    maxQuestionChars: 8000,
+    maxAnswerBytes: 262144,
+    maxActivePerSession: 1,
+    maxActiveGlobal: 4,
+    watchdogMs: 600000,
+  },
+  model: { sideEffort: 'inherit', maxTokens: 16384 },
+  sessionIdPolicy: 'omit',
+  suffixFraming: 'append',
+  expanded: 'auto',
+  promotion: { enabled: true, delivery: 'parent' },
+  fallbackCommand: { enabled: false },
+  allowSubagentSessions: false,
+  cost: { show: true },
+})
+
+const INT_RANGES: Readonly<Record<string, readonly [number, number]>> = {
+  'privateJsonl.ttlDays': [1, 365],
+  'privateJsonl.maxRecords': [1, 100000],
+  'history.maxExchanges': [1, 100],
+  'limits.maxQuestionChars': [1, 100000],
+  'limits.maxAnswerBytes': [1024, 16777216],
+  'limits.maxActivePerSession': [1, 16],
+  'limits.maxActiveGlobal': [1, 64],
+  'limits.watchdogMs': [1000, 3600000],
+  'model.maxTokens': [16, 1000000],
+}
+
+const ENUMS: Readonly<Record<string, readonly string[]>> = {
+  persistence: PERSISTENCE_MODES,
+  sessionIdPolicy: SESSION_ID_POLICIES,
+  suffixFraming: SUFFIX_FRAMINGS,
+  expanded: EXPANDED_MODES,
+  'promotion.delivery': PROMOTION_DELIVERIES,
+}
+
+const BOOLEANS = ['enabled', 'promotion.enabled', 'fallbackCommand.enabled', 'allowSubagentSessions', 'cost.show']
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+/** Um nó da árvore de defaults, só para tipagem do merge. */
+type ConfigNode = Record<string, unknown>
+
+/**
+ * Faz o merge profundo dos defaults com o parcial, acumulando unknown keys e
+ * valores de tipo errado. `undefined` = ausente (mantém o default).
+ */
+function merge(
+  defaults: ConfigNode,
+  partial: Record<string, unknown>,
+  path: string,
+  problems: BtwConfigProblem[],
+): ConfigNode {
+  const output: ConfigNode = {}
+  for (const key of Object.keys(defaults)) {
+    const defaultValue = defaults[key]
+    const value = partial[key]
+    const childPath = path === '' ? key : `${path}.${key}`
+    if (isPlainObject(defaultValue)) {
+      if (value === undefined) {
+        output[key] = merge(defaultValue, {}, childPath, problems)
+      } else if (!isPlainObject(value)) {
+        problems.push({ path: childPath, message: 'deve ser um objeto' })
+        output[key] = merge(defaultValue, {}, childPath, problems)
+      } else {
+        output[key] = merge(defaultValue, value, childPath, problems)
+      }
+    } else {
+      output[key] = value === undefined ? defaultValue : value
+    }
+  }
+  for (const key of Object.keys(partial)) {
+    if (!Object.hasOwn(defaults, key)) {
+      const childPath = path === '' ? key : `${path}.${key}`
+      const valid = Object.keys(defaults).sort().join(', ')
+      problems.push({ path: childPath, message: `é chave desconhecida (válidas: ${valid})` })
+    }
+  }
+  return output
+}
+
+function look(target: ConfigNode, path: string): unknown {
+  let current: unknown = target
+  for (const part of path.split('.')) {
+    if (!isPlainObject(current)) return undefined
+    current = current[part]
+  }
+  return current
+}
+
+function validatePrice(value: unknown, path: string, problems: BtwConfigProblem[]): void {
+  if (!isPlainObject(value)) {
+    problems.push({ path, message: 'deve ser um objeto { hit, miss, out }' })
+    return
+  }
+  const valid = ['hit', 'miss', 'out']
+  for (const key of valid) {
+    const price = value[key]
+    if (!isFiniteNumber(price) || price < 0) {
+      problems.push({ path: `${path}.${key}`, message: 'deve ser um número finito >= 0 (US$ por 1M de tokens)' })
+    }
+  }
+  for (const key of Object.keys(value)) {
+    if (!valid.includes(key)) problems.push({ path: `${path}.${key}`, message: 'é chave desconhecida (válidas: hit, miss, out)' })
+  }
+}
+
+function validatePricingOverride(value: unknown, problems: BtwConfigProblem[]): void {
+  if (value === undefined) return
+  const path = 'cost.pricingOverride'
+  if (!isPlainObject(value)) {
+    problems.push({ path, message: 'deve ser um objeto <provider>/<model> -> { offPeak, peak? }' })
+    return
+  }
+  for (const route of Object.keys(value)) {
+    const pricing = value[route]
+    const routePath = `${path}.${route}`
+    if (!isPlainObject(pricing)) {
+      problems.push({ path: routePath, message: 'deve ser um objeto { offPeak, peak? }' })
+      continue
+    }
+    if (pricing['offPeak'] === undefined) problems.push({ path: `${routePath}.offPeak`, message: 'é obrigatório' })
+    else validatePrice(pricing['offPeak'], `${routePath}.offPeak`, problems)
+    if (pricing['peak'] !== undefined) validatePrice(pricing['peak'], `${routePath}.peak`, problems)
+    for (const key of Object.keys(pricing)) {
+      if (!['offPeak', 'peak'].includes(key)) {
+        problems.push({ path: `${routePath}.${key}`, message: 'é chave desconhecida (válidas: offPeak, peak)' })
+      }
+    }
+  }
+}
+
+/** Valida o objeto já mesclado (tipos, enums, faixas, cross-field e preços). */
+function validateConfig(config: ConfigNode, problems: BtwConfigProblem[]): void {
+  for (const path of BOOLEANS) {
+    if (typeof look(config, path) !== 'boolean') problems.push({ path, message: 'deve ser booleano' })
+  }
+  for (const [path, allowed] of Object.entries(ENUMS)) {
+    const value = look(config, path)
+    if (typeof value !== 'string' || !allowed.includes(value)) {
+      problems.push({ path, message: `deve ser um de ${allowed.join(' | ')}` })
+    }
+  }
+  for (const [path, [min, max]] of Object.entries(INT_RANGES)) {
+    const value = look(config, path)
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+      problems.push({ path, message: `deve ser um inteiro entre ${min} e ${max}` })
+    }
+  }
+  const sideEffort = look(config, 'model.sideEffort')
+  if (typeof sideEffort !== 'string' || !(sideEffort === 'inherit' || /^[a-z][a-z0-9-]{0,31}$/.test(sideEffort))) {
+    problems.push({ path: 'model.sideEffort', message: "deve ser 'inherit' ou casar /^[a-z][a-z0-9-]{0,31}$/" })
+  }
+  const perSession = look(config, 'limits.maxActivePerSession')
+  const global = look(config, 'limits.maxActiveGlobal')
+  if (isFiniteNumber(perSession) && isFiniteNumber(global) && perSession > global) {
+    problems.push({ path: 'limits.maxActivePerSession', message: 'deve ser <= limits.maxActiveGlobal' })
+  }
+}
+
+function clonePricingOverride(value: unknown): BtwPricingOverride | undefined {
+  if (!isPlainObject(value)) return undefined
+  const clone: Record<string, BtwPricing> = {}
+  for (const route of Object.keys(value)) {
+    const pricing = value[route] as Record<string, unknown>
+    const offPeak = pricing['offPeak'] as Record<string, number>
+    const entry: { offPeak: BtwPrice; peak?: BtwPrice } = {
+      offPeak: { hit: offPeak['hit'] as number, miss: offPeak['miss'] as number, out: offPeak['out'] as number },
+    }
+    const peak = pricing['peak'] as Record<string, number> | undefined
+    if (peak !== undefined) {
+      entry.peak = { hit: peak['hit'] as number, miss: peak['miss'] as number, out: peak['out'] as number }
+    }
+    clone[route] = entry
+  }
+  return deepFreeze(clone)
+}
+
+/**
+ * Resolve a configuração: merge profundo com `DEFAULT_BTW_CONFIG`, validação
+ * estrita (sem chaves desconhecidas) e resultado NOVO e congelado em
+ * profundidade. Lança `BtwConfigError` com todos os problemas.
+ */
+export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
+  const problems: BtwConfigProblem[] = []
+  const defaults = DEFAULT_BTW_CONFIG as unknown as ConfigNode
+  let merged: ConfigNode
+  if (partial === undefined) {
+    merged = merge(defaults, {}, '', problems)
+  } else if (!isPlainObject(partial)) {
+    problems.push({ path: 'config', message: 'deve ser um objeto de configuração' })
+    merged = merge(defaults, {}, '', problems)
+  } else {
+    const partialObject = { ...(partial as Record<string, unknown>) }
+    let pricingOverrideRaw: unknown
+    const costPartial = partialObject['cost']
+    if (isPlainObject(costPartial)) {
+      const costRest: Record<string, unknown> = {}
+      for (const key of Object.keys(costPartial)) {
+        if (key === 'show') {
+          costRest[key] = costPartial[key]
+        } else if (key === 'pricingOverride') {
+          pricingOverrideRaw = costPartial[key]
+        } else {
+          problems.push({ path: `cost.${key}`, message: 'é chave desconhecida (válidas: show, pricingOverride)' })
+        }
+      }
+      partialObject['cost'] = costRest
+    }
+    merged = merge(defaults, partialObject, '', problems)
+    validatePricingOverride(pricingOverrideRaw, problems)
+  }
+  const config = merged as unknown as BtwConfig
+  validateConfig(merged, problems)
+  if (problems.length > 0) throw new BtwConfigError(problems)
+
+  const pricingOverride = clonePricingOverride(
+    isPlainObject(partial) && isPlainObject((partial as Record<string, unknown>)['cost'])
+      ? ((partial as Record<string, Record<string, unknown>>)['cost'] as Record<string, unknown>)['pricingOverride']
+      : undefined,
+  )
+  const result: BtwConfig = {
+    enabled: config.enabled,
+    persistence: config.persistence,
+    privateJsonl: { ...config.privateJsonl },
+    history: { ...config.history },
+    limits: { ...config.limits },
+    model: { ...config.model },
+    sessionIdPolicy: config.sessionIdPolicy,
+    suffixFraming: config.suffixFraming,
+    expanded: config.expanded,
+    promotion: { ...config.promotion },
+    fallbackCommand: { ...config.fallbackCommand },
+    allowSubagentSessions: config.allowSubagentSessions,
+    cost: pricingOverride === undefined ? { show: config.cost.show } : { show: config.cost.show, pricingOverride },
+  }
+  return deepFreeze(result)
+}
