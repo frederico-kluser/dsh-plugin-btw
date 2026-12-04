@@ -19,9 +19,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type {
-  FinishReason, GenerateOptions, LlmAdapter, LlmResolvedModelInfo, StreamChunk, TokenUsage,
-} from '@deepseek-ai/dsh-llm'
+import type { FinishReason, GenerateOptions, LlmAdapter, LlmResolvedModelInfo, StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
 import type { Dsh } from './dsh-loader.ts'
 
 /** One scripted content block. `deltas` splits `text` into that many deltas (default 1). */
