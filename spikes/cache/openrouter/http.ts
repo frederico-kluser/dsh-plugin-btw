@@ -149,6 +149,8 @@ export interface ChatOptions {
   readonly signal?: AbortSignal
   /** Aborta ao 1.º delta de tool-call (ADR-05). */
   readonly abortOnToolCall?: boolean
+  /** Callback no 1.º delta (b-live: dispara o par D0×D1 no 1.º chunk). */
+  readonly onFirstDelta?: () => void
   readonly timeoutMs?: number
 }
 
@@ -198,6 +200,7 @@ export async function chat(options: ChatOptions): Promise<ChatResult> {
   let toolCallAttempted = false
   let firstToolCallMs: number | undefined
   let usage: ProviderUsage | undefined
+  let firstDeltaSeen = false
 
   try {
     const response = await fetch(`${OPENROUTER_BASE_URL}/chat/completions`, {
@@ -229,6 +232,10 @@ export async function chat(options: ChatOptions): Promise<ChatResult> {
         let event: any
         try { event = JSON.parse(data) } catch { continue }
         if (ttfbMs < 0) ttfbMs = performance.now() - started
+        if (!firstDeltaSeen && Array.isArray(event.choices) && event.choices.length > 0) {
+          firstDeltaSeen = true
+          options.onFirstDelta?.()
+        }
         if (event.usage !== undefined && event.usage !== null) usage = mapUsage(event.usage)
         const choice = Array.isArray(event.choices) ? event.choices[0] : undefined
         if (choice === undefined) continue
