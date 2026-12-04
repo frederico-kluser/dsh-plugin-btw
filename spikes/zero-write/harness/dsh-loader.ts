@@ -3,7 +3,7 @@
  *
  * F0-08 spike deliverable (`spikes/zero-write/harness/`), promoted by F1-06 to
  * `test/helpers/dsh-loader.ts`. The harness imports every runtime symbol from
- * `<DSH_CHECKOUT>/**/lib/index.js` with `pathToFileURL` so the composition runs
+ * `<DSH_CHECKOUT>/<pacote>/lib/index.js` with `pathToFileURL` so the composition runs
  * on the checkout's singletons (one `Context` class, one service registry) and
  * never on a second copy inside the plugin's `node_modules`.
  *
