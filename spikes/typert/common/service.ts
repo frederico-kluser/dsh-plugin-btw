@@ -175,7 +175,8 @@ export class BtwSidecarService extends TypertRemoteService {
       }
       if (instruction.mode === 'deaf') {
         // Ignora o signal DE PROPÓSITO: prova que o `finally` espera o gerador.
-        await delay(instruction.delayMs)
+        // `deaf:<ms>` — o ms vem no 1º argumento (não no delay padrão do eco).
+        await delay(instruction.count)
         call.normalEnd = true
         return
       }

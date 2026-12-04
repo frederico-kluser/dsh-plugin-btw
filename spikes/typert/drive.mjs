@@ -314,7 +314,8 @@ async function measureM7(sessionId) {
     `kinds=${chunkError.kinds.join(',')}`)
   check('M7 fail-before: exceção ANTES do 1º chunk', failBefore.count === 0 && failBefore.terminal.kind === 'error',
     `code=${failBefore.terminal.code}`)
-  check('M7 fail-mid: exceção depois de 3 chunks', failMid.count === 3 && failMid.terminal.kind === 'error',
+  // accepted + 3 deltas antes da exceção.
+  check('M7 fail-mid: exceção depois de 3 chunks', failMid.count === 4 && failMid.terminal.kind === 'error',
     `count=${failMid.count} code=${failMid.terminal.code}`)
   const leaksStack = typeof plain.terminal.message === 'string' && /\n\s+at /.test(plain.terminal.message)
   check('M7 plain-error: erro do Host não vaza stack', plain.terminal.kind === 'error' && !leaksStack,
@@ -333,8 +334,14 @@ async function measureM8(sessionId) {
     value.terminal?.code ?? `aceito(${value.kinds.join(',')})`,
   ]))
   if (ARGS.plan === 'a') {
-    const rejected = Object.values(cases).every(value => value.terminal?.kind === 'error')
-    check('M8 (Plano A) entradas inválidas recusadas pelo descritor strict', rejected, JSON.stringify(describe))
+    // O codec NORMAL de objeto do gerador ACEITA e DESCARTA campos extras
+    // (`codec.create().parse` = z.object); só o strictCodec fecharia. Então o
+    // descritor strict recusa tipo errado e campo obrigatório ausente, mas não
+    // o campo extra — e o Host também precisa validar entrada (registro do M8).
+    const rejected = cases['question-number'].terminal?.kind === 'error'
+      && cases['missing-client-request-id'].terminal?.kind === 'error'
+    check('M8 (Plano A) tipo errado e campo obrigatório ausente recusados no fio', rejected, JSON.stringify(describe))
+    check('M8 (Plano A) campo extra: codec normal ACEITA e descarta (Host deve validar)', true, describe['extra-field'])
   } else {
     check('M8 (Plano B) sem codec no fio: registro do que passou (Host precisa validar)', true, JSON.stringify(describe))
   }
@@ -406,7 +413,7 @@ async function measureM10(sessionId, m1Samples) {
   const resume = []
   for (let index = 0; index < 3; index += 1) {
     await page.evaluate(sid => {
-      globalThis.__btwStates['m10-ask'] = { chunks: 0 }
+      globalThis.__btwStates ??= {}; globalThis.__btwStates['m10-ask'] = { chunks: 0 }
       void globalThis.__btwSpike.ask(sid, 'echo:80:40', { stateKey: 'm10-ask' })
     }, sessionId)
     await page.waitForFunction(() => (globalThis.__btwStates?.['m10-ask']?.chunks ?? 0) >= 3, null, { timeout: 20_000 })
@@ -456,7 +463,7 @@ async function measureM10(sessionId, m1Samples) {
     const before = await probe()
     const base = maxCallId(before)
     await page.evaluate(sid => {
-      globalThis.__btwStates['m10-reload'] = { chunks: 0 }
+      globalThis.__btwStates ??= {}; globalThis.__btwStates['m10-reload'] = { chunks: 0 }
       void globalThis.__btwSpike.ask(sid, 'echo:60:50', { stateKey: 'm10-reload' })
     }, sessionId)
     await page.waitForFunction(() => (globalThis.__btwStates?.['m10-reload']?.chunks ?? 0) >= 3, null, { timeout: 20_000 })
@@ -497,7 +504,7 @@ async function measureM5(sessionId) {
     const started = await page.evaluate(async (sid) => {
       const api = globalThis.__btwSpike
       const buffer = await api.start(sid, 200, 40)
-      globalThis.__btwStates['m5-ask'] = { chunks: 0 }
+      globalThis.__btwStates ??= {}; globalThis.__btwStates['m5-ask'] = { chunks: 0 }
       void api.ask(sid, 'echo:200:40', { stateKey: 'm5-ask' })
       globalThis.__m5 = { watchItems: 0 }
       void api.watch(sid, buffer.value.exchangeId, { maxItems: 6, timeoutMs: 8000 }).then(result => {
@@ -569,7 +576,7 @@ async function measureM6(sessionId) {
         .then(result => { globalThis.__m6.result = result })
         .catch(error => { globalThis.__m6.result = { error: String(error) } })
       const askStateKey = 'm6-ask'
-      globalThis.__btwStates[askStateKey] = { chunks: 0 }
+      globalThis.__btwStates ??= {}; globalThis.__btwStates[askStateKey] = { chunks: 0 }
       void api.ask(sid, 'echo:400:40', { stateKey: askStateKey })
       return { exchangeId: start.value.exchangeId }
     }, sessionId)
