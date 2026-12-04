@@ -868,7 +868,7 @@ describe('oráculo de mundo (serialize.ts real)', () => {
             { provider: 'p', model: 'm', messages: history },
             connection,
             history,
-            new Map(),
+            new Map<string, never>(),
             () => undefined,
           )
           real = { ok: true }
