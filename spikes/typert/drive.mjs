@@ -430,6 +430,8 @@ async function measureM10(sessionId, m1Samples) {
 async function measureM5(sessionId) {
   const reloads = []
   for (let index = 0; index < 5; index += 1) {
+    const beforeStart = await probe()
+    const base = maxCallId(beforeStart)
     const opened = await page.evaluate(async (sid) => {
       const api = globalThis.__btwSpike
       const buffer = await api.start(sid, 200, 40)
@@ -445,8 +447,6 @@ async function measureM5(sessionId) {
     }, sessionId)
     await page.waitForFunction(() => (globalThis.__btwStates?.['m5-ask']?.chunks ?? 0) >= 3, null, { timeout: 20_000 })
     await page.waitForFunction(() => (globalThis.__m5?.watchItems ?? 0) >= 3, null, { timeout: 10_000 }).catch(() => {})
-    const before = await probe()
-    const base = maxCallId(before)
     const snapshot = await page.evaluate(() => ({ lastSeq: globalThis.__m5?.lastSeq ?? -1 }))
     await page.evaluate(({ exchangeId, lastSeq }) => {
       sessionStorage.setItem('spike.m5', JSON.stringify({ exchangeId, lastSeq, reloadAt: Date.now() }))
@@ -456,7 +456,7 @@ async function measureM5(sessionId) {
     sessionId = await reacquire()
     // O Host pode levar alguns instantes para ver o peer da página morrer.
     let aborted = []
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
       const after = await probe()
       aborted = after.calls
         .filter(call => callIdNumber(call) > base && call.method === 'ask')
@@ -611,20 +611,25 @@ async function measureTransportDecision(sessionId) {
     return { lived, releasedAfterMs }
   }, sessionId)
   const rows = report.measurements.m6 ?? []
-  const lossRows = rows.filter(row => row.technique !== 'reconnect')
-  const errorA = lossRows.length > 0 && lossRows.every(row => row.askTerminal === 'error')
-  const resumeB = lossRows.length > 0 && lossRows.every(row => row.generations >= 2 && row.duplicateLiveSeqs === 0)
+  const errorA = rows.length > 0 && rows.every(row => row.askTerminal === 'error')
+  // Retomada: só as amostras em que a portadora foi de fato cortada (ws.close
+  // forçado). `setOffline` NÃO afeta um WebSocket já aberto — o `generations`
+  // fica 1 e a amostra é registrada como não-aplicável, conforme o ROADMAP.
+  const effective = rows.filter(row => row.technique === 'ws-close')
+  const notAffected = rows.filter(row => row.generations < 2).length
+  const resumeB = effective.length > 0 && effective.every(row => row.generations >= 2 && row.duplicateLiveSeqs === 0)
   const releaseOk = release.lived === 0 && release.releasedAfterMs !== null && release.releasedAfterMs <= 1000
   const bAckOk = ackA.p95 !== null && ackB.p95 !== null && ackB.p95 <= ackA.p95 + 25
   const transport = bAckOk && resumeB && errorA && releaseOk ? 'b' : 'a'
   report.measurements.m10Transport = {
-    ackA, ackB, release, rule: { bAckOk, errorA, resumeB, releaseOk, lossSamples: lossRows.length }, decision: transport,
+    ackA, ackB, release, rule: { bAckOk, errorA, resumeB, releaseOk, effectiveLossRows: effective.length, notAffected }, decision: transport,
   }
   check('M10 regra: ACK (b) p95 <= ACK (a) p95 + 25 ms', bAckOk, `a.p95=${ackA.p95} b.p95=${ackB.p95}`)
   check('M10 regra: (a) termina em erro após a queda (todas as amostras)', errorA,
-    JSON.stringify(lossRows.map(row => row.askTerminal)))
-  check('M10 regra: (b)+$stream retoma após a queda sem duplicatas (todas)', resumeB,
-    JSON.stringify(lossRows.map(row => ({ g: row.generations, dup: row.duplicateLiveSeqs }))))
+    JSON.stringify(rows.map(row => row.askTerminal)))
+  check('M10 regra: (b)+$stream retoma após queda efetiva (ws.close) sem duplicatas', resumeB,
+    JSON.stringify(effective.map(row => ({ g: row.generations, dup: row.duplicateLiveSeqs })))
+    + ` naoAfetadas=${notAffected}`)
   check('M10 regra: Host libera buffers <= 1 s', releaseOk, `lived=${release.lived} releasedAfterMs=${release.releasedAfterMs}`)
   check(`M10 decisão do transporte pela regra numérica: manter (${transport})`, true,
     `a.p95=${ackA.p95} b.p95=${ackB.p95} bAckOk=${bAckOk} errorA=${errorA} resumeB=${resumeB} releaseOk=${releaseOk}`)
