@@ -148,10 +148,14 @@ export class Ledger {
     usage: unknown
     at?: Date | number
     estimated?: boolean
+    /** Custo REAL já apurado (ex.: `usage.cost` do OpenRouter); vence a tabela. */
+    usd?: number
   }): number {
     const usage = normalizeUsage(options.usage)
     const at = options.at ?? Date.now()
-    const usd = costUsd(usage, options.model, at)
+    const usd = typeof options.usd === 'number' && Number.isFinite(options.usd) && options.usd >= 0
+      ? options.usd
+      : costUsd(usage, options.model, at)
     this.calls.push({
       t: new Date(typeof at === 'number' ? at : at.getTime()).toISOString(),
       phase: options.phase,
