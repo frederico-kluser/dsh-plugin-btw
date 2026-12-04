@@ -613,8 +613,8 @@ async function runE6(page) {
 
   // P2: troca de sessão sem vazar estado (key = sessionId).
   const sessionA = await lib.sessionIdOf(page)
-  await page.getByRole('button', { name: 'New Session', exact: true }).first().click()
-  const sessionB = await lib.waitSessionChange(page, sessionA, 15000)
+  const created = await lib.newSession(page)
+  const sessionB = created.sessionId ?? (await lib.sessionIdOf(page))
   const cardInB = await lib.waitFor(async () => (await page.locator('[data-btw-card]').count()) === 1, 10000)
   if (sessionB !== null && cardInB) {
     await page.locator('[data-btw-card] [data-testid="btw-expand"]').click()

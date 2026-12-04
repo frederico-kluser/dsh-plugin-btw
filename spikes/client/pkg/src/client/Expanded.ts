@@ -79,6 +79,7 @@ function ExchangeView(props: {
   // cobriria a página inteira e interceptaria cliques do compositor. O overlay
   // do spike é um cartão flutuante ancorado no canto — nunca uma tela cheia.
   const baseStyle: Record<string, string | number> = {
+    boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
