@@ -56,7 +56,8 @@ function pricingOf(raw: any): ProviderPricing {
 export async function fetchCatalog(model: string): Promise<Catalog> {
   const models = await fetchJson(`${OPENROUTER_BASE_URL}/models`)
   const entry = Array.isArray(models?.data) ? models.data.find((candidate: any) => candidate?.id === model) : undefined
-  const endpoints = await fetchJson(`${OPENROUTER_BASE_URL}/models/${encodeURIComponent(model)}/endpoints`)
+  const encodedModel = model.split('/').map(part => encodeURIComponent(part)).join('/')
+  const endpoints = await fetchJson(`${OPENROUTER_BASE_URL}/models/${encodedModel}/endpoints`)
   const data = endpoints?.data ?? endpoints
   const list = Array.isArray(data?.endpoints) ? data.endpoints : []
   return {
