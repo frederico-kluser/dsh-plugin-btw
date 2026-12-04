@@ -122,8 +122,10 @@ async function openApp() {
   check('M0 a página responde (HTTP < 400)', status > 0 && status < 400, `HTTP ${status}`)
   await waitForSpike(page)
   check('M0 plugin do spike carregou (window.__btwSpike)', true)
-  await connectWorkspace(page, process.env.E2E_WS)
+  const route = await connectWorkspace(page, process.env.E2E_WS)
+  report.workspace = route
   const sessionId = await ensureLiveSession(page, page.locator('[data-composer-input]'))
+  report.sessionId = sessionId
   await page.evaluate(sid => { globalThis.__btwSession = sid }, sessionId)
   return sessionId
 }
