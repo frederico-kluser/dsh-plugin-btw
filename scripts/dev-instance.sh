@@ -103,7 +103,8 @@ cmd_start() {
     e2e_die 'plugin não construído (lib/index.js e lib/client.cjs ausentes)' 'pnpm run build'
 
   if [ ! -d "$DSH_HOME" ]; then
-    "$here/e2e/setup-isolated-home.sh" ||
+    # O setup só é informativo; o stdout do `start` é reservado para a linha de pronto.
+    "$here/e2e/setup-isolated-home.sh" >&2 ||
       e2e_die 'setup-isolated-home.sh falhou' 'veja a saída acima; o servidor não vai subir sem um home preparado'
   fi
 
