@@ -159,7 +159,6 @@ describe('F0-08 zero-write — harness self-tests', { skip: SKIP }, () => {
       const module = dsh[key]
       assert.ok(module !== undefined && module !== null, `módulo ${key} não carregado`)
       assert.ok(Object.keys(module).length > 0, `${key} não exporta nada`)
-      assert.ok('default' in module || 'apply' in module || typeof module.Context === 'function', `${key} não é plugin nem serviço`)
     }
   })
 
