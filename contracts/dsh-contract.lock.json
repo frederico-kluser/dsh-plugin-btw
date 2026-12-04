@@ -1,0 +1,792 @@
+{
+  "schema": 1,
+  "generator": "scripts/gen-contract-lock.mjs",
+  "dsh": {
+    "version": "0.2.3-alpha.3",
+    "describe": "dsh-v0.2.3-alpha.3",
+    "commit": "841f76d3c51966375ebed9b25512ebce4ac02079"
+  },
+  "seams": [
+    {
+      "id": "session.requestHeader",
+      "group": "session",
+      "file": "packages/core/session/src/index.ts",
+      "kind": "lit",
+      "anchor": "requestHeader(): EpochHeader | undefined {",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 706,
+      "text": "requestHeader(): EpochHeader | undefined {"
+    },
+    {
+      "id": "session.deriveMessages",
+      "group": "session",
+      "file": "packages/core/session/src/index.ts",
+      "kind": "lit",
+      "anchor": "deriveMessages(): Message[] {",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 778,
+      "text": "deriveMessages(): Message[] {"
+    },
+    {
+      "id": "session.toolHistory",
+      "group": "session",
+      "file": "packages/core/session/src/index.ts",
+      "kind": "lit",
+      "anchor": "toolHistory(): ToolHistory {",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 747,
+      "text": "toolHistory(): ToolHistory {"
+    },
+    {
+      "id": "session.seq",
+      "group": "session",
+      "file": "packages/core/session/src/index.ts",
+      "kind": "lit",
+      "anchor": "get seq(): SessionLogOffset {",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 490,
+      "text": "get seq(): SessionLogOffset {"
+    },
+    {
+      "id": "session.create",
+      "group": "session",
+      "file": "packages/core/session/src/index.ts",
+      "kind": "lit",
+      "anchor": "static create( id: SessionId, seed?: readonly SessionEvent[], header?: SessionHeader,",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 366,
+      "text": "static create( id: SessionId, seed?: readonly SessionEvent[], header?: SessionHeader,"
+    },
+    {
+      "id": "session.EpochHeader",
+      "group": "session",
+      "file": "packages/core/session/src/types.ts",
+      "kind": "iface",
+      "anchor": "EpochHeader",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 261,
+      "text": "export interface EpochHeader { config: LlmCallConfig adapterDefaults?: LlmCallConfigAdapterDefaults tools?: ToolSchema[] system?: never }"
+    },
+    {
+      "id": "session.SessionHeader",
+      "group": "session",
+      "file": "packages/core/session/src/types.ts",
+      "kind": "iface",
+      "anchor": "SessionHeader",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 95,
+      "text": "export interface SessionHeader { readonly version: typeof SESSION_FORMAT_VERSION readonly id: SessionId readonly createdAt: number readonly cwd?: string readonly parentSession?: SessionId readonly isSeeded: boolean readonly origin?: SessionOrigin readonly delegationDepth?: number readonly agentPreset?: string }"
+    },
+    {
+      "id": "session.formatVersion",
+      "group": "session",
+      "file": "packages/core/session/src/types.ts",
+      "kind": "lit",
+      "anchor": "export const SESSION_FORMAT_VERSION = 4",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 90,
+      "text": "export const SESSION_FORMAT_VERSION = 4"
+    },
+    {
+      "id": "session.headerEquals",
+      "group": "session",
+      "file": "packages/core/session/src/request-header.ts",
+      "kind": "lit",
+      "anchor": "export function headerEquals(a: EpochHeader, b: EpochHeader): boolean {",
+      "why": "F1-01/F1-03: leitura síncrona do estado da sessão-pai (ADR-03)",
+      "line": 43,
+      "text": "export function headerEquals(a: EpochHeader, b: EpochHeader): boolean {"
+    },
+    {
+      "id": "llm.prepareCall",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "async prepareCall( config: LlmCallConfig, signal?: AbortSignal, configure?: ConfigureCall, ): Promise<PreparedLlmCall> {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 955,
+      "text": "async prepareCall( config: LlmCallConfig, signal?: AbortSignal, configure?: ConfigureCall, ): Promise<PreparedLlmCall> {"
+    },
+    {
+      "id": "llm.stream",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "stream(options: GenerateOptions): AsyncIterable<StreamChunk> { return this.streamWithRegistration(options)",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 1165,
+      "text": "stream(options: GenerateOptions): AsyncIterable<StreamChunk> { return this.streamWithRegistration(options)"
+    },
+    {
+      "id": "llm.PreparedLlmCall",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "iface",
+      "anchor": "PreparedLlmCall",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 151,
+      "text": "export interface PreparedLlmCall { readonly config: LlmCallConfig readonly retryPolicy: ResolvedRetryPolicy readonly context?: LlmModelContext readonly inputModalities?: readonly ModelModality[] readonly systemPromptUpdate?: SystemPromptUpdate readonly toolUpdate?: ToolUpdate readonly adapterDefaults: LlmCallConfigAdapterDefaults stream(options: GenerateOptions): AsyncIterable<StreamChunk> }"
+    },
+    {
+      "id": "llm.prepared-dispatch-once",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "a prepared LLM call can only be dispatched once",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 996,
+      "text": "a prepared LLM call can only be dispatched once"
+    },
+    {
+      "id": "llm.prepared-config-match",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "if (!callConfigEquals(options, resolvedConfig)) { throw new LlmError( 'prepared LLM call config changed before adapter dispatch',",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 998,
+      "text": "if (!callConfigEquals(options, resolvedConfig)) { throw new LlmError( 'prepared LLM call config changed before adapter dispatch',"
+    },
+    {
+      "id": "llm.fromFailure",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "static fromFailure(failure: LlmFailure, options?: ErrorOptions): LlmError {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 144,
+      "text": "static fromFailure(failure: LlmFailure, options?: ErrorOptions): LlmError {"
+    },
+    {
+      "id": "llm.LlmAdapter.stream",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "abstract stream(options: GenerateOptions): AsyncIterable<StreamChunk>",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 284,
+      "text": "abstract stream(options: GenerateOptions): AsyncIterable<StreamChunk>"
+    },
+    {
+      "id": "llm.LlmAdapter.resolveModel",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "resolveModel( provider: string, model: string, _signal?: AbortSignal, ): Promise<LlmResolvedModelInfo> {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 255,
+      "text": "resolveModel( provider: string, model: string, _signal?: AbortSignal, ): Promise<LlmResolvedModelInfo> {"
+    },
+    {
+      "id": "llm.LlmAdapter.listModels",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "listModels(_provider: string): Promise<readonly LlmModelInfo[]> {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 242,
+      "text": "listModels(_provider: string): Promise<readonly LlmModelInfo[]> {"
+    },
+    {
+      "id": "llm.registerAdapter",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "registerAdapter(providers: string[], adapter: LlmAdapter): AdapterRegistrationHandle {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 383,
+      "text": "registerAdapter(providers: string[], adapter: LlmAdapter): AdapterRegistrationHandle {"
+    },
+    {
+      "id": "llm.LlmRuntime",
+      "group": "llm",
+      "file": "packages/llm/llm/src/index.ts",
+      "kind": "lit",
+      "anchor": "export class LlmRuntime extends TypertRemoteService {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 336,
+      "text": "export class LlmRuntime extends TypertRemoteService {"
+    },
+    {
+      "id": "llm.GenerateOptions",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "iface",
+      "anchor": "GenerateOptions",
+      "forbid": "tool_?[cC]hoice",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 564,
+      "text": "export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> { provider: string model: string reasoningEffort?: ReasoningEffortId messages: RequestMessage[] system?: string tools?: ToolSchema[] toolHistory?: ToolHistory temperature?: number maxTokens?: number stop?: string[] signal?: AbortSignal sessionId?: Branded<'SessionId'> purpose?: Purpose }"
+    },
+    {
+      "id": "llm.RequestUserInput",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "iface",
+      "anchor": "RequestUserInput",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 531,
+      "text": "export interface RequestUserInput { readonly role: 'user' readonly content: UserMessage['content'] readonly id?: never readonly source?: never }"
+    },
+    {
+      "id": "llm.StreamChunk",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "type",
+      "anchor": "StreamChunk",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 496,
+      "text": "export type StreamChunk = | { type: 'block-start'; index: number; blockType: ContentBlockType } | { type: 'text-delta'; index: number; text: string } | { type: 'reasoning-delta'; index: number; text: string } | { type: 'tool-call-delta'; index: number; id: ToolCallId; name?: string; argumentsDelta: string } | { type: 'block-end'; index: number; block: ContentBlock } | { type: 'usage'; usage: TokenUsage } | { type: 'finish' reason: FinishReason replayState?: ReplayEnvelope }"
+    },
+    {
+      "id": "llm.TokenUsage",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "iface",
+      "anchor": "TokenUsage",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 182,
+      "text": "export interface TokenUsage { inputTokens: number outputTokens: number totalTokens?: number cacheReadTokens?: number cacheWriteTokens?: number reasoningTokens?: number }"
+    },
+    {
+      "id": "llm.FinishReasonMap",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "iface",
+      "anchor": "FinishReasonMap",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 163,
+      "text": "export interface FinishReasonMap { 'stop': { kind: 'stop' } 'tool-calls': { kind: 'tool-calls' } 'max-tokens': { kind: 'max-tokens' } 'aborted': { kind: 'aborted'; failure: LlmFailure } 'error': { kind: 'error'; failure: LlmFailure } }"
+    },
+    {
+      "id": "llm.LlmFailure",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "iface",
+      "anchor": "LlmFailure",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 48,
+      "text": "export interface LlmFailure { readonly message: string readonly code: string readonly status?: number readonly providerRetryAfterMs?: number readonly requestId?: ProviderRequestId readonly offloadImages?: number }"
+    },
+    {
+      "id": "llm.ToolHistory",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "iface",
+      "anchor": "ToolHistory",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 542,
+      "text": "export interface ToolHistory { readonly tools: readonly ToolSchema[] readonly updates: readonly { readonly messageId: MessageId readonly additions: readonly ToolSchema[] }[] }"
+    },
+    {
+      "id": "llm.LlmRequestPurposeMap",
+      "group": "llm",
+      "file": "packages/llm/llm/src/types.ts",
+      "kind": "lit",
+      "anchor": "export interface LlmRequestPurposeMap {}",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 555,
+      "text": "export interface LlmRequestPurposeMap {}"
+    },
+    {
+      "id": "llm.LlmCallConfig",
+      "group": "llm",
+      "file": "packages/llm/llm/src/call-config.ts",
+      "kind": "iface",
+      "anchor": "LlmCallConfig",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 30,
+      "text": "export interface LlmCallConfig extends LlmCallControls { provider: string model: string }"
+    },
+    {
+      "id": "llm.callConfigEquals",
+      "group": "llm",
+      "file": "packages/llm/llm/src/call-config.ts",
+      "kind": "lit",
+      "anchor": "export function callConfigEquals(a: LlmCallConfig, b: LlmCallConfig): boolean {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 66,
+      "text": "export function callConfigEquals(a: LlmCallConfig, b: LlmCallConfig): boolean {"
+    },
+    {
+      "id": "llm.BlockAssembler",
+      "group": "llm",
+      "file": "packages/llm/llm/src/assembler.ts",
+      "kind": "lit",
+      "anchor": "export class BlockAssembler {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 38,
+      "text": "export class BlockAssembler {"
+    },
+    {
+      "id": "llm.assembler.push",
+      "group": "llm",
+      "file": "packages/llm/llm/src/assembler.ts",
+      "kind": "lit",
+      "anchor": "push(chunk: StreamChunk): void {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 49,
+      "text": "push(chunk: StreamChunk): void {"
+    },
+    {
+      "id": "llm.assembler.usage",
+      "group": "llm",
+      "file": "packages/llm/llm/src/assembler.ts",
+      "kind": "lit",
+      "anchor": "get usage(): TokenUsage | undefined {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 182,
+      "text": "get usage(): TokenUsage | undefined {"
+    },
+    {
+      "id": "llm.assembler.finish",
+      "group": "llm",
+      "file": "packages/llm/llm/src/assembler.ts",
+      "kind": "lit",
+      "anchor": "get finish(): FinishReason {",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 187,
+      "text": "get finish(): FinishReason {"
+    },
+    {
+      "id": "llm.retry-defaults",
+      "group": "llm",
+      "file": "packages/llm/llm/src/retry-policy.ts",
+      "kind": "lit",
+      "anchor": "const DEFAULT_RETRYABLE_CODES: readonly BuiltinLlmFailureCode[] = Object.freeze([ EMPTY_RESPONSE_CODE, 'INVALID_TOOL_ARGUMENTS', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', ])",
+      "why": "F1-03/F1-07: pedido lateral por prepareCall/stream (ADR-03)",
+      "line": 19,
+      "text": "const DEFAULT_RETRYABLE_CODES: readonly BuiltinLlmFailureCode[] = Object.freeze([ EMPTY_RESPONSE_CODE, 'INVALID_TOOL_ARGUMENTS', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', ])"
+    },
+    {
+      "id": "deepseek.serialize.duplicate-id",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/serialize.ts",
+      "kind": "lit",
+      "anchor": "DeepSeek Messages duplicate tool call id",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 136,
+      "text": "DeepSeek Messages duplicate tool call id"
+    },
+    {
+      "id": "deepseek.serialize.no-matching-call",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/serialize.ts",
+      "kind": "lit",
+      "anchor": "DeepSeek Messages tool result has no matching call",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 140,
+      "text": "DeepSeek Messages tool result has no matching call"
+    },
+    {
+      "id": "deepseek.serialize.immediate-results",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/serialize.ts",
+      "kind": "lit",
+      "anchor": "DeepSeek Messages tool calls need immediate results",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 142,
+      "text": "DeepSeek Messages tool calls need immediate results"
+    },
+    {
+      "id": "deepseek.serialize.unresolved-tools",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/serialize.ts",
+      "kind": "lit",
+      "anchor": "DeepSeek Messages history ends with unresolved tools",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 146,
+      "text": "DeepSeek Messages history ends with unresolved tools"
+    },
+    {
+      "id": "deepseek.serialize.merge-by-role",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/serialize.ts",
+      "kind": "lit",
+      "anchor": "if (previous?.role === wireRole) previous.content.push(...content)",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 127,
+      "text": "if (previous?.role === wireRole) previous.content.push(...content)"
+    },
+    {
+      "id": "deepseek.header.session-id",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/adapter.ts",
+      "kind": "lit",
+      "anchor": "...options.sessionId === undefined ? {} : { 'x-deepseek-harness-session-id': String(options.sessionId) },",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 158,
+      "text": "...options.sessionId === undefined ? {} : { 'x-deepseek-harness-session-id': String(options.sessionId) },"
+    },
+    {
+      "id": "deepseek.header.compact",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/adapter.ts",
+      "kind": "lit",
+      "anchor": "...requestIdentity.purpose === 'compaction' ? { 'x-deepseek-harness-compact': '1' } : {},",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 161,
+      "text": "...requestIdentity.purpose === 'compaction' ? { 'x-deepseek-harness-compact': '1' } : {},"
+    },
+    {
+      "id": "deepseek.accept-after-ok",
+      "group": "deepseek",
+      "file": "packages/llm/llm-deepseek/src/adapter.ts",
+      "kind": "lit",
+      "anchor": "await extensions.accept()",
+      "why": "F0-08/F1-08: o que o adaptador faz com prefixo e headers (RC-04/07)",
+      "line": 176,
+      "text": "await extensions.accept()"
+    },
+    {
+      "id": "sessionLog.registerExclusion",
+      "group": "sessionLog",
+      "file": "packages/session/session-log-deepseek/src/index.ts",
+      "kind": "lit",
+      "anchor": "registerExclusion(exclude: SessionLogUploadExclusion): () => Promise<void> {",
+      "why": "ADR-04: sessionId e upload do log (RC-07)",
+      "line": 287,
+      "text": "registerExclusion(exclude: SessionLogUploadExclusion): () => Promise<void> {"
+    },
+    {
+      "id": "sessionLog.delivery-accepted",
+      "group": "sessionLog",
+      "file": "packages/session/session-log-deepseek/src/index.ts",
+      "kind": "lit",
+      "anchor": "session.append('session-log-deepseek/delivery-accepted'",
+      "why": "ADR-04: sessionId e upload do log (RC-07)",
+      "line": 267,
+      "text": "session.append('session-log-deepseek/delivery-accepted'"
+    },
+    {
+      "id": "sessionLog.extension-field",
+      "group": "sessionLog",
+      "file": "packages/session/session-log-deepseek/src/index.ts",
+      "kind": "lit",
+      "anchor": "ctx.deepseekLlmApiExtensions.register('dsh_session_log', {",
+      "why": "ADR-04: sessionId e upload do log (RC-07)",
+      "line": 210,
+      "text": "ctx.deepseekLlmApiExtensions.register('dsh_session_log', {"
+    },
+    {
+      "id": "checkpoint.skip-without-session-id",
+      "group": "checkpoint",
+      "file": "packages/session/session-checkpoint-policy/src/index.ts",
+      "kind": "lit",
+      "anchor": "if (options.sessionId === undefined) return next()",
+      "why": "ADR-04: flush fail-closed quando há sessionId (RC-07)",
+      "line": 65,
+      "text": "if (options.sessionId === undefined) return next()"
+    },
+    {
+      "id": "checkpoint.flush-before-stream",
+      "group": "checkpoint",
+      "file": "packages/session/session-checkpoint-policy/src/index.ts",
+      "kind": "lit",
+      "anchor": "await ctx.sessions.flush(session)",
+      "why": "ADR-04: flush fail-closed quando há sessionId (RC-07)",
+      "line": 35,
+      "text": "await ctx.sessions.flush(session)"
+    },
+    {
+      "id": "loop.request-shape",
+      "group": "loop",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "kind": "lit",
+      "anchor": "...header.config, messages: boundaryMessages, toolHistory: session.toolHistory(), ...header.tools !== undefined ? { tools: header.tools } : {}, sessionId: this.session.id, signal,",
+      "why": "ADR-03: espelho do pedido do loop",
+      "line": 717,
+      "text": "...header.config, messages: boundaryMessages, toolHistory: session.toolHistory(), ...header.tools !== undefined ? { tools: header.tools } : {}, sessionId: this.session.id, signal,"
+    },
+    {
+      "id": "agents.get",
+      "group": "agents",
+      "file": "packages/core/agent/src/index.ts",
+      "kind": "lit",
+      "anchor": "get(id: SessionId): Agent | undefined {",
+      "why": "F1-01/F1-07: agente, estado e stream parcial",
+      "line": 591,
+      "text": "get(id: SessionId): Agent | undefined {"
+    },
+    {
+      "id": "agents.list",
+      "group": "agents",
+      "file": "packages/core/agent/src/index.ts",
+      "kind": "lit",
+      "anchor": "list(): Agent[] {",
+      "why": "F1-01/F1-07: agente, estado e stream parcial",
+      "line": 599,
+      "text": "list(): Agent[] {"
+    },
+    {
+      "id": "agents.turnBoundaryOf",
+      "group": "agents",
+      "file": "packages/core/agent/src/index.ts",
+      "kind": "lit",
+      "anchor": "turnBoundaryOf(session: Session): TurnBoundaryProjection {",
+      "why": "F1-01/F1-07: agente, estado e stream parcial",
+      "line": 311,
+      "text": "turnBoundaryOf(session: Session): TurnBoundaryProjection {"
+    },
+    {
+      "id": "agents.TurnBoundaryProjection",
+      "group": "agents",
+      "file": "packages/core/agent/src/types.ts",
+      "kind": "iface",
+      "anchor": "TurnBoundaryProjection",
+      "why": "F1-01/F1-07: agente, estado e stream parcial",
+      "line": 67,
+      "text": "export interface TurnBoundaryProjection { readonly openTurnStartSeq: OptionalSessionSeq readonly lastStepStartSeq: OptionalSessionSeq readonly lastStepBoundary: { readonly kind: 'start' | 'end'; readonly seq: SessionSeq } | null readonly lastTurn: number }"
+    },
+    {
+      "id": "agents.status",
+      "group": "agents",
+      "file": "packages/core/agent/src/runtime-types.ts",
+      "kind": "lit",
+      "anchor": "export type AgentStatus = 'idle' | 'running'",
+      "why": "F1-01/F1-07: agente, estado e stream parcial",
+      "line": 136,
+      "text": "export type AgentStatus = 'idle' | 'running'"
+    },
+    {
+      "id": "agents.assistant-stream",
+      "group": "agents",
+      "file": "packages/core/agent/src/runtime-types.ts",
+      "kind": "lit",
+      "anchor": "'agent/assistant-stream'(this: Scoped<Agent>, payload: { agent: Agent; frame: AssistantStreamFrame }): void",
+      "why": "F1-01/F1-07: agente, estado e stream parcial",
+      "line": 400,
+      "text": "'agent/assistant-stream'(this: Scoped<Agent>, payload: { agent: Agent; frame: AssistantStreamFrame }): void"
+    },
+    {
+      "id": "subagents.startActivation",
+      "group": "subagents",
+      "file": "packages/subagent/subagent/src/index.ts",
+      "kind": "lit",
+      "anchor": "async startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation> {",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 276,
+      "text": "async startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation> {"
+    },
+    {
+      "id": "subagents.rootOf",
+      "group": "subagents",
+      "file": "packages/subagent/subagent/src/index.ts",
+      "kind": "lit",
+      "anchor": "rootOf(caller: Agent): Agent {",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 309,
+      "text": "rootOf(caller: Agent): Agent {"
+    },
+    {
+      "id": "subagents.getProvider",
+      "group": "subagents",
+      "file": "packages/subagent/subagent/src/index.ts",
+      "kind": "lit",
+      "anchor": "getProvider(name: string): SubagentProvider | undefined {",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 627,
+      "text": "getProvider(name: string): SubagentProvider | undefined {"
+    },
+    {
+      "id": "subagents.resolveMaxDepth",
+      "group": "subagents",
+      "file": "packages/subagent/subagent/src/index.ts",
+      "kind": "lit",
+      "anchor": "resolveMaxDepth(configured?: number | 'provider-managed'): number | undefined {",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 248,
+      "text": "resolveMaxDepth(configured?: number | 'provider-managed'): number | undefined {"
+    },
+    {
+      "id": "subagents.SubagentActivationSpec",
+      "group": "subagents",
+      "file": "packages/subagent/subagent/src/types.ts",
+      "kind": "iface",
+      "anchor": "SubagentActivationSpec",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 37,
+      "text": "export interface SubagentActivationSpec extends Omit<SubagentStartRequest, 'label' | 'signal'> { readonly provider: string readonly label: string readonly name?: string readonly childId?: SessionId readonly signal: AbortSignal readonly delivery: 'parent' | 'caller' }"
+    },
+    {
+      "id": "subagents.SubagentActivation",
+      "group": "subagents",
+      "file": "packages/subagent/subagent/src/types.ts",
+      "kind": "iface",
+      "anchor": "SubagentActivation",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 57,
+      "text": "export interface SubagentActivation { readonly childId: SessionId readonly name: string readonly messageId?: MessageId readonly result: Promise<SubagentResult> dispose(): Promise<void> }"
+    },
+    {
+      "id": "subagents.fork.inherits-context",
+      "group": "subagents",
+      "file": "packages/subagent/subagent-fork-in-process/src/index.ts",
+      "kind": "lit",
+      "anchor": "readonly inheritsParentContext = true",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 68,
+      "text": "readonly inheritsParentContext = true"
+    },
+    {
+      "id": "subagents.fork.no-agent-preset",
+      "group": "subagents",
+      "file": "packages/subagent/subagent-fork-in-process/src/index.ts",
+      "kind": "lit",
+      "anchor": "agentPreset: false,",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 63,
+      "text": "agentPreset: false,"
+    },
+    {
+      "id": "subagents.fork.seed-last-turn-end",
+      "group": "subagents",
+      "file": "packages/subagent/subagent-fork-in-process/src/index.ts",
+      "kind": "lit",
+      "anchor": "const lastEnd = events.findLast(e => e.type === 'turn/end')",
+      "why": "F3-04: promoção por startActivation (ADR-10, RC-13)",
+      "line": 49,
+      "text": "const lastEnd = events.findLast(e => e.type === 'turn/end')"
+    },
+    {
+      "id": "commands.logs-run",
+      "group": "commands",
+      "file": "packages/interaction/commands/src/index.ts",
+      "kind": "lit",
+      "anchor": "this.appendLifecycle(agent.session, 'command/run', {",
+      "why": "ADR-02/09: comando Host grava command/run e done (RC-14)",
+      "line": 373,
+      "text": "this.appendLifecycle(agent.session, 'command/run', {"
+    },
+    {
+      "id": "commands.logs-done",
+      "group": "commands",
+      "file": "packages/interaction/commands/src/index.ts",
+      "kind": "lit",
+      "anchor": "this.appendLifecycle(agent.session, 'command/done', {",
+      "why": "ADR-02/09: comando Host grava command/run e done (RC-14)",
+      "line": 380,
+      "text": "this.appendLifecycle(agent.session, 'command/done', {"
+    },
+    {
+      "id": "typert.TypertRemoteService",
+      "group": "typert",
+      "file": "packages/typert/protocol/src/index.ts",
+      "kind": "lit",
+      "anchor": "export abstract class TypertRemoteService<out T = never> extends Service<T> {",
+      "why": "F2-01: Remote em stream (ADR-02)",
+      "line": 250,
+      "text": "export abstract class TypertRemoteService<out T = never> extends Service<T> {"
+    },
+    {
+      "id": "typert.Remote.name",
+      "group": "typert",
+      "file": "packages/typert/protocol/src/index.ts",
+      "kind": "lit",
+      "anchor": "export function Remote(name: string): RemoteMethodDecorator",
+      "why": "F2-01: Remote em stream (ADR-02)",
+      "line": 291,
+      "text": "export function Remote(name: string): RemoteMethodDecorator"
+    },
+    {
+      "id": "typert.Remote.options",
+      "group": "typert",
+      "file": "packages/typert/protocol/src/index.ts",
+      "kind": "lit",
+      "anchor": "const REMOTE_OPTION_KEYS: ReadonlySet<string> = new Set(['name', 'mode', 'resources'])",
+      "why": "F2-01: Remote em stream (ADR-02)",
+      "line": 319,
+      "text": "const REMOTE_OPTION_KEYS: ReadonlySet<string> = new Set(['name', 'mode', 'resources'])"
+    },
+    {
+      "id": "typert.RemoteError",
+      "group": "typert",
+      "file": "packages/typert/protocol/src/index.ts",
+      "kind": "lit",
+      "anchor": "export { RemoteError, remoteErrorOf } from './remote-error.ts'",
+      "why": "F2-01: Remote em stream (ADR-02)",
+      "line": 16,
+      "text": "export { RemoteError, remoteErrorOf } from './remote-error.ts'"
+    },
+    {
+      "id": "typert.createTypertRemoteInfo",
+      "group": "typert",
+      "file": "packages/typert/protocol/src/remote-info.ts",
+      "kind": "lit",
+      "anchor": "export function createTypertRemoteInfo(spec: TypertRemoteSpec, zod: typeof z): TypertRemoteInfo {",
+      "why": "F2-01: Remote em stream (ADR-02)",
+      "line": 28,
+      "text": "export function createTypertRemoteInfo(spec: TypertRemoteSpec, zod: typeof z): TypertRemoteInfo {"
+    },
+    {
+      "id": "client.registerSource",
+      "group": "client",
+      "file": "packages/client/ui-input-trigger/src/client/contract.ts",
+      "kind": "lit",
+      "anchor": "registerSource(src: InputTriggerSource): () => void",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 18,
+      "text": "registerSource(src: InputTriggerSource): () => void"
+    },
+    {
+      "id": "client.matchEnter-slash-only",
+      "group": "client",
+      "file": "packages/client/ui-conversation/src/client/input/machine.ts",
+      "kind": "lit",
+      "anchor": "if (trimmed.startsWith('/')) { this.phase = 'adjudicating'",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 149,
+      "text": "if (trimmed.startsWith('/')) { this.phase = 'adjudicating'"
+    },
+    {
+      "id": "client.claim-success-clears-draft",
+      "group": "client",
+      "file": "packages/client/ui-conversation/src/client/input/machine.ts",
+      "kind": "lit",
+      "anchor": "if (ev.ok) { this.phase = 'plain' this.claim = undefined const effects: InputEffect[] = [{ type: 'commit-draft', retainSuffixOf: flight.attempt.draftSnapshot }]",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 190,
+      "text": "if (ev.ok) { this.phase = 'plain' this.claim = undefined const effects: InputEffect[] = [{ type: 'commit-draft', retainSuffixOf: flight.attempt.draftSnapshot }]"
+    },
+    {
+      "id": "client.handled-keeps-draft",
+      "group": "client",
+      "file": "packages/client/ui-conversation/src/client/input/machine.ts",
+      "kind": "lit",
+      "anchor": "if (outcome === undefined) return this.send(attempt) this.inflight = undefined this.phase = 'plain' return []",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 172,
+      "text": "if (outcome === undefined) return this.send(attempt) this.inflight = undefined this.phase = 'plain' return []"
+    },
+    {
+      "id": "client.slot.input-dock",
+      "group": "client",
+      "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+      "kind": "lit",
+      "anchor": "key: 'conversation.input.dock', kind: 'list', scope: 'session',",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 1696,
+      "text": "key: 'conversation.input.dock', kind: 'list', scope: 'session',"
+    },
+    {
+      "id": "client.slot.shell-overlay",
+      "group": "client",
+      "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+      "kind": "lit",
+      "anchor": "key: 'shell.overlay', kind: 'list', scope: 'root',",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 5692,
+      "text": "key: 'shell.overlay', kind: 'list', scope: 'root',"
+    },
+    {
+      "id": "client.platform-modules",
+      "group": "client",
+      "file": "packages/client/web/src/platform.ts",
+      "kind": "regex",
+      "anchor": "export const PLATFORM_MODULES = \\[[^\\]]*\\] as const",
+      "why": "F2-02/F2-03: gatilho de entrada e slots (RC-25…29)",
+      "line": 12,
+      "text": "export const PLATFORM_MODULES = [ 'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis', 'zod', '@tanstack/react-virtual', '@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-client-ui-dockkit', ] as const"
+    }
+  ]
+}
