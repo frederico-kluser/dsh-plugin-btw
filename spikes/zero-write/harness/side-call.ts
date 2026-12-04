@@ -88,7 +88,7 @@ export function balancedPrefixLength(messages) {
 export function requestHeaderAndMessages(session) {
   const header = session.requestHeader()
   if (header === undefined) throw new Error('side-call: parent session has no request/header yet')
-  return { header, messages: session.deriveMessages(), toolHistory: session.toolHistory() }
+  return { header, messages: session.deriveMessages(), toolHistory: session.toolHistory(), session }
 }
 
 /**
