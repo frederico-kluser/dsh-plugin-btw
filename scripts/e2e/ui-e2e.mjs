@@ -56,6 +56,7 @@ const sanitize = (value) => String(value ?? '').replace(TOKEN_RE, '$1REDACTED')
 const cleanUrl = (value) => {
   try {
     const parsed = new URL(value)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return `${parsed.protocol}${parsed.pathname}`
     return `${parsed.origin}${parsed.pathname}`
   } catch {
     return '<url>'
@@ -379,6 +380,14 @@ async function waitShell() {
   )
 }
 
+/**
+ * Espera o compositor aparecer (sem reprovar se não aparecer): o `discover` fica inútil
+ * se fotografar a tela "Loading plugins…". É espera de observação, não check.
+ */
+async function waitComposer(ms = 30000) {
+  return waitFor(async () => (await page.locator(COMPOSER_SELECTOR).count()) > 0, ms, 250)
+}
+
 // --- fases -------------------------------------------------------------------
 /**
  * smoke: a página responde/responde 200, a shell renderiza, o cliente-esqueleto da
@@ -427,6 +436,7 @@ async function runDiscover() {
   const status = response === null ? 0 : response.status()
   check('a página responde (HTTP < 400)', status > 0 && status < 400, `HTTP ${status}`)
   await waitShell()
+  await waitComposer()
 
   const discovery = await bound.page.evaluate(() => {
     const controlSelectors = 'button,[role=button],textarea,input,[contenteditable=true],[role=textbox],[role=combobox]'
