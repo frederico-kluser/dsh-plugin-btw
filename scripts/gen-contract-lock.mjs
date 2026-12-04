@@ -110,12 +110,12 @@ const SEAM_FORBID = Object.freeze({
  * @typedef {'lit' | 'iface' | 'type' | 'regex'} SeamKind
  * @typedef {{
  *   id: string,
- *   group: string,
+ *   group?: string,
  *   file: string,
  *   kind: SeamKind,
  *   anchor: string,
  *   forbid?: string,
- *   why: string,
+ *   why?: string,
  * }} Seam
  * @typedef {Seam & { line: number, text: string }} LockedSeam
  * @typedef {{
