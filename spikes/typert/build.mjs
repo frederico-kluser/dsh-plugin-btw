@@ -165,6 +165,9 @@ async function bundleHost(hostEntry, pkgDir) {
   const { build, decoratorPlugin } = await loadTsdown()
   await build({
     cwd: dirname(hostEntry),
+    // Sem isto o tsdown procura `tsdown.config.*` nos ancestrais e carregaria o
+    // config do PLUGIN (F0-04), não o deste spike.
+    config: false,
     entry: { index: basename(hostEntry) },
     outDir: join(pkgDir, 'lib'),
     format: 'esm',
@@ -191,6 +194,7 @@ async function bundleClient(pkgDir, plan, notes) {
   const remoteArtifact = join(pkgDir, 'lib', plan === 'a' ? 'typert.remote-client.js' : 'remote.js')
   const base = {
     cwd: pkgDir,
+    config: false,
     entry: { client: 'src/client.ts' },
     outDir: join(pkgDir, 'lib'),
     format: 'cjs',
@@ -313,6 +317,7 @@ async function buildPlan(plan) {
     const { build } = await loadTsdown()
     await build({
       cwd: pkgDir,
+      config: false,
       entry: { remote: 'src/remote-descriptor.ts' },
       outDir: join(pkgDir, 'lib'),
       format: 'esm',
