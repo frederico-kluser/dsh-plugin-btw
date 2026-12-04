@@ -184,7 +184,11 @@ test('I1: attach registra exatamente 3 listeners e a sequência produz o summari
     }))
 
     const tail = [
-      assistantMessage(textBlock('texto já commitado'), callBlock('a'), callBlock('b')),
+      assistantMessage(
+        textBlock('texto já commitado'),
+        callBlock('a'),
+        callBlock('b', 'edit', '{"path":"x"}'),
+      ),
       toolResultMessage('a'),
     ]
     const summary = tracker.summarize(session, tail)
