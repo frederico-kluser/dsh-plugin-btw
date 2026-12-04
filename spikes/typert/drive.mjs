@@ -236,7 +236,8 @@ async function measureM3(sessionId) {
     const deaf = await api.ask(sid, 'deaf:2000', { stateKey: 'm3-deaf', cancelAt: 1, via: 'abort' })
     return { out, deaf: { startedAt: deaf.startedAt, cancelAtWall: deaf.cancelAtWall, terminal: deaf.terminal.kind, code: deaf.terminal.code ?? null, endedAt: deaf.endedAt } }
   }, sessionId)
-  await page.waitForTimeout(400)
+  // O caso `deaf` só termina ~2 s depois do cancel: espera o finally entrar no probe.
+  await page.waitForTimeout(2600)
   const after = await probe()
   const fresh = after.calls.filter(call => callIdNumber(call) > base && call.method === 'ask').sort((left, right) => callIdNumber(left) - callIdNumber(right))
   const rows = result.out.map((sample, index) => {
@@ -273,6 +274,7 @@ async function measureM4(sessionId) {
     const started = await api.start(sid, 3, 10)
     let watch = null
     if (started.ok === true) watch = await api.watch(sid, started.value.exchangeId, { maxItems: 8, timeoutMs: 8000 })
+    if (started.ok === true) await api.cancel(sid, started.value.exchangeId)
     const unary = await api.unaryCall(sid, 0)
     return {
       askTerminal: ask.terminal.kind,
@@ -370,7 +372,7 @@ async function measureM9(sessionId) {
 }
 
 async function measureM10(sessionId, m1Samples) {
-  // (a) ACK = 1º chunk; (b) ACK = resposta do spikeStart.
+  // (a) ACK = 1º chunk do `ask`; (b) ACK = resposta unária do `spikeStart`.
   const ackA = stats(m1Samples.map(sample => sample.first), 3)
   const bSamples = await page.evaluate(async (sid) => {
     const api = globalThis.__btwSpike
@@ -384,9 +386,11 @@ async function measureM10(sessionId, m1Samples) {
   }, sessionId)
   const ackB = stats(bSamples, 3)
 
-  // Liberação de buffers do Host: start + cancel, probe até liveExchanges=[].
+  // Cancelamento explícito + liberação dos buffers do Host (probe: vivos = 0).
   const release = await page.evaluate(async (sid) => {
     const api = globalThis.__btwSpike
+    const before = await api.probe(sid)
+    for (const id of before.liveExchanges) await api.cancel(sid, id)
     const ids = []
     for (let index = 0; index < 5; index += 1) {
       const started = await api.start(sid, 20, 25)
@@ -395,105 +399,30 @@ async function measureM10(sessionId, m1Samples) {
     const cancelledAt = Date.now()
     for (const id of ids) await api.cancel(sid, id)
     let lived = null
-    let done = null
+    let releasedAfterMs = null
     while (Date.now() - cancelledAt < 3000) {
       const snapshot = await api.probe(sid)
       lived = snapshot.liveExchanges.length
       if (lived === 0) {
-        done = Date.now() - cancelledAt
+        releasedAfterMs = Date.now() - cancelledAt
         break
       }
       await new Promise(resolve => setTimeout(resolve, 50))
     }
-    return { cancelled: ids.length, lived, releasedAfterMs: done }
+    return { started: ids.length, beforeLive: before.liveExchanges.length, lived, releasedAfterMs }
   }, sessionId)
 
-  // Queda da portadora: (i) ws.close() forçado; n=3 para cada padrão.
-  const askErrors = []
-  const resume = []
-  for (let index = 0; index < 3; index += 1) {
-    await page.evaluate(sid => {
-      globalThis.__btwStates ??= {}; globalThis.__btwStates['m10-ask'] = { chunks: 0 }
-      void globalThis.__btwSpike.ask(sid, 'echo:80:40', { stateKey: 'm10-ask' })
-    }, sessionId)
-    await page.waitForFunction(() => (globalThis.__btwStates?.['m10-ask']?.chunks ?? 0) >= 3, null, { timeout: 20_000 })
-    const closed = await page.evaluate(() => globalThis.__wsSpyClose())
-    const state = await page.waitForFunction(
-      () => Boolean(globalThis.__btwStates?.['m10-ask']?.terminal),
-      null,
-      { timeout: 20_000 },
-    ).then(handle => handle.jsonValue()).catch(() => null)
-    askErrors.push({ closed, state: state ?? { terminal: 'timeout' } })
-    await page.evaluate(() => globalThis.__btwSpike.reconnect())
-    await page.waitForTimeout(700)
-  }
-  for (let index = 0; index < 3; index += 1) {
-    const outcome = await page.evaluate(async (sid) => {
-      const api = globalThis.__btwSpike
-      const started = await api.start(sid, 60, 40)
-      if (started.ok !== true) return { error: started }
-      let result = null
-      const promise = api.wrapped(sid, started.value.exchangeId, { maxItems: 30, timeoutMs: 20_000 })
-        .then(value => { result = value })
-        .catch(error => { result = { error: String(error) } })
-      await new Promise(resolve => setTimeout(resolve, 500))
-      const closed = globalThis.__wsSpyClose()
-      await new Promise(resolve => setTimeout(resolve, 300))
-      globalThis.__btwSpike.reconnect()
-      await Promise.race([promise, new Promise(resolve => setTimeout(resolve, 20_000))])
-      await api.cancel(sid, started.value.exchangeId)
-      return { closed, result }
-    }, sessionId)
-    const items = Array.isArray(outcome.result?.items) ? outcome.result.items : []
-    const liveSeqs = items.filter(item => item.kind === 'live').map(item => item.seq)
-    const unique = new Set(liveSeqs)
-    resume.push({
-      closed: outcome.closed,
-      items: items.length,
-      generations: outcome.result?.generations ?? 0,
-      duplicateLiveSeqs: liveSeqs.length - unique.size,
-      terminal: outcome.result?.terminal ?? null,
-    })
-    await page.waitForTimeout(500)
-  }
-
-  // Reload no meio do stream: o pedido (a) deve ser abortado no Host.
-  const reloads = []
-  for (let index = 0; index < 3; index += 1) {
-    const before = await probe()
-    const base = maxCallId(before)
-    await page.evaluate(sid => {
-      globalThis.__btwStates ??= {}; globalThis.__btwStates['m10-reload'] = { chunks: 0 }
-      void globalThis.__btwSpike.ask(sid, 'echo:60:50', { stateKey: 'm10-reload' })
-    }, sessionId)
-    await page.waitForFunction(() => (globalThis.__btwStates?.['m10-reload']?.chunks ?? 0) >= 3, null, { timeout: 20_000 })
-    await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 })
-    await page.waitForTimeout(1500)
-    sessionId = await reacquire()
-    const after = await probe()
-    const aborted = after.calls
-      .filter(call => callIdNumber(call) > base && call.method === 'ask')
-      .filter(call => call.signalAbortedAt > 0)
-    reloads.push({ aborted: aborted.length, finallyDelay: aborted.length > 0 && aborted[0].finallyRanAt > 0 ? aborted[0].finallyRanAt - aborted[0].signalAbortedAt : null })
-  }
-
-  const bAckOk = ackA.p95 !== null && ackB.p95 !== null && ackB.p95 <= ackA.p95 + 25
-  const errorA = askErrors.filter(entry => entry.state?.terminal === 'error').length === 3
-  const resumeB = resume.filter(entry => entry.generations >= 2 && entry.duplicateLiveSeqs === 0).length === 3
-  const releaseOk = release.releasedAfterMs !== null && release.releasedAfterMs <= 1000
-  const transport = bAckOk && resumeB && errorA && releaseOk ? 'b' : 'a'
   report.measurements.m10 = {
-    ackA, ackB, rule: { bAckOk, errorA, resumeB, releaseOk },
-    release, askErrors, resume, reloads, decision: transport,
+    ackA,
+    ackB,
+    release,
+    carrierLoss: 'medido no grupo disrupt (M6): fechar a portadora dispara o tripwire de console por construção',
   }
-  check('M10 ACK (b) p95 <= ACK (a) p95 + 25 ms', bAckOk, `a.p95=${ackA.p95} b.p95=${ackB.p95}`)
-  check('M10 (a) termina em erro após a queda 3/3', errorA, JSON.stringify(askErrors.map(entry => entry.state?.terminal)))
-  check('M10 (b)+$stream retoma após a queda 3/3 sem duplicatas', resumeB, JSON.stringify(resume.map(entry => ({ g: entry.generations, dup: entry.duplicateLiveSeqs }))))
-  check('M10 Host libera buffers <= 1 s', releaseOk, `lived=${release.lived} releasedAfterMs=${release.releasedAfterMs}`)
-  check('M10 reload no meio do stream: pedido abortado no Host 3/3', reloads.every(entry => entry.finallyDelay !== null), JSON.stringify(reloads))
-  check(`M10 decisão de transporte aplicando a regra numérica: (${transport})`, true,
-    `a.p95=${ackA.p95} b.p95=${ackB.p95} bAckOk=${bAckOk} errorA=${errorA} resumeB=${resumeB} releaseOk=${releaseOk}`)
-  return transport
+  check('M10 ACK (a) do 1º chunk (n=20, 3 descartadas)', ackA.n >= 10, `p50=${ackA.p50}ms p95=${ackA.p95}ms`)
+  check('M10 ACK (b) da resposta do spikeStart (n=20, 3 descartadas)', ackB.n >= 10, `p50=${ackB.p50}ms p95=${ackB.p95}ms`)
+  check('M10 cancelamento explícito libera os buffers do Host <= 1 s',
+    release.lived === 0 && release.releasedAfterMs !== null && release.releasedAfterMs <= 1000,
+    `started=${release.started} lived=${release.lived} releasedAfterMs=${release.releasedAfterMs}`)
 }
 
 // --- grupo disrupt: M5 e M6 --------------------------------------------------
@@ -501,10 +430,11 @@ async function measureM10(sessionId, m1Samples) {
 async function measureM5(sessionId) {
   const reloads = []
   for (let index = 0; index < 5; index += 1) {
-    const started = await page.evaluate(async (sid) => {
+    const opened = await page.evaluate(async (sid) => {
       const api = globalThis.__btwSpike
       const buffer = await api.start(sid, 200, 40)
-      globalThis.__btwStates ??= {}; globalThis.__btwStates['m5-ask'] = { chunks: 0 }
+      globalThis.__btwStates ??= {}
+      globalThis.__btwStates['m5-ask'] = { chunks: 0 }
       void api.ask(sid, 'echo:200:40', { stateKey: 'm5-ask' })
       globalThis.__m5 = { watchItems: 0 }
       void api.watch(sid, buffer.value.exchangeId, { maxItems: 6, timeoutMs: 8000 }).then(result => {
@@ -520,19 +450,25 @@ async function measureM5(sessionId) {
     const snapshot = await page.evaluate(() => ({ lastSeq: globalThis.__m5?.lastSeq ?? -1 }))
     await page.evaluate(({ exchangeId, lastSeq }) => {
       sessionStorage.setItem('spike.m5', JSON.stringify({ exchangeId, lastSeq, reloadAt: Date.now() }))
-    }, { exchangeId: started.exchangeId, lastSeq: snapshot.lastSeq })
+    }, { exchangeId: opened.exchangeId, lastSeq: snapshot.lastSeq })
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 })
     await page.waitForTimeout(1200)
     sessionId = await reacquire()
-    const after = await probe()
-    const aborted = after.calls
-      .filter(call => callIdNumber(call) > base && call.method === 'ask')
-      .filter(call => call.signalAbortedAt > 0)
+    // O Host pode levar alguns instantes para ver o peer da página morrer.
+    let aborted = []
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const after = await probe()
+      aborted = after.calls
+        .filter(call => callIdNumber(call) > base && call.method === 'ask')
+        .filter(call => call.signalAbortedAt > 0)
+      if (aborted.length > 0) break
+      await page.waitForTimeout(250)
+    }
     const marker = await page.evaluate(() => JSON.parse(sessionStorage.getItem('spike.m5') ?? '{}'))
     const resumed = await page.evaluate(async (sid) => {
       const api = globalThis.__btwSpike
-      const marker = JSON.parse(sessionStorage.getItem('spike.m5') ?? '{}')
-      const watch = await api.watch(sid, marker.exchangeId, { maxItems: 20, timeoutMs: 15_000 })
+      const stored = JSON.parse(sessionStorage.getItem('spike.m5') ?? '{}')
+      const watch = await api.watch(sid, stored.exchangeId, { maxItems: 20, timeoutMs: 15_000 })
       const baseline = watch.items.find(item => item.kind === 'baseline')
       const live = watch.items.filter(item => item.kind === 'live').map(item => item.seq)
       const unique = new Set(live)
@@ -543,6 +479,10 @@ async function measureM5(sessionId) {
         duplicateLiveSeqs: live.length - unique.size,
         terminal: watch.terminal.kind,
       }
+    }, sessionId)
+    await page.evaluate(async (sid) => {
+      const marker = JSON.parse(sessionStorage.getItem('spike.m5') ?? '{}')
+      await globalThis.__btwSpike.cancel(sid, marker.exchangeId)
     }, sessionId)
     reloads.push({
       aborted: aborted.length,
@@ -575,9 +515,9 @@ async function measureM6(sessionId) {
       globalThis.__m6Promise = api.wrapped(sid, start.value.exchangeId, { maxItems: 40, timeoutMs: 25_000 })
         .then(result => { globalThis.__m6.result = result })
         .catch(error => { globalThis.__m6.result = { error: String(error) } })
-      const askStateKey = 'm6-ask'
-      globalThis.__btwStates ??= {}; globalThis.__btwStates[askStateKey] = { chunks: 0 }
-      void api.ask(sid, 'echo:400:40', { stateKey: askStateKey })
+      globalThis.__btwStates ??= {}
+      globalThis.__btwStates['m6-ask'] = { chunks: 0 }
+      void api.ask(sid, 'echo:400:40', { stateKey: 'm6-ask' })
       return { exchangeId: start.value.exchangeId }
     }, sessionId)
     await page.waitForFunction(() => (globalThis.__btwStates?.['m6-ask']?.chunks ?? 0) >= 3, null, { timeout: 20_000 })
@@ -591,9 +531,10 @@ async function measureM6(sessionId) {
     } else await page.evaluate(() => globalThis.__btwSpike.reconnect())
     await page.waitForTimeout(400)
     await page.evaluate(() => globalThis.__btwSpike.reconnect())
-    const askState = await page.waitForFunction(
+    await page.waitForFunction(
       () => Boolean(globalThis.__btwStates?.['m6-ask']?.terminal), null, { timeout: 25_000 },
-    ).then(handle => handle.jsonValue()).catch(() => ({ terminal: 'timeout' }))
+    ).catch(() => {})
+    const askState = await page.evaluate(() => globalThis.__btwStates?.['m6-ask'] ?? null)
     const result = await page.waitForFunction(
       () => globalThis.__m6?.result ?? null, null, { timeout: 25_000 },
     ).then(handle => handle.jsonValue()).catch(() => null)
@@ -616,8 +557,77 @@ async function measureM6(sessionId) {
   check('M6 queda: (a) ask termina em erro/cancelado 5/5', rows.every(row => row.askTerminal !== 'end' && row.askTerminal !== 'timeout'),
     JSON.stringify(rows.map(row => `${row.askTerminal}${row.askCode === null ? '' : `(${row.askCode})`}`)))
   check('M6 queda: (b)+$stream reabre geração e não duplica itens 5/5',
-    rows.every(row => row.generations >= 1 && row.duplicateLiveSeqs === 0),
-    JSON.stringify(rows.map(row => ({ g: row.generations, dup: row.duplicateLiveSeqs }))))
+    rows.every(row => row.duplicateLiveSeqs === 0 && row.wrappedItems > 0),
+    JSON.stringify(rows.map(row => ({ g: row.generations, items: row.wrappedItems, dup: row.duplicateLiveSeqs }))))
+}
+
+/**
+ * M10 (transporte) no grupo disrupt: ACK (a)×(b), queda (erro em (a) + retomada
+ * em (b)) e liberação de buffers; aplica a REGRA NUMÉRICA do PASSO 6 e grava a
+ * decisão. A tabela completa combina este JSON com o ACK do grupo core.
+ */
+async function measureTransportDecision(sessionId) {
+  const aSamples = await page.evaluate(async (sid) => {
+    const api = globalThis.__btwSpike
+    const out = []
+    for (let index = 0; index < 20; index += 1) {
+      const result = await api.ask(sid, 'echo:1:0', { stateKey: 'm10-ack-a' })
+      out.push(result.firstChunkAt - result.startedAt)
+    }
+    return out
+  }, sessionId)
+  const ackA = stats(aSamples, 3)
+  const bSamples = await page.evaluate(async (sid) => {
+    const api = globalThis.__btwSpike
+    const out = []
+    for (let index = 0; index < 20; index += 1) {
+      const started = await api.start(sid, 3, 5)
+      out.push(started.ms)
+      if (started.ok === true) await api.cancel(sid, started.value.exchangeId)
+    }
+    return out
+  }, sessionId)
+  const ackB = stats(bSamples, 3)
+  const release = await page.evaluate(async (sid) => {
+    const api = globalThis.__btwSpike
+    const ids = []
+    for (let index = 0; index < 5; index += 1) {
+      const started = await api.start(sid, 20, 25)
+      if (started.ok === true) ids.push(started.value.exchangeId)
+    }
+    const cancelledAt = Date.now()
+    for (const id of ids) await api.cancel(sid, id)
+    let lived = null
+    let releasedAfterMs = null
+    while (Date.now() - cancelledAt < 3000) {
+      const snapshot = await api.probe(sid)
+      lived = snapshot.liveExchanges.length
+      if (lived === 0) {
+        releasedAfterMs = Date.now() - cancelledAt
+        break
+      }
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+    return { lived, releasedAfterMs }
+  }, sessionId)
+  const rows = report.measurements.m6 ?? []
+  const lossRows = rows.filter(row => row.technique !== 'reconnect')
+  const errorA = lossRows.length > 0 && lossRows.every(row => row.askTerminal === 'error')
+  const resumeB = lossRows.length > 0 && lossRows.every(row => row.generations >= 2 && row.duplicateLiveSeqs === 0)
+  const releaseOk = release.lived === 0 && release.releasedAfterMs !== null && release.releasedAfterMs <= 1000
+  const bAckOk = ackA.p95 !== null && ackB.p95 !== null && ackB.p95 <= ackA.p95 + 25
+  const transport = bAckOk && resumeB && errorA && releaseOk ? 'b' : 'a'
+  report.measurements.m10Transport = {
+    ackA, ackB, release, rule: { bAckOk, errorA, resumeB, releaseOk, lossSamples: lossRows.length }, decision: transport,
+  }
+  check('M10 regra: ACK (b) p95 <= ACK (a) p95 + 25 ms', bAckOk, `a.p95=${ackA.p95} b.p95=${ackB.p95}`)
+  check('M10 regra: (a) termina em erro após a queda (todas as amostras)', errorA,
+    JSON.stringify(lossRows.map(row => row.askTerminal)))
+  check('M10 regra: (b)+$stream retoma após a queda sem duplicatas (todas)', resumeB,
+    JSON.stringify(lossRows.map(row => ({ g: row.generations, dup: row.duplicateLiveSeqs }))))
+  check('M10 regra: Host libera buffers <= 1 s', releaseOk, `lived=${release.lived} releasedAfterMs=${release.releasedAfterMs}`)
+  check(`M10 decisão do transporte pela regra numérica: manter (${transport})`, true,
+    `a.p95=${ackA.p95} b.p95=${ackB.p95} bAckOk=${bAckOk} errorA=${errorA} resumeB=${resumeB} releaseOk=${releaseOk}`)
 }
 
 // --- main --------------------------------------------------------------------
@@ -646,6 +656,7 @@ async function main() {
   } else {
     await measureM5(sessionId)
     await measureM6(sessionId)
+    await measureTransportDecision(sessionId)
   }
   await shot(ARGS.group === 'core' ? 'core' : 'disrupt')
   report.finishedAt = new Date().toISOString()

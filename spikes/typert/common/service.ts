@@ -301,8 +301,11 @@ export class BtwSidecarService extends TypertRemoteService {
       if (state === undefined || state.released) {
         throw new RemoteError('btw/invalid-request', `spike: unknown exchange ${exchangeId}`, { retryable: false, reason: 'unknown-exchange' })
       }
-      let cursor = 0
-      yield { kind: 'baseline', seq: state.ticks.length - 1, count: state.ticks.length, at: Date.now() }
+      // A baseline cobre TODO o prefixo bufferizado; os itens ao vivo começam
+      // depois dela (reconectar não re-entrega o prefixo = sem duplicatas).
+      const baselineCount = state.ticks.length
+      let cursor = baselineCount
+      yield { kind: 'baseline', seq: baselineCount - 1, count: baselineCount, at: Date.now() }
       while (!state.cancelled && !state.released) {
         while (cursor < state.ticks.length) {
           const tick = state.ticks[cursor]
