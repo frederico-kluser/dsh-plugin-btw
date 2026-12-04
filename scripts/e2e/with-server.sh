@@ -74,7 +74,6 @@ fi
 mkdir -p "$OUT_DIR" ||
   e2e_die "não foi possível criar OUT_DIR=$OUT_DIR" "verifique o HD externo e as permissões"
 
-server_started=0
 child_started=0
 child_pid=""
 cleanup() {
@@ -84,9 +83,9 @@ cleanup() {
     kill -TERM "$child_pid" 2>/dev/null || true
     wait "$child_pid" 2>/dev/null || true
   fi
-  if [ "$server_started" = 1 ]; then
-    e2e_stop_server "$E2E_SERVER_PID"
-  fi
+  # O pid existe desde o instante em que o servidor é bifurcado; um TERM durante
+  # a espera da URL (antes de e2e_start_server retornar) também precisa matá-lo.
+  e2e_stop_server "${E2E_SERVER_PID:-}"
   if [ "$child_started" = 1 ]; then
     # Mensagem final sem URL: o token nunca entra em stdout/stderr.
     printf '[with-server] comando saiu com %s; root=%s\n' "$rc" "$E2E_ROOT"
@@ -97,7 +96,6 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 e2e_start_server
-server_started=1
 # O filho vê o ambiente completo do chamador (é o driver); o contrato acrescenta as
 # variáveis abaixo — a URL com token inclusive, que só existe no ambiente dele.
 export DSH_URL="$E2E_URL" E2E_PORT E2E_SERVER_PID E2E_ROOT DSH_HOME E2E_WS E2E_SESSIONS_DIR \
