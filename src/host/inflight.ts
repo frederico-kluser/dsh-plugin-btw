@@ -214,7 +214,7 @@ const SECRET_RULES: readonly { readonly pattern: RegExp; readonly replacement: s
   }),
   // 3. Pares chave/valor rotulados: JSON, --flag=valor, cabeçalho, Basic/Bearer/…
   Object.freeze({
-    pattern: /\b(authorization|x-api-key|api[_-]?key|access[_-]?token|auth[_-]?token|token|secret|password|passwd|client[_-]?secret)("?\s*[:=]\s*"?(?:(?:Basic|Bearer|Token|Digest)\s+)?)(?!\[redacted\])([^"'\s,;&)\]}]+)/gi,
+    pattern: /\b(authorization|x-api-key|api[_-]?key|access[_-]?token|auth[_-]?token|token|secret|password|passwd|client[_-]?secret)("?\s*[:=]\s*"?(?:(?:Basic|Bearer|Token|Digest)\s+)?)(?!\[redacted)(?!Basic\b|Bearer\b|Token\b|Digest\b)([^"'\s,;&)\]}]+)/gi,
     replacement: '$1$2[redacted]',
   }),
   // 4. Query string com nomes sensíveis (?token=, &key=, access_token=, …).
