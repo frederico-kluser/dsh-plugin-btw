@@ -306,7 +306,7 @@ async function buildPlan(plan) {
   const notes = []
   const started = Date.now()
 
-  for (const file of ['types.ts', 'service.ts', 'index.ts', 'client.ts']) {
+  for (const file of ['types.ts', 'service.ts', 'index.ts', 'client.ts', 'remote-descriptor.ts']) {
     cpSync(join(COMMON, file), join(pkgDir, 'src', file))
   }
   writeManifest(plan, pkgDir)
