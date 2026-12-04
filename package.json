@@ -72,9 +72,10 @@
     "check": "pnpm run build && pnpm test && pnpm run check:lib",
     "test": "node --test --test-reporter=spec \"test/unit/**/*.test.ts\" \"test/integration/**/*.test.ts\" \"test/client/**/*.test.ts\"",
     "test:contract": "DSH_CONTRACT_REQUIRED=1 node --test --test-reporter=spec \"test/contract/**/*.test.ts\"",
+    "test:dsh": "node --test --test-timeout=120000 \"test/dsh/**/*.test.ts\"",
     "lint:banned": "node scripts/lint-banned-apis.mjs",
     "gen:contract-lock": "node scripts/gen-contract-lock.mjs",
-    "check:all": "pnpm run check && pnpm run lint:banned && pnpm run test:contract"
+    "check:all": "pnpm run check && pnpm run lint:banned && pnpm run test:contract && pnpm run test:dsh"
   },
   "repository": {
     "type": "git",

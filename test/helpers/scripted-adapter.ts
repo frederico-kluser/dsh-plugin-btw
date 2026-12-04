@@ -113,7 +113,7 @@ async function* blockChunks(blocks: readonly ScriptedBlock[], signal?: AbortSign
     } else {
       yield { type: 'block-start', index, blockType: block.type }
       for (const delta of splitDeltas(block.text, block.deltas ?? 1)) {
-        if (signal?.aborted === true) return
+        if (signal?.aborted) return
         yield block.type === 'text'
           ? { type: 'text-delta', index, text: delta }
           : { type: 'reasoning-delta', index, text: delta }

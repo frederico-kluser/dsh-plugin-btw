@@ -124,18 +124,18 @@ describe('session-builder: header, tool history e origem', { skip }, () => {
 
   it('route, system e tools são configuráveis', async () => {
     const dsh = await loadDsh()
-    const session = sessionBuilder(dsh, {
+    const builder = sessionBuilder(dsh, {
       id: 'custom',
       route: { provider: 'outro', model: 'modelo-x' },
       system: 'prompt custom',
       tools: DEFAULT_TOOLS,
     })
-    session.user('x').assistantText('y')
-    const header = session.requestHeader() as { config: { provider: string; model: string } }
+    builder.user('x').assistantText('y')
+    const header = builder.session.requestHeader() as { config: { provider: string; model: string } }
     assert.equal(header.config.provider, 'outro')
-    const messages = session.deriveMessages()
+    const messages = builder.session.deriveMessages()
     assert.equal((messages[0] as { content: readonly { text?: string }[] }).content[0]?.text, 'prompt custom')
-    assert.equal(String(session.id), 'custom')
+    assert.equal(builder.id, 'custom')
   })
 })
 
