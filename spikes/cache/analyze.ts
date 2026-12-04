@@ -399,7 +399,7 @@ export function render(decision: any, state: State): string {
   lines.push(`- **maxTokens**: ${decision.maxTokens.needs16384 ? 'nenhum degrau ≤ 8192 com 5/5 stop ⇒ recomendar 16384' : `menor degrau 5/5 stop = ${decision.maxTokens.chosen} ⇒ recomendado ${decision.maxTokens.recommended}`}.`)
   lines.push(`- **K2'**: ${decision.k2.k2 === null ? 'inconclusivo' : decision.k2.k2.toFixed(2)} (base hit-best3 a0-omit = ${pct(decision.k2.basis)}; p10 = ${pct(decision.k2.p10)})${decision.k2.k2capped ? ' — limite 0,90 atingido: K2 permanece.' : ''}`)
   lines.push(`- **K2_OPEN**: ${decision.k2Open.k2 === null ? 'inconclusivo' : decision.k2Open.k2.toFixed(2)} (hit-first de (c) = ${pct(decision.k2Open.basis)}; < 0,50 ⇒ não garantido: ${decision.k2Open.guaranteed ? 'não' : 'sim'})`)
-  lines.push(`- **Espera de persistência (`--wait-ms`)**: ${decision.k2.waitMs === null ? 'nenhum atraso testado atinge K2\'' : `${decision.k2.waitMs} ms`}.`)
+  lines.push(`- **Espera de persistência (--wait-ms)**: ${decision.k2.waitMs === null ? "nenhum atraso testado atinge K2'" : `${decision.k2.waitMs} ms`}.`)
   lines.push(`- **Q6**: mediana(cacheRead do próximo passo) com lateral = ${pct(decision.q6.medianLateral)} × controlo = ${pct(decision.q6.medianControl)} ⇒ ${decision.q6.delta !== null && decision.q6.delta >= -0.02 ? 'o lateral NÃO polui o próximo passo' : 'inconclusivo/polui'}.`)
   lines.push('')
   lines.push('## Q11 — ID de modelo')

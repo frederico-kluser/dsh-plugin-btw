@@ -45,6 +45,8 @@ export interface RunConfig {
   readonly scale: number
   readonly reps?: number
   readonly resume: boolean
+  /** Etiqueta única desta execução (evita colisão de ids de sessão entre runs). */
+  readonly runTag: string
   readonly prefixTokens: number
   readonly noSessionLog: boolean
   readonly ledger: any
@@ -96,7 +98,7 @@ export async function withRep(
     cfg.log(`[${phase}] ${repId}: já registada (resume)`)
     return
   }
-  const nonce = makeNonce(seedOf(repId), repId.replace(/[^a-z0-9]+/gi, '-'))
+  const nonce = makeNonce(seedOf(`${repId}#${cfg.runTag}`), repId.replace(/[^a-z0-9]+/gi, '-'))
   const host = await composeHost({
     mode: cfg.mode,
     model: cfg.model,
