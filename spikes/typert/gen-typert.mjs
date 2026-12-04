@@ -75,7 +75,7 @@ export async function loadGenerator() {
 }
 
 /**
- * Roda a geração em `root` e escreve em `<root>/packages/*/lib`.
+ * Roda a geração em `root` e escreve em `<root>/packages/<pkg>/lib`.
  * @returns artefatos do gerador.
  */
 export async function generate(root) {
@@ -215,4 +215,3 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
     process.exit(1)
   })
 }
-
