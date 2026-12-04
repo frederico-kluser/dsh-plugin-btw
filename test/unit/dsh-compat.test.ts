@@ -580,37 +580,38 @@ test('U13b: ctx.on ausente/lançando ⇒ disposer vazio + onError; disposer-obje
 // ────────────────────────────────────────────────────────────────────────────
 
 test('U14: registerBtwExclusion marca só purpose === btw e engole rejeição do disposer', async () => {
-  let predicate: ((request: { readonly sessionId?: unknown, readonly purpose?: unknown }) => boolean) | undefined = undefined
+  type ExclusionPredicate = (request: { readonly sessionId?: unknown, readonly purpose?: unknown }) => boolean
+  const captured: { predicate?: ExclusionPredicate } = {}
   let disposals = 0
   const service = {
-    registerExclusion(pred: typeof predicate): () => Promise<void> {
-      predicate = pred
+    registerExclusion(pred: ExclusionPredicate): () => Promise<void> {
+      captured.predicate = pred
       return async () => { disposals += 1 }
     },
   }
   const registration = registerBtwExclusion(fakeCtx({ sessionLogDeepSeek: service }))
   assert.equal(registration.registered, true)
-  assert.equal(predicate?.({ purpose: 'btw' }), true)
-  assert.equal(predicate?.({ purpose: 'compaction' }), false)
-  assert.equal(predicate?.({}), false)
-  assert.equal(predicate?.({ sessionId: 's1', purpose: 'btw' }), true)
+  assert.equal(captured.predicate?.({ purpose: 'btw' }), true)
+  assert.equal(captured.predicate?.({ purpose: 'compaction' }), false)
+  assert.equal(captured.predicate?.({}), false)
+  assert.equal(captured.predicate?.({ sessionId: 's1', purpose: 'btw' }), true)
   registration.dispose()
   registration.dispose()
   await Promise.resolve()
   assert.equal(disposals, 1)
 
   // purpose customizado
-  let custom: typeof predicate = undefined
+  const custom: { predicate?: ExclusionPredicate } = {}
   const customService = {
-    registerExclusion(pred: typeof custom): () => Promise<void> {
-      custom = pred
+    registerExclusion(pred: ExclusionPredicate): () => Promise<void> {
+      custom.predicate = pred
       return async () => {}
     },
   }
   const customRegistration = registerBtwExclusion(fakeCtx({ sessionLogDeepSeek: customService }), 'btw-livre')
   assert.equal(customRegistration.registered, true)
-  assert.equal(custom?.({ purpose: 'btw-livre' }), true)
-  assert.equal(custom?.({ purpose: 'btw' }), false)
+  assert.equal(custom.predicate?.({ purpose: 'btw-livre' }), true)
+  assert.equal(custom.predicate?.({ purpose: 'btw' }), false)
 
   // rejeição do disposer assíncrono é engolida (sem unhandledRejection)
   const rejecting = {
