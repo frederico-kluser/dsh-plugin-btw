@@ -37,12 +37,7 @@
  */
 
 import type { Message } from '@deepseek-ai/dsh-llm'
-import {
-  observeAgentDisposed,
-  observeAssistantStream,
-  observeSessionEvents,
-  type Disposer,
-} from './dsh-compat.ts'
+import { observeAgentDisposed, observeAssistantStream, observeSessionEvents, type Disposer } from './dsh-compat.ts'
 
 /** Limites de memória/comportamento do tracker e do resumo (todos em chars ou ms). */
 export interface InflightLimits {
