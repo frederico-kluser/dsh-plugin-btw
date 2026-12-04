@@ -314,7 +314,7 @@ async function runE9(page, sid) {
 /** `E7` — Esc×2 no cartão NÃO para o turno; Esc×2 no compositor para. */
 async function runE7(page) {
   // Sonda de teclado: prova o que o DOM viu em cada Escape (captura no window,
-  // bolha no document e o estado de defaultPrevented que o stop-shortcut lê).
+  // bolha no document e o defaultPrevented que o stop-shortcut lê).
   await page.evaluate(() => {
     globalThis.__escProbe = []
     const record = (phase) => (event) => {
@@ -332,73 +332,76 @@ async function runE7(page) {
     document.addEventListener('keydown', record('doc-bubble'), false)
     window.addEventListener('keydown', record('win-bubble'), false)
   })
-  const stop = lib.stopButton(page)
+  await lib.waitTurnIdle(page)
   const requestsBefore = lib.mockRequestCount()
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
-  const running = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
-  gate('E7 turno do pai em execução (botão Stop visível)', running, `running=${running}`)
+  const running = await lib.waitFor(async () => lib.turnRunning(page), 20000)
+  // Deixa a submissão sair de `sending` e o turno assentar (tool call em curso).
+  await lib.sleep(1200)
+  const before = await lib.turnSnapshot(page)
   const requestsAfterSend = lib.mockRequestCount()
-  const visibleBeforeEsc = await stop.isVisible().catch(() => false)
+  gate('E7 turno do pai em execução (botão Stop visível)', running && before.stopButtons > 0, `running=${running} stop=${before.stopButtons}`)
   const focused = await lib.focusCard(page)
-  const visibleAfterFocus = await stop.isVisible().catch(() => false)
-  gate('E7 foco dentro do cartão antes do Esc', focused, `focused=${focused}`)
+  const afterFocus = await lib.turnSnapshot(page)
+  gate('E7 foco dentro do cartão antes do Esc', focused, `focused=${focused} stop=${afterFocus.stopButtons}`)
   await page.keyboard.press('Escape')
-  await lib.sleep(150)
-  const visibleAfterEsc1 = await stop.isVisible().catch(() => false)
+  await lib.sleep(120)
+  const afterEsc1 = await lib.turnSnapshot(page)
   await page.keyboard.press('Escape')
   await lib.sleep(300)
-  const visibleAfterEsc2 = await stop.isVisible().catch(() => false)
-  const domAfterEsc = await page.evaluate(() => ({
-    active: document.activeElement?.tagName ?? null,
-    card: document.querySelectorAll('[data-btw-card]').length,
-    stop: document.querySelectorAll('[aria-label="Stop generating"]').length,
-  }))
-  const timeline = []
-  for (let index = 0; index < 8; index += 1) {
-    await lib.sleep(500)
-    timeline.push({ at: index * 500 + 450, visible: await stop.isVisible().catch(() => false), running: await page.evaluate(() => document.querySelector('[data-conversation-region="chat"]')?.getAttribute('data-streaming') ?? null) })
-  }
-  const stillRunning = await stop.isVisible().catch(() => false)
-  gate('E7 Esc×2 dentro do cartão NÃO para o turno', stillRunning, `stopVisible=${stillRunning} timeline=${JSON.stringify(timeline.slice(0, 4))}`)
-  const finishedAt = Date.now()
-  const finished = await lib.waitFor(async () => !(await stop.isVisible().catch(() => false)), 40000)
-  const cardStateAfter = await lib.cardAttr(page, 'data-btw-state')
+  const afterEsc2 = await lib.turnSnapshot(page)
+  await lib.sleep(1200)
+  const afterEscWait = await lib.turnSnapshot(page)
+  const stillRunning = await lib.turnRunning(page)
+  gate(
+    'E7 Esc×2 dentro do cartão NÃO para o turno (Stop segue visível)',
+    stillRunning,
+    `esc1=${afterEsc1.stopButtons} esc2=${afterEsc2.stopButtons} wait=${afterEscWait.stopButtons}`,
+  )
+  // Oráculo forte do turno NÃO cancelado: o mock emite PARENT-FINISHED após o
+  // `sleep 12`; um turno cancelado nunca chega lá.
+  const finished = await lib.waitFor(
+    async () => (await lib.turnSnapshot(page)).chatText.includes('PARENT-FINISHED'),
+    40000,
+  )
   const escProbe = await page.evaluate(() => globalThis.__escProbe ?? [])
-  gate('E7 o turno do pai termina sozinho (não cancelado)', finished, `finished=${finished}`)
+  gate('E7 o turno do pai termina sozinho (PARENT-FINISHED no transcript)', finished, `finished=${finished}`)
   record('E7', {
     running,
     focused,
     stillRunningAfterEsc: stillRunning,
     finished,
-    cardStateAfter,
-    tookMs: Date.now() - finishedAt,
-    escProbe,
     requestsBefore,
     requestsAfterSend,
-    visibleBeforeEsc,
-    visibleAfterFocus,
-    visibleAfterEsc1,
-    visibleAfterEsc2,
-    domAfterEsc,
-    timeline,
+    before,
+    afterFocus,
+    afterEsc1,
+    afterEsc2,
+    afterEscWait,
+    escProbe,
   })
   await shot('e7-after-card-esc')
 
-  // CONTROLE: Esc×2 no compositor PARA o turno.
-  await lib.clearDraft(page)
-  const controlRequestsBefore = lib.mockRequestCount()
+  // CONTROLE: Esc×2 no compositor PARA o turno (o botão some e PARENT-FINISHED NÃO aparece).
+  await lib.waitTurnIdle(page)
+  const requestsBeforeControl = lib.mockRequestCount()
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
-  const controlRequestsAfter = lib.mockRequestCount()
-  const runningControl = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
+  const runningControl = await lib.waitFor(async () => lib.turnRunning(page), 20000)
+  await lib.sleep(1200)
+  const controlBefore = await lib.turnSnapshot(page)
   await lib.focusComposer(page)
-  await lib.pressEscape(page, 2)
-  const stopped = await lib.waitFor(async () => !(await stop.isVisible().catch(() => false)), 6000)
+  await page.keyboard.press('Escape')
+  await lib.sleep(80)
+  await page.keyboard.press('Escape')
+  const stopped = await lib.waitFor(async () => !(await lib.turnRunning(page)), 8000)
+  const controlAfter = await lib.turnSnapshot(page)
   gate(
     'E7 controle: Esc×2 no compositor PARA o turno',
     runningControl && stopped,
-    `running=${runningControl} stopped=${stopped} requests=${controlRequestsBefore}->${controlRequestsAfter}`,
+    `running=${runningControl} stopped=${stopped} requests=${requestsBeforeControl}->${lib.mockRequestCount()}`,
   )
-  await lib.sleep(500)
+  record('E7 controle', { runningControl, stopped, controlBefore, controlAfter })
+  await lib.sleep(600)
 }
 
 /** `E5` — cartão cede a pergunta pendente (fica montado e oculto) e volta igual. */

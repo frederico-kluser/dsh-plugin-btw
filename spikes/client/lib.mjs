@@ -304,13 +304,49 @@ export async function pressEscape(page, times = 2) {
   }
 }
 
-/** Envia uma mensagem ao agente-pai pelo compositor (sentinela do mock da F0-06). */
+/** `true` enquanto o turno em tela está rodando (botão de parada presente). */
+export async function turnRunning(page) {
+  return (await page.locator('[aria-label="Stop generating"]').count()) > 0
+}
+
+/** Espera o turno em tela terminar (sem botão de parada), até `ms`. */
+export async function waitTurnIdle(page, ms = 45000) {
+  return waitFor(async () => !(await turnRunning(page)), ms, 150)
+}
+
+/**
+ * Envia uma mensagem ao agente-pai pelo compositor (sentinela do mock da F0-06).
+ * Espera o turno anterior terminar antes de digitar (não enfileira por engano).
+ */
 export async function sendParent(page, text) {
+  await waitTurnIdle(page, 20000)
   await clearDraft(page)
   await composer(page).click()
   await page.keyboard.type(text)
   await page.keyboard.press('Enter')
-  await sleep(200)
+  await sleep(250)
+}
+
+/** Retrato da UI de turno/compositor (evidência de E7). */
+export async function turnSnapshot(page) {
+  return page.evaluate(() => {
+    const buttons = [...document.querySelectorAll('button[aria-label]')].map((node) => ({
+      label: node.getAttribute('aria-label'),
+      sending: node.hasAttribute('data-sending'),
+      disabled: node.disabled === true,
+    }))
+    return {
+      stopButtons: buttons.filter((button) => button.label === 'Stop generating').length,
+      labels: buttons.map((button) => button.label).slice(0, 14),
+      draft: (document.querySelector('[data-composer-input]')?.innerText ?? '').slice(0, 120),
+      streamingElements: document.querySelectorAll('[data-streaming]').length,
+      toast: [...document.querySelectorAll('[role="alert"]')].map((node) => node.innerText ?? '').join(' | ').slice(0, 200),
+      chatText: (document.querySelector('[data-conversation-region="chat"]')?.innerText ?? '').slice(-300),
+      approval: document.querySelectorAll('[data-approval-key]').length,
+      question: document.querySelectorAll('[data-question-key]').length,
+      card: document.querySelectorAll('[data-btw-card]').length,
+    }
+  })
 }
 
 /** Botão de parada do turno em execução. */
