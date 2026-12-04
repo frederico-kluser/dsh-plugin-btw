@@ -136,11 +136,19 @@ export class BtwSidecarService extends TypertRemoteService {
   private readonly exchanges = new Map<string, BtwExchange[]>()
   private readonly buffers = new Map<string, BufferState>()
   private readonly calls: ProbeCall[] = []
+  /**
+   * Contexto do PLUGIN capturado na construção. O Gateway executa o método num
+   * "service view" com o `ctx` rebindado ao contexto da CHAMADA (que injeta só
+   * `typert`/`remoteAccess`) — `this.ctx.agents` dentro do método daria
+   * "cannot get property without inject". Guardar o ctx do plugin resolve.
+   */
+  private readonly services: DshServiceViews
   private nextCall = 1
   private nextExchange = 1
 
   constructor(ctx: Context) {
     super(ctx, 'btw', { namespace: 'btw' })
+    this.services = ctx as unknown as DshServiceViews
   }
 
   /** Pergunta lateral de eco (modo `stream`, cancelamento pelo `signal` final). */
@@ -352,7 +360,7 @@ export class BtwSidecarService extends TypertRemoteService {
   // --- internos ------------------------------------------------------------
 
   private serviceViews(): DshServiceViews {
-    return this.ctx as unknown as DshServiceViews
+    return this.services
   }
 
   private agentOf(sessionId: string): AgentView | undefined {
