@@ -385,6 +385,49 @@ export async function primeParent(page) {
   return true
 }
 
+/** Último pedido PAI registrado no log do mock (purpose ausente/null). */
+export function lastParentRequest() {
+  const requests = readMockLog().filter(
+    (event) => event.event === 'request' && (event.purpose === null || event.purpose === undefined),
+  )
+  return requests[requests.length - 1] ?? null
+}
+
+/**
+ * Envia uma sentinela ao agente-pai e SÓ aceita a entrega quando o log do mock
+ * mostra que ELA foi o último pedido pai (o alpha.3 às vezes troca a mensagem
+ * por um `<system-reminder>` como último user message e a sentinela se perde).
+ * Re-tenta com um primer de sessão enquanto o pedido não for o esperado.
+ * @param page - página com a sessão em tela.
+ * @param sentinel - sentinela da tabela BEHAVIORS do e2e-mock.
+ * @param options.prime - envia um turno de aquecimento antes (padrão: true).
+ */
+export async function sendSentinel(page, sentinel, options = {}) {
+  const prime = options.prime !== false
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    if (prime && attempt === 1) await primeParent(page)
+    await waitTurnIdle(page, 20000)
+    await sendParent(page, sentinel, { expectTurn: true })
+    const acted = await waitFor(() => lastParentRequest()?.sentinel === sentinel, 8000, 150)
+    if (acted) return { acted: true, attempt, sentinel }
+    await waitTurnIdle(page, 20000)
+  }
+  return { acted: false, attempt: 4, sentinel }
+}
+
+/** Espera uma pergunta pendente (`[data-question-key]`) aparecer. */
+export async function waitQuestion(page, ms = 15000) {
+  return waitFor(async () => (await page.locator('[data-question-key]').count()) > 0, ms, 150)
+}
+
+/** Responde a pergunta do `E2E_PARENT_ASK` (radio "Sim" + Submit do QuestionComposer). */
+export async function answerQuestion(page) {
+  const question = page.locator('[data-question-key]').first()
+  await question.getByRole('radio', { name: 'Sim' }).click()
+  await question.getByRole('button', { name: 'Submit', exact: true }).click()
+  return waitFor(async () => (await page.locator('[data-question-key]').count()) === 0, 15000)
+}
+
 /** Retrato da UI de turno/compositor (evidência de E7). */
 export async function turnSnapshot(page) {
   return page.evaluate(() => {

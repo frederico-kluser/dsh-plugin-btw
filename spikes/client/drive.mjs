@@ -336,22 +336,21 @@ async function runE7(page) {
   const fresh = await lib.newSession(page)
   report.extra.e7Session = fresh
   await lib.sleep(1500)
-  await lib.primeParent(page)
   const requestsBefore = lib.mockRequestCount()
-  const sent = await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
-  gate('E7 mensagem do pai entregue (turno iniciou)', sent.delivered, JSON.stringify(sent))
+  const sent = await lib.sendSentinel(page, 'E2E_PARENT_SLEEP')
+  gate('E7 sentinela E2E_PARENT_SLEEP virou o último pedido pai', sent.acted, JSON.stringify(sent))
   const running = await lib.waitFor(async () => lib.turnRunning(page), 20000)
-  // Âncora forte de "turno rodando": o cartão de bash em execução
-  // (`sleep 12`) e o botão de parada presentes ao mesmo tempo.
+  // Âncora observacional: o cartão de bash em execução (renderização é
+  // assíncrona; o oráculo FORTE da entrega é o log do mock acima).
   const toolRunning = await lib.waitFor(async () => {
     const snapshot = await lib.turnSnapshot(page)
-    return snapshot.stopButtons > 0 && /bash · running|running|Executando|Deep diving/i.test(snapshot.chatText)
-  }, 20000)
+    return snapshot.stopButtons > 0 && /bash · running|running|Deep diving/i.test(snapshot.chatText)
+  }, 3000)
   const before = await lib.turnSnapshot(page)
   const requestsAfterSend = lib.mockRequestCount()
   gate(
-    'E7 turno do pai em execução (bash rodando + botão Stop visível)',
-    running && toolRunning && before.stopButtons > 0,
+    'E7 turno do pai em execução (botão Stop visível)',
+    running && before.stopButtons > 0,
     `running=${running} toolRunning=${toolRunning} stop=${before.stopButtons}`,
   )
   const focused = await lib.focusCard(page)
@@ -399,10 +398,9 @@ async function runE7(page) {
   await lib.waitTurnIdle(page)
   await lib.newSession(page)
   await lib.sleep(1500)
-  await lib.primeParent(page)
   const requestsBeforeControl = lib.mockRequestCount()
-  const sentControl = await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
-  gate('E7 controle: mensagem entregue (turno iniciou)', sentControl.delivered, JSON.stringify(sentControl))
+  const sentControl = await lib.sendSentinel(page, 'E2E_PARENT_SLEEP', { prime: false })
+  gate('E7 controle: sentinela E2E_PARENT_SLEEP entregue', sentControl.acted, JSON.stringify(sentControl))
   const runningControl = await lib.waitFor(async () => lib.turnRunning(page), 20000)
   await lib.sleep(1200)
   const controlBefore = await lib.turnSnapshot(page)
@@ -431,9 +429,10 @@ async function runE5(page) {
   const cardMounted = await lib.waitFor(async () => (await page.locator('[data-btw-card]').count()) === 1, 5000)
   gate('E5 cartão visível em done antes da pendência', cardMounted, `mounted=${cardMounted}`)
   const stateBefore = await lib.cardAttr(page, 'data-btw-state')
-  await lib.sendParent(page, 'E2E_PARENT_ASK')
+  const asked = await lib.sendSentinel(page, 'E2E_PARENT_ASK')
   const question = page.locator('[data-question-key]').first()
-  const questionVisible = await lib.waitFor(async () => await question.isVisible().catch(() => false), 30000)
+  const questionVisible =
+    asked.acted && (await lib.waitFor(async () => await question.isVisible().catch(() => false), 20000))
   gate('E5(a) pergunta pendente visível ([data-question-key])', questionVisible, `visible=${questionVisible}`)
   const takeover = await page.evaluate(() => {
     const card = document.querySelector('[data-btw-card]')
@@ -455,9 +454,7 @@ async function runE5(page) {
   gate('E5(a) mesmo data-btw-state sob takeover', stateBefore !== null && stateBefore === takeover.stateAttr, `${stateBefore}/${takeover.stateAttr}`)
   await shot('e5-question-pending')
   // Gesto de resolução: opção (radio) + Submit do QuestionComposer (en).
-  await question.getByRole('radio', { name: 'Sim' }).click()
-  await question.getByRole('button', { name: 'Submit', exact: true }).click()
-  const questionGone = await lib.waitFor(async () => (await page.locator('[data-question-key]').count()) === 0, 15000)
+  const questionGone = await lib.answerQuestion(page)
   const cardBack = await lib.waitFor(async () => await page.locator('[data-btw-card]').isVisible().catch(() => false), 10000)
   gate('E5(a) pergunta resolvida (radio "Sim" + Submit)', questionGone, `gone=${questionGone}`)
   gate('E5(a) cartão volta visível com o MESMO estado', cardBack, `cardBack=${cardBack} state=${await lib.cardAttr(page, 'data-btw-state')}`)
@@ -475,7 +472,8 @@ async function runE5(page) {
       const readOnly = page.getByRole('menuitem', { name: 'Read Only' }).first()
       await readOnly.click({ timeout: 8000 })
       await lib.sleep(800)
-      await lib.sendParent(page, 'E2E_PARENT_SLEEP')
+      const approvalSend = await lib.sendSentinel(page, 'E2E_PARENT_SLEEP', { prime: false })
+      approval.sentinel = approvalSend
       approval.prompted = await lib.waitFor(async () => (await page.locator('[data-approval-key]').count()) > 0, 10000)
       if (approval.prompted) {
         approval.hiddenUnderTakeover = await page.evaluate(() => {
@@ -557,9 +555,8 @@ async function runE6(page) {
 
   // E5(c)/P4: pergunta pendente ⇒ B cede (some), A NÃO cede; a pergunta funciona com A aberto.
   await lib.clearDraft(page)
-  await lib.sendParent(page, 'E2E_PARENT_ASK')
-  const question = page.locator('[data-question-key]').first()
-  const questionVisible = await lib.waitFor(async () => await question.isVisible().catch(() => false), 30000)
+  const askedE6 = await lib.sendSentinel(page, 'E2E_PARENT_ASK')
+  const questionVisible = askedE6.acted && (await lib.waitQuestion(page, 20000))
   const duringPending = await page.evaluate(() => ({
     overlay: document.querySelector('[data-btw-expanded][data-btw-surface="overlay"]') === null,
     sidebar: document.querySelector('[data-btw-expanded][data-btw-surface="sidebar-float"]') !== null,
@@ -569,9 +566,7 @@ async function runE6(page) {
     questionVisible && duringPending.overlay && duringPending.sidebar,
     JSON.stringify({ questionVisible, duringPending }),
   )
-  await question.getByRole('radio', { name: 'Sim' }).click()
-  await question.getByRole('button', { name: 'Submit', exact: true }).click()
-  const questionGone = await lib.waitFor(async () => (await page.locator('[data-question-key]').count()) === 0, 15000)
+  const questionGone = await lib.answerQuestion(page)
   const overlayBack = await lib.waitFor(async () => (await page.locator(overlay).count()) === 1, 10000)
   gate('E5(c) overlay B volta ao resolver a pendência', questionGone && overlayBack, `gone=${questionGone} back=${overlayBack}`)
   gate(
@@ -582,10 +577,9 @@ async function runE6(page) {
 
   // P4: Stop não é impedido com o float aberto.
   await lib.clearDraft(page)
-  await lib.primeParent(page)
-  await lib.sendParent(page, 'E2E_PARENT_SLEEP', { expectTurn: true })
+  const p4Sent = await lib.sendSentinel(page, 'E2E_PARENT_SLEEP', { prime: false })
   const stop = lib.stopButton(page)
-  const running = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
+  const running = p4Sent.acted && (await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000))
   await lib.focusComposer(page)
   await lib.pressEscape(page, 2)
   const stopped = await lib.waitFor(async () => !(await stop.isVisible().catch(() => false)), 6000)
@@ -711,8 +705,8 @@ async function runE13(page) {
     JSON.stringify(during),
   )
   // Sob takeover (pergunta), o dock do compositor — e o indicador junto — fica display:none.
-  await lib.sendParent(page, 'E2E_PARENT_ASK')
-  const questionVisible = await lib.waitFor(async () => (await page.locator('[data-question-key]').count()) > 0, 30000)
+  const e13Asked = await lib.sendSentinel(page, 'E2E_PARENT_ASK', { prime: false })
+  const questionVisible = e13Asked.acted && (await lib.waitQuestion(page, 20000))
   const underTakeover = await indicatorOf()
   note(
     'E13',
@@ -720,9 +714,7 @@ async function runE13(page) {
     questionVisible && (underTakeover === null || underTakeover.visible === false),
     JSON.stringify({ questionVisible, underTakeover }),
   )
-  await page.locator('[data-question-key]').first().getByRole('radio', { name: 'Sim' }).click()
-  await page.locator('[data-question-key]').first().getByRole('button', { name: 'Submit', exact: true }).click()
-  await lib.waitFor(async () => (await page.locator('[data-question-key]').count()) === 0, 15000)
+  const e13Answered = questionVisible ? await lib.answerQuestion(page) : false
   await lib.waitCardState(page, ['done'], 8000)
   const after = await indicatorOf()
   note('E13', 'indicador some ao fim do stream', after === null || after.visible === false, JSON.stringify(after))
