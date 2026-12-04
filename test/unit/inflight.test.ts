@@ -277,7 +277,7 @@ describe('summarize', () => {
       name: 'bash',
       arguments: '{"cmd":"sleep 1"}',
     }))
-    const tail = [assistant(callBlock('a'), callBlock('b')), toolResult('a')]
+    const tail = [assistant(callBlock('a'), callBlock('b', 'bash', '{"cmd":"sleep 1"}')), toolResult('a')]
     const summary = tracker.summarize(sessionRef(), tail)
     assert.equal(summary.turnOpen, true)
     assert.equal(summary.stepOpen, true)
