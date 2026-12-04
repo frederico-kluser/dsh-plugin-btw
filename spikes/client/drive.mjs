@@ -333,15 +333,33 @@ async function runE7(page) {
     window.addEventListener('keydown', record('win-bubble'), false)
   })
   const stop = lib.stopButton(page)
+  const requestsBefore = lib.mockRequestCount()
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
   const running = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
   gate('E7 turno do pai em execução (botão Stop visível)', running, `running=${running}`)
+  const requestsAfterSend = lib.mockRequestCount()
+  const visibleBeforeEsc = await stop.isVisible().catch(() => false)
   const focused = await lib.focusCard(page)
+  const visibleAfterFocus = await stop.isVisible().catch(() => false)
   gate('E7 foco dentro do cartão antes do Esc', focused, `focused=${focused}`)
-  await lib.pressEscape(page, 2)
-  await lib.sleep(700)
+  await page.keyboard.press('Escape')
+  await lib.sleep(150)
+  const visibleAfterEsc1 = await stop.isVisible().catch(() => false)
+  await page.keyboard.press('Escape')
+  await lib.sleep(300)
+  const visibleAfterEsc2 = await stop.isVisible().catch(() => false)
+  const domAfterEsc = await page.evaluate(() => ({
+    active: document.activeElement?.tagName ?? null,
+    card: document.querySelectorAll('[data-btw-card]').length,
+    stop: document.querySelectorAll('[aria-label="Stop generating"]').length,
+  }))
+  const timeline = []
+  for (let index = 0; index < 8; index += 1) {
+    await lib.sleep(500)
+    timeline.push({ at: index * 500 + 450, visible: await stop.isVisible().catch(() => false), running: await page.evaluate(() => document.querySelector('[data-conversation-region="chat"]')?.getAttribute('data-streaming') ?? null) })
+  }
   const stillRunning = await stop.isVisible().catch(() => false)
-  gate('E7 Esc×2 dentro do cartão NÃO para o turno', stillRunning, `stopVisible=${stillRunning}`)
+  gate('E7 Esc×2 dentro do cartão NÃO para o turno', stillRunning, `stopVisible=${stillRunning} timeline=${JSON.stringify(timeline.slice(0, 4))}`)
   const finishedAt = Date.now()
   const finished = await lib.waitFor(async () => !(await stop.isVisible().catch(() => false)), 40000)
   const cardStateAfter = await lib.cardAttr(page, 'data-btw-state')
@@ -355,17 +373,31 @@ async function runE7(page) {
     cardStateAfter,
     tookMs: Date.now() - finishedAt,
     escProbe,
+    requestsBefore,
+    requestsAfterSend,
+    visibleBeforeEsc,
+    visibleAfterFocus,
+    visibleAfterEsc1,
+    visibleAfterEsc2,
+    domAfterEsc,
+    timeline,
   })
   await shot('e7-after-card-esc')
 
   // CONTROLE: Esc×2 no compositor PARA o turno.
   await lib.clearDraft(page)
+  const controlRequestsBefore = lib.mockRequestCount()
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
+  const controlRequestsAfter = lib.mockRequestCount()
   const runningControl = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
   await lib.focusComposer(page)
   await lib.pressEscape(page, 2)
   const stopped = await lib.waitFor(async () => !(await stop.isVisible().catch(() => false)), 6000)
-  gate('E7 controle: Esc×2 no compositor PARA o turno', runningControl && stopped, `running=${runningControl} stopped=${stopped}`)
+  gate(
+    'E7 controle: Esc×2 no compositor PARA o turno',
+    runningControl && stopped,
+    `running=${runningControl} stopped=${stopped} requests=${controlRequestsBefore}->${controlRequestsAfter}`,
+  )
   await lib.sleep(500)
 }
 
