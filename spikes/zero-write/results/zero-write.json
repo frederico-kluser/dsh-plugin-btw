@@ -1,0 +1,1478 @@
+{
+  "spike": "F0-08 — zero-write (PASSO 3)",
+  "generatedAt": "2026-12-04T23:07:34.407Z",
+  "environment": {
+    "checkout": "/Volumes/Ext2TB/Projects/deepseek-harness",
+    "node": "v24.19.0",
+    "platform": "darwin/arm64",
+    "mockApiKey": "mock-key-btw-spike",
+    "dshVersion": "0.2.3-alpha.3",
+    "dshCommit": "841f76d3c5"
+  },
+  "compositions": {
+    "C0": {
+      "persistence": true,
+      "sessionLog": true,
+      "checkpoint": true
+    },
+    "C1": {
+      "persistence": true,
+      "sessionLog": false,
+      "checkpoint": true
+    },
+    "C2": {
+      "persistence": true,
+      "sessionLog": true,
+      "checkpoint": false
+    },
+    "C3": {
+      "persistence": false,
+      "sessionLog": false,
+      "checkpoint": false
+    }
+  },
+  "variants": {
+    "V1": {
+      "sessionId": "parent",
+      "purpose": "btw",
+      "exclusion": "none"
+    },
+    "V2": {
+      "sessionId": "parent",
+      "purpose": "btw",
+      "exclusion": "btw"
+    },
+    "V3": {
+      "sessionId": "omit",
+      "purpose": "btw",
+      "exclusion": "none"
+    },
+    "V4": {
+      "sessionId": "parent",
+      "exclusion": "btw"
+    }
+  },
+  "matrix": [
+    {
+      "composition": "C0",
+      "variant": "V1",
+      "status": "measured",
+      "parentSeq": 17,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 17.396,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "113e1819bd3d368f826a0f6e0dd9e15d633872fceea87179e08a69fbfbcbe76c",
+          "eventsSha256After": "7ea6c9a8abb421bc7d1d2a8757e334848b824ceecea9c93cb9912a09c6c4f659",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": true,
+            "events": 14,
+            "hasAccepted": false,
+            "afterSeq": -1,
+            "throughSeq": 13
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "37501a44-2e12-4122-b974-d3251d0ff270",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 3354,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 3.554,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "7ea6c9a8abb421bc7d1d2a8757e334848b824ceecea9c93cb9912a09c6c4f659",
+          "eventsSha256After": "9ad6bf53e7f1868bdf8f4974f2908a65eedfef7bd1ce36bfac341aa17e3f2965",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 13,
+            "throughSeq": 14
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "37501a44-2e12-4122-b974-d3251d0ff270",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 3.218,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "9ad6bf53e7f1868bdf8f4974f2908a65eedfef7bd1ce36bfac341aa17e3f2965",
+          "eventsSha256After": "5aa1f179680be3664a88cfc9d4424b96414e328cc8dbaa1b72fe0d4779e71402",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 14,
+            "throughSeq": 15
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "37501a44-2e12-4122-b974-d3251d0ff270",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "1 (3×)",
+        "newEventTypes": "session-log-deepseek/delivery-accepted×1",
+        "hashChanged": true,
+        "deltaFlush": "1 (3×)",
+        "dshSessionLog": "sim (14,1,1 eventos; accepted não,sim,sim)",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "3354,1114,1114",
+        "newFiles": "—",
+        "changedFiles": "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+      }
+    },
+    {
+      "composition": "C0",
+      "variant": "V2",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 3.236,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "e851bbe89397c2834b60c23169ea4ac4f1975b50a5ddcb7d12d131dae207debb",
+          "eventsSha256After": "e851bbe89397c2834b60c23169ea4ac4f1975b50a5ddcb7d12d131dae207debb",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "a8f3eb24-cf1c-4467-9f40-9109c24c4b2c",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 1.798,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "e851bbe89397c2834b60c23169ea4ac4f1975b50a5ddcb7d12d131dae207debb",
+          "eventsSha256After": "e851bbe89397c2834b60c23169ea4ac4f1975b50a5ddcb7d12d131dae207debb",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "a8f3eb24-cf1c-4467-9f40-9109c24c4b2c",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 2.655,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "e851bbe89397c2834b60c23169ea4ac4f1975b50a5ddcb7d12d131dae207debb",
+          "eventsSha256After": "e851bbe89397c2834b60c23169ea4ac4f1975b50a5ddcb7d12d131dae207debb",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "a8f3eb24-cf1c-4467-9f40-9109c24c4b2c",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "1 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C0",
+      "variant": "V3",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 2.012,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "04212119759f0daa2c067e97841623d49dff60f9453160b737b38c8fe1842ee4",
+          "eventsSha256After": "04212119759f0daa2c067e97841623d49dff60f9453160b737b38c8fe1842ee4",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "2e34c983-2c68-49b6-9622-0d520a021145"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 1.382,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "04212119759f0daa2c067e97841623d49dff60f9453160b737b38c8fe1842ee4",
+          "eventsSha256After": "04212119759f0daa2c067e97841623d49dff60f9453160b737b38c8fe1842ee4",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "2e34c983-2c68-49b6-9622-0d520a021145"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 2.715,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "04212119759f0daa2c067e97841623d49dff60f9453160b737b38c8fe1842ee4",
+          "eventsSha256After": "04212119759f0daa2c067e97841623d49dff60f9453160b737b38c8fe1842ee4",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "2e34c983-2c68-49b6-9622-0d520a021145"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C0",
+      "variant": "V4",
+      "status": "measured",
+      "parentSeq": 17,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 6.236,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "7907b6ae0d49fd3892c406f93d63ef7a5623455e6bbfa6009ac5cdf5826212cd",
+          "eventsSha256After": "38e243986fbca4d4f2bfba03f8acad56e3661ea35cde258fb536efade5ef0c6d",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": true,
+            "events": 14,
+            "hasAccepted": false,
+            "afterSeq": -1,
+            "throughSeq": 13
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "6fa1c723-6b67-4a87-8451-9945806cef18",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 3354,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 4.721,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "38e243986fbca4d4f2bfba03f8acad56e3661ea35cde258fb536efade5ef0c6d",
+          "eventsSha256After": "ea59428fffd610aecf9f034a24683f367b963a809f0df896adffd6114a32ada9",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 13,
+            "throughSeq": 14
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "6fa1c723-6b67-4a87-8451-9945806cef18",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 4.506,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "ea59428fffd610aecf9f034a24683f367b963a809f0df896adffd6114a32ada9",
+          "eventsSha256After": "f69782f112cb63bcab544c9c7b7e625186d625f0956aac61231d657752086d7d",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 14,
+            "throughSeq": 15
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "6fa1c723-6b67-4a87-8451-9945806cef18",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "1 (3×)",
+        "newEventTypes": "session-log-deepseek/delivery-accepted×1",
+        "hashChanged": true,
+        "deltaFlush": "1 (3×)",
+        "dshSessionLog": "sim (14,1,1 eventos; accepted não,sim,sim)",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "3354,1114,1114",
+        "newFiles": "—",
+        "changedFiles": "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+      }
+    },
+    {
+      "composition": "C1",
+      "variant": "V1",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 4.268,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "68358ec468e25a53c966582fcf6921e74eb2df64211089886acf2d0603bf289c",
+          "eventsSha256After": "68358ec468e25a53c966582fcf6921e74eb2df64211089886acf2d0603bf289c",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "aebde37e-3ad0-45a8-a68d-c6c6d3dfff4f",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 3.378,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "68358ec468e25a53c966582fcf6921e74eb2df64211089886acf2d0603bf289c",
+          "eventsSha256After": "68358ec468e25a53c966582fcf6921e74eb2df64211089886acf2d0603bf289c",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "aebde37e-3ad0-45a8-a68d-c6c6d3dfff4f",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 4.088,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "68358ec468e25a53c966582fcf6921e74eb2df64211089886acf2d0603bf289c",
+          "eventsSha256After": "68358ec468e25a53c966582fcf6921e74eb2df64211089886acf2d0603bf289c",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 1,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "aebde37e-3ad0-45a8-a68d-c6c6d3dfff4f",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "1 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C1",
+      "variant": "V2",
+      "status": "n/a",
+      "reason": "sem SessionLog não há exclusão/campo a medir (célula n/a)",
+      "serviceAbsent": true,
+      "calls": []
+    },
+    {
+      "composition": "C1",
+      "variant": "V3",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 4.158,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "ee2bdf962c05d109f5133623490f05d3ccedde9f917f92c5a51c3304ca8c7936",
+          "eventsSha256After": "ee2bdf962c05d109f5133623490f05d3ccedde9f917f92c5a51c3304ca8c7936",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "4cadebce-2e2f-4c64-bad1-4aef500f55a8"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 3.172,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "ee2bdf962c05d109f5133623490f05d3ccedde9f917f92c5a51c3304ca8c7936",
+          "eventsSha256After": "ee2bdf962c05d109f5133623490f05d3ccedde9f917f92c5a51c3304ca8c7936",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "4cadebce-2e2f-4c64-bad1-4aef500f55a8"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 2.775,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "ee2bdf962c05d109f5133623490f05d3ccedde9f917f92c5a51c3304ca8c7936",
+          "eventsSha256After": "ee2bdf962c05d109f5133623490f05d3ccedde9f917f92c5a51c3304ca8c7936",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "4cadebce-2e2f-4c64-bad1-4aef500f55a8"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C1",
+      "variant": "V4",
+      "status": "n/a",
+      "reason": "sem SessionLog não há exclusão/campo a medir (célula n/a)",
+      "serviceAbsent": true,
+      "calls": []
+    },
+    {
+      "composition": "C2",
+      "variant": "V1",
+      "status": "measured",
+      "parentSeq": 17,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 4.569,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "c25ac21402d4d5d1e0d2519e54d416c4055bdb0a99c721e32343bf1ecc1a2299",
+          "eventsSha256After": "1bd4e170a1b78f77a9e8b7f212e70d06d2bf1872ef2519cd856767efcbc059df",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": true,
+            "events": 14,
+            "hasAccepted": false,
+            "afterSeq": -1,
+            "throughSeq": 13
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "1534e756-5dab-4c65-a81b-837541e5fdf0",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 3354,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 4.244,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "1bd4e170a1b78f77a9e8b7f212e70d06d2bf1872ef2519cd856767efcbc059df",
+          "eventsSha256After": "8e4d2f0180b82f6519c706220bf4dd9ab242012538f714a49b57f82b5e29c578",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 13,
+            "throughSeq": 14
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "1534e756-5dab-4c65-a81b-837541e5fdf0",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 4.239,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "8e4d2f0180b82f6519c706220bf4dd9ab242012538f714a49b57f82b5e29c578",
+          "eventsSha256After": "0bc54f41e04991a7173f823b287666096666ca17fbecf53d28e1a08c49b3e151",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 14,
+            "throughSeq": 15
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "1534e756-5dab-4c65-a81b-837541e5fdf0",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "1 (3×)",
+        "newEventTypes": "session-log-deepseek/delivery-accepted×1",
+        "hashChanged": true,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "sim (14,1,1 eventos; accepted não,sim,sim)",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "3354,1114,1114",
+        "newFiles": "—",
+        "changedFiles": "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+      }
+    },
+    {
+      "composition": "C2",
+      "variant": "V2",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 3.647,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "0c95893220100d84f4d5e2d5d3c40797c01d366084d773292618b014339e32d6",
+          "eventsSha256After": "0c95893220100d84f4d5e2d5d3c40797c01d366084d773292618b014339e32d6",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "61d45c60-38fb-49b3-a15b-33c499e4d9db",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 2.735,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "0c95893220100d84f4d5e2d5d3c40797c01d366084d773292618b014339e32d6",
+          "eventsSha256After": "0c95893220100d84f4d5e2d5d3c40797c01d366084d773292618b014339e32d6",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "61d45c60-38fb-49b3-a15b-33c499e4d9db",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 3.835,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "0c95893220100d84f4d5e2d5d3c40797c01d366084d773292618b014339e32d6",
+          "eventsSha256After": "0c95893220100d84f4d5e2d5d3c40797c01d366084d773292618b014339e32d6",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "61d45c60-38fb-49b3-a15b-33c499e4d9db",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C2",
+      "variant": "V3",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 3.581,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "f85678ff25ae89798e0dd3ee47548e743c05e6a4d98119cacff8724e234aff7a",
+          "eventsSha256After": "f85678ff25ae89798e0dd3ee47548e743c05e6a4d98119cacff8724e234aff7a",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "d5fa7e2c-66f1-40e5-9ac2-8cd170b4ec96"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 2.386,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "f85678ff25ae89798e0dd3ee47548e743c05e6a4d98119cacff8724e234aff7a",
+          "eventsSha256After": "f85678ff25ae89798e0dd3ee47548e743c05e6a4d98119cacff8724e234aff7a",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "d5fa7e2c-66f1-40e5-9ac2-8cd170b4ec96"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 3.737,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "f85678ff25ae89798e0dd3ee47548e743c05e6a4d98119cacff8724e234aff7a",
+          "eventsSha256After": "f85678ff25ae89798e0dd3ee47548e743c05e6a4d98119cacff8724e234aff7a",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "d5fa7e2c-66f1-40e5-9ac2-8cd170b4ec96"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C2",
+      "variant": "V4",
+      "status": "measured",
+      "parentSeq": 17,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 4.424,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "3b6745bf31fd4305e3284c2a8acf977d9d440252338214d587894e21204956bd",
+          "eventsSha256After": "d8f2e6e47c10975c057e285fdf5c98d87a62a390579e8d62b8a550b88bc6033a",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": true,
+            "events": 14,
+            "hasAccepted": false,
+            "afterSeq": -1,
+            "throughSeq": 13
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "53226dc4-93a3-4e86-b5a9-d69c33733b64",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 3354,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 4.213,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "d8f2e6e47c10975c057e285fdf5c98d87a62a390579e8d62b8a550b88bc6033a",
+          "eventsSha256After": "58246577f6fe9883554d96c4b1c4dc885f48fb42427fb5c05ec0b6b4b0f01fe8",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 13,
+            "throughSeq": 14
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "53226dc4-93a3-4e86-b5a9-d69c33733b64",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 3.951,
+          "requestDelta": 1,
+          "deltaSeq": 1,
+          "newEventTypes": [
+            "session-log-deepseek/delivery-accepted×1"
+          ],
+          "eventsSha256Before": "58246577f6fe9883554d96c4b1c4dc885f48fb42427fb5c05ec0b6b4b0f01fe8",
+          "eventsSha256After": "23a70b3b58b12fb3c022e1c81f96f535a776ae50ea4c442d2542cf26643b74f1",
+          "newFiles": [],
+          "changedFiles": [
+            "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+          ],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": true,
+            "events": 1,
+            "hasAccepted": true,
+            "afterSeq": 14,
+            "throughSeq": 15
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "53226dc4-93a3-4e86-b5a9-d69c33733b64",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 1114,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "1 (3×)",
+        "newEventTypes": "session-log-deepseek/delivery-accepted×1",
+        "hashChanged": true,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "sim (14,1,1 eventos; accepted não,sim,sim)",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "3354,1114,1114",
+        "newFiles": "—",
+        "changedFiles": "_no-cwd/btw-spike-parent-1/session.v4.jsonl"
+      }
+    },
+    {
+      "composition": "C3",
+      "variant": "V1",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 7.249,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "659fa82ffd05dd20b74df580e698fe6193037a974aed2f6d52e290363e73845e",
+          "eventsSha256After": "659fa82ffd05dd20b74df580e698fe6193037a974aed2f6d52e290363e73845e",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "91347beb-bedf-4b98-b56b-8620065da299",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 1.671,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "659fa82ffd05dd20b74df580e698fe6193037a974aed2f6d52e290363e73845e",
+          "eventsSha256After": "659fa82ffd05dd20b74df580e698fe6193037a974aed2f6d52e290363e73845e",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "91347beb-bedf-4b98-b56b-8620065da299",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 2.139,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "659fa82ffd05dd20b74df580e698fe6193037a974aed2f6d52e290363e73845e",
+          "eventsSha256After": "659fa82ffd05dd20b74df580e698fe6193037a974aed2f6d52e290363e73845e",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "91347beb-bedf-4b98-b56b-8620065da299",
+            "x-deepseek-harness-session-id": "btw-spike-parent-1"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-session-id,x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C3",
+      "variant": "V2",
+      "status": "n/a",
+      "reason": "sem SessionLog não há exclusão/campo a medir (célula n/a)",
+      "serviceAbsent": true,
+      "calls": []
+    },
+    {
+      "composition": "C3",
+      "variant": "V3",
+      "status": "measured",
+      "parentSeq": 14,
+      "calls": [
+        {
+          "call": 1,
+          "finishKind": "stop",
+          "ttfbMs": 1.734,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "9ba6335bb5d74d62750617243159dc4e543febd59bbeff4a40b3782e4b3f0cd9",
+          "eventsSha256After": "9ba6335bb5d74d62750617243159dc4e543febd59bbeff4a40b3782e4b3f0cd9",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "88d1ab90-87c2-434b-bcd6-32728fc707dc"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 2,
+          "finishKind": "stop",
+          "ttfbMs": 0.932,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "9ba6335bb5d74d62750617243159dc4e543febd59bbeff4a40b3782e4b3f0cd9",
+          "eventsSha256After": "9ba6335bb5d74d62750617243159dc4e543febd59bbeff4a40b3782e4b3f0cd9",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "88d1ab90-87c2-434b-bcd6-32728fc707dc"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        },
+        {
+          "call": 3,
+          "finishKind": "stop",
+          "ttfbMs": 2.098,
+          "requestDelta": 1,
+          "deltaSeq": 0,
+          "newEventTypes": [],
+          "eventsSha256Before": "9ba6335bb5d74d62750617243159dc4e543febd59bbeff4a40b3782e4b3f0cd9",
+          "eventsSha256After": "9ba6335bb5d74d62750617243159dc4e543febd59bbeff4a40b3782e4b3f0cd9",
+          "newFiles": [],
+          "changedFiles": [],
+          "deltaFlush": 0,
+          "dshSessionLog": {
+            "present": false,
+            "events": 0,
+            "hasAccepted": false
+          },
+          "headers": {
+            "x-deepseek-harness-user-id": "88d1ab90-87c2-434b-bcd6-32728fc707dc"
+          },
+          "bodyBytes": 777,
+          "hasSystem": true,
+          "toolsCount": 1,
+          "messageCount": 5,
+          "behavior": "success"
+        }
+      ],
+      "summary": {
+        "deltaSeq": "0 (3×)",
+        "newEventTypes": "—",
+        "hashChanged": false,
+        "deltaFlush": "0 (3×)",
+        "dshSessionLog": "não",
+        "headers": "x-deepseek-harness-user-id",
+        "bodyBytes": "777,777,777",
+        "newFiles": "—",
+        "changedFiles": "—"
+      }
+    },
+    {
+      "composition": "C3",
+      "variant": "V4",
+      "status": "n/a",
+      "reason": "sem SessionLog não há exclusão/campo a medir (célula n/a)",
+      "serviceAbsent": true,
+      "calls": []
+    }
+  ],
+  "ttfb": {
+    "composition": "C0",
+    "samplesPerVariant": 20,
+    "V2": {
+      "samples": 20,
+      "medianMs": 2.287,
+      "minMs": 2.09,
+      "maxMs": 72.54,
+      "bodyBytesMedian": 759
+    },
+    "V3": {
+      "samples": 20,
+      "medianMs": 2.018,
+      "minMs": 0.729,
+      "maxMs": 2.203,
+      "bodyBytesMedian": 759
+    },
+    "flushCostMs": 0.269
+  },
+  "controls": [
+    {
+      "id": "K1",
+      "statement": "K1 — pedido \"de loop\" (sessionId, sem purpose) depois de laterais V2 continua enviando dsh_session_log",
+      "finishKind": "stop",
+      "requestDelta": 1,
+      "parentSendsLog": true,
+      "parentLogEvents": 14,
+      "parentHeaders": {
+        "x-deepseek-harness-user-id": "b1e5d77a-e036-4996-9398-932e8325cb2a",
+        "x-deepseek-harness-session-id": "btw-spike-parent-1"
+      },
+      "deltaSeq": 1,
+      "newEventTypes": [
+        "session-log-deepseek/delivery-accepted×1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "K2",
+      "statement": "K2 — registerExclusion registrada depois da 1ª chamada V1 não desfaz o evento já escrito",
+      "order": [
+        "1) lateral V1 sem exclusão → seq=15, dsh_session_log=true",
+        "2) registerExclusion(purpose === \"btw\") registrada depois",
+        "3) lateral V2 com exclusão → Δseq=0, dsh_session_log=false"
+      ],
+      "acceptedEventsAfterFirst": 1,
+      "acceptedEventsAfterSecond": 1,
+      "secondCallDeltaSeq": 0,
+      "secondCallHasLog": false,
+      "confirmed": true
+    },
+    {
+      "id": "K3",
+      "statement": "K3 — pai pendingToolCall + corte balanceado: o serializador real aceita (HTTP 200 do mock)",
+      "finishKind": "stop",
+      "requestDelta": 1,
+      "behavior": "success",
+      "messageCount": 3,
+      "momToolCallsPresent": true,
+      "confirmed": true
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "V1 ⇒ +1 evento 'session-log-deepseek/delivery-accepted' e campo dsh_session_log",
+      "cells": [
+        "C0-V1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "H2",
+      "statement": "V2 ⇒ 0 eventos, sem dsh_session_log, com flush (C0/C1)",
+      "cells": [
+        "C0-V2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "H3",
+      "statement": "V3 ⇒ 0 eventos, sem dsh_session_log, sem header session-id e sem flush",
+      "cells": [
+        "C0-V3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "H4",
+      "statement": "V4 ≈ V1 (exclusão só casa purpose \"btw\"; purpose ausente não é excluído)",
+      "cells": [
+        "C0-V4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "H5",
+      "statement": "C1/C3 sem efeito de log (sem dsh_session_log em nenhuma chamada)",
+      "cells": [
+        "C1-V1",
+        "C1-V3",
+        "C3-V1",
+        "C3-V3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "H6",
+      "statement": "C2/C3 sem flush (nenhum checkpoint por construção)",
+      "cells": [
+        "C2-V1",
+        "C2-V2",
+        "C2-V3",
+        "C2-V4",
+        "C3-V1",
+        "C3-V3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "H7",
+      "statement": "O accept() da chamada anterior reaparece no sufixo da seguinte (V1 C0: chamada 1 sem 'delivery-accepted', chamadas 2-3 com)",
+      "cells": [
+        "C0-V1"
+      ],
+      "confirmed": true
+    }
+  ],
+  "divergences": []
+}
