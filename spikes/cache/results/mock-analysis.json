@@ -1,0 +1,405 @@
+{
+  "state": {
+    "summary": {
+      "mode": "mock",
+      "model": "deepseek-flash",
+      "scale": 1,
+      "prefixTokens": 50000,
+      "seed": 20261204,
+      "startedAt": "2026-12-04T23:34:01.714Z",
+      "elapsedMs": 39217,
+      "exitCode": 0,
+      "ledger": {
+        "capUsd": 2,
+        "spentUsd": 0.0002211,
+        "calls": 134
+      },
+      "records": 8,
+      "invalidReps": 0,
+      "providerRequests": 13,
+      "resultsFile": "/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/cache/results/mock-deepseek-flash.jsonl",
+      "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness"
+    }
+  },
+  "decision": {
+    "a0": {
+      "omit": {
+        "n": 1,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0,
+        "p10": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "best3": 0,
+        "cost": 0.00000495,
+        "ttfbMedian": 6.875458000000435,
+        "values": [
+          0
+        ]
+      },
+      "passExcl": {
+        "n": 1,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0,
+        "p10": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "best3": 0,
+        "cost": 0.00000495,
+        "ttfbMedian": 8.031125000001339,
+        "values": [
+          0
+        ]
+      },
+      "firstOmit": {
+        "n": 1,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0,
+        "p10": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "best3": 0,
+        "cost": 0.00000495,
+        "ttfbMedian": 6.875458000000435,
+        "values": [
+          0
+        ]
+      },
+      "firstPass": {
+        "n": 1,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0,
+        "p10": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "best3": 0,
+        "cost": 0.00000495,
+        "ttfbMedian": 8.031125000001339,
+        "values": [
+          0
+        ]
+      }
+    },
+    "a5": {
+      "n": 0,
+      "invalid": 0,
+      "invalidReasons": [],
+      "median": null,
+      "p10": null,
+      "min": null,
+      "max": null,
+      "mean": null,
+      "best3": null,
+      "cost": 0,
+      "ttfbMedian": null,
+      "values": []
+    },
+    "a30": {
+      "n": 0,
+      "invalid": 0,
+      "invalidReasons": [],
+      "median": null,
+      "p10": null,
+      "min": null,
+      "max": null,
+      "mean": null,
+      "best3": null,
+      "cost": 0,
+      "ttfbMedian": null,
+      "values": []
+    },
+    "toolsOmitted": {
+      "n": 1,
+      "invalid": 0,
+      "invalidReasons": [],
+      "median": 0,
+      "p10": 0,
+      "min": 0,
+      "max": 0,
+      "mean": 0,
+      "best3": 0,
+      "cost": 0.0000016499999999999999,
+      "ttfbMedian": 8.286500000001979,
+      "values": [
+        0
+      ]
+    },
+    "q5": {
+      "delta": 0,
+      "decision": "D1 (omitir sessionId)",
+      "threshold": 0.05
+    },
+    "adr06": {
+      "decision": "D0 (anexar/fundir)",
+      "poolDelta": 0,
+      "anyBadScenario": false,
+      "scenarios": {
+        "b-live": {
+          "n": 1,
+          "d0Median": 0,
+          "d1Median": 0,
+          "deltaMedian": 0,
+          "scriptOk": 1,
+          "tailKinds": [
+            "user"
+          ],
+          "cost": 0.0000032999999999999997,
+          "ttfbMedian": 14.367124499996862
+        },
+        "c": {
+          "n": 0,
+          "d0Median": null,
+          "d1Median": null,
+          "deltaMedian": null,
+          "scriptOk": 0,
+          "tailKinds": [],
+          "cost": 0,
+          "ttfbMedian": null
+        },
+        "d": {
+          "n": 0,
+          "d0Median": null,
+          "d1Median": null,
+          "deltaMedian": null,
+          "scriptOk": 0,
+          "tailKinds": [],
+          "cost": 0,
+          "ttfbMedian": null
+        },
+        "e": {
+          "n": 0,
+          "d0Median": null,
+          "d1Median": null,
+          "deltaMedian": null,
+          "scriptOk": 0,
+          "tailKinds": [],
+          "cost": 0,
+          "ttfbMedian": null
+        },
+        "b-hold": {
+          "n": 1,
+          "d0Median": 0,
+          "d1Median": 0,
+          "deltaMedian": 0,
+          "scriptOk": 1,
+          "tailKinds": [
+            "user"
+          ],
+          "cost": 0.0000032999999999999997,
+          "ttfbMedian": 8.589229000001069
+        }
+      },
+      "framing": "d0"
+    },
+    "adr03": {
+      "decision": "❌ não confirmado",
+      "confirmed": false,
+      "a0Median": 0,
+      "toolsOmittedMedian": 0,
+      "r3AtRisk": true
+    },
+    "adr05": {
+      "decision": "não medido (orçamento)",
+      "noneCalls": 0,
+      "noneToolAttempts": 0,
+      "noneMedian": null,
+      "a0Median": 0
+    },
+    "f4": {
+      "n": 0,
+      "toolAttemptRate": null,
+      "medianOutputChars": null,
+      "pt": null,
+      "en": null,
+      "noneAttempts": 0
+    },
+    "maxTokens": {
+      "chosen": null,
+      "recommended": 16384,
+      "needs16384": true,
+      "ladder": [
+        {
+          "maxTokens": 1024,
+          "n": 0,
+          "stops": 0,
+          "stopRate": null,
+          "medianOutput": null,
+          "medianReasoning": null
+        },
+        {
+          "maxTokens": 2048,
+          "n": 0,
+          "stops": 0,
+          "stopRate": null,
+          "medianOutput": null,
+          "medianReasoning": null
+        },
+        {
+          "maxTokens": 4096,
+          "n": 0,
+          "stops": 0,
+          "stopRate": null,
+          "medianOutput": null,
+          "medianReasoning": null
+        },
+        {
+          "maxTokens": 8192,
+          "n": 0,
+          "stops": 0,
+          "stopRate": null,
+          "medianOutput": null,
+          "medianReasoning": null
+        }
+      ]
+    },
+    "effort": {
+      "inherited": 0,
+      "low": null,
+      "off": null,
+      "lowAggregate": {
+        "n": 0,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": null,
+        "p10": null,
+        "min": null,
+        "max": null,
+        "mean": null,
+        "best3": null,
+        "cost": 0,
+        "ttfbMedian": null,
+        "values": []
+      },
+      "offAggregate": {
+        "n": 0,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": null,
+        "p10": null,
+        "min": null,
+        "max": null,
+        "mean": null,
+        "best3": null,
+        "cost": 0,
+        "ttfbMedian": null,
+        "values": []
+      }
+    },
+    "q6": {
+      "nLateral": 0,
+      "nControl": 0,
+      "medianLateral": null,
+      "medianControl": null,
+      "delta": null,
+      "cacheReadLateral": null,
+      "cacheReadControl": null
+    },
+    "k2": {
+      "k2": 0,
+      "k2capped": false,
+      "basis": 0,
+      "p10": 0,
+      "waitMs": 0,
+      "waitCandidates": [
+        {
+          "delayMs": 0,
+          "median": 0
+        },
+        {
+          "delayMs": 5000,
+          "median": null
+        },
+        {
+          "delayMs": 30000,
+          "median": null
+        }
+      ]
+    },
+    "k2Open": {
+      "k2": null,
+      "k2capped": false,
+      "basis": null,
+      "guaranteed": false,
+      "framing": "d0"
+    },
+    "controls": {
+      "c0": {
+        "pass": false,
+        "attempts": 3,
+        "hitRates": [
+          0,
+          0
+        ]
+      },
+      "c1": {
+        "firstCacheRead": 0,
+        "pass": true
+      },
+      "c2": {
+        "identical": false,
+        "systemEqual": false,
+        "toolsEqual": false,
+        "commonMessages": 0,
+        "parentMessages": 3,
+        "lateralMessages": 0,
+        "reasons": [
+          "pedido ausente no observador"
+        ]
+      },
+      "c3": {
+        "measured": true,
+        "inputPlusReadFirst": 3,
+        "inputPlusReadSecond": 3,
+        "delta": 0,
+        "cacheReadIncreasing": false,
+        "cacheWriteZero": true,
+        "reasoningTokensAbsent": true
+      }
+    },
+    "q11": [
+      {
+        "model": "deepseek-flash",
+        "accepted": true,
+        "finishKind": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 2
+        },
+        "usd": 0.0000016499999999999999
+      },
+      {
+        "model": "deepseek-v4-flash",
+        "accepted": true,
+        "finishKind": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 2
+        },
+        "usd": 0.0000016499999999999999
+      },
+      {
+        "model": "deepseek-v4-pro",
+        "accepted": true,
+        "finishKind": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 2
+        },
+        "usd": 0.0000016499999999999999
+      }
+    ],
+    "invalid": [],
+    "counts": {
+      "records": 8,
+      "valid": 8
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "generatedBy": "spikes/cache/fixtures.ts",
+  "phase": "q11",
+  "model": "deepseek-flash",
+  "mode": "mock",
+  "prefixTokens": 50000,
+  "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
+  "generatedAt": "2026-12-04T23:34:41.018Z",
+  "records": [
+    {
+      "repId": "q11",
+      "phase": "Q11",
+      "valid": true,
+      "candidates": [
+        {
+          "model": "deepseek-flash",
+          "accepted": true,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2
+          },
+          "usd": 0.0000016499999999999999
+        },
+        {
+          "model": "deepseek-v4-flash",
+          "accepted": true,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2
+          },
+          "usd": 0.0000016499999999999999
+        },
+        {
+          "model": "deepseek-v4-pro",
+          "accepted": true,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2
+          },
+          "usd": 0.0000016499999999999999
+        }
+      ],
+      "durationMs": 336
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+{
+  "generatedBy": "spikes/cache/fixtures.ts",
+  "phase": "f1",
+  "model": "deepseek-flash",
+  "mode": "mock",
+  "prefixTokens": 50000,
+  "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
+  "generatedAt": "2026-12-04T23:34:41.018Z",
+  "records": [
+    {
+      "repId": "f1-a0-omit-1",
+      "phase": "F1",
+      "valid": true,
+      "delayMs": 0,
+      "base": {
+        "precedingInput": 3,
+        "cut": 5,
+        "messageCount": 5,
+        "firstCacheRead": 0,
+        "requests": 2,
+        "turnUsages": [
+          {
+            "inputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2
+          },
+          {
+            "inputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2
+          }
+        ],
+        "parentWire": {
+          "systemSha": "11f981342bc8",
+          "toolsSha": "00049ce88ad7",
+          "toolsCount": 2,
+          "messageCount": 3,
+          "messageShas": [
+            "2996c47da1d2",
+            "24298b7ed731",
+            "de2ac21fbd86"
+          ]
+        }
+      },
+      "hitFirst": 0,
+      "hitBest3": 0,
+      "attempts": [
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 5.962916999999834,
+          "totalMs": 6.1762079999998605,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        },
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 6.875458000000435,
+          "totalMs": 7.376124999998865,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        },
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 9.008624999998574,
+          "totalMs": 9.638249999999971,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        }
+      ],
+      "durationMs": 20853
+    },
+    {
+      "repId": "f1-a0-pass-excl-1",
+      "phase": "F1",
+      "valid": true,
+      "delayMs": 0,
+      "base": {
+        "precedingInput": 3,
+        "cut": 5,
+        "messageCount": 5,
+        "firstCacheRead": 0,
+        "requests": 2,
+        "turnUsages": [
+          {
+            "inputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2
+          },
+          {
+            "inputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2
+          }
+        ],
+        "parentWire": {
+          "systemSha": "30510f007ff5",
+          "toolsSha": "00049ce88ad7",
+          "toolsCount": 2,
+          "messageCount": 3,
+          "messageShas": [
+            "54fe94e86a87",
+            "24298b7ed731",
+            "c0a31de445f8"
+          ]
+        }
+      },
+      "hitFirst": 0,
+      "hitBest3": 0,
+      "attempts": [
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 43.764624999999796,
+          "totalMs": 44.1227080000026,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        },
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 6.688249999999243,
+          "totalMs": 7.040541999998823,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        },
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 8.031125000001339,
+          "totalMs": 8.492459000000963,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        }
+      ],
+      "durationMs": 16360
+    },
+    {
+      "repId": "f1-tools-omitted-1",
+      "phase": "F1",
+      "valid": true,
+      "base": {
+        "precedingInput": 3,
+        "cut": 5,
+        "messageCount": 5,
+        "firstCacheRead": 0,
+        "requests": 2,
+        "turnUsages": [
+          {
+            "inputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2
+          },
+          {
+            "inputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2
+          }
+        ],
+        "parentWire": {
+          "systemSha": "0c7830432366",
+          "toolsSha": "00049ce88ad7",
+          "toolsCount": 2,
+          "messageCount": 3,
+          "messageShas": [
+            "21927448ec03",
+            "24298b7ed731",
+            "c5edb313854e"
+          ]
+        }
+      },
+      "hitFirst": 0,
+      "hitBest3": 0,
+      "attempts": [
+        {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0,
+          "ttfbMs": 8.286500000001979,
+          "totalMs": 8.720500000003085,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 3,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "usd": 0.0000016499999999999999,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": false,
+          "wire": {
+            "parity": {
+              "identical": false,
+              "systemEqual": false,
+              "toolsEqual": false,
+              "commonMessages": 0,
+              "parentMessages": 3,
+              "lateralMessages": 0
+            }
+          }
+        }
+      ],
+      "durationMs": 1221
+    }
+  ]
+}
