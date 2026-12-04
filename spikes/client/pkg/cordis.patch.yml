@@ -1,0 +1,4 @@
+# Linha do spike no Loader: o nome nu do pacote (subpath não recebe metade cliente).
+- insert:
+    - id: dsh-btw-spike-client
+      name: dsh-btw-spike-client
