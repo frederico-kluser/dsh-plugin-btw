@@ -107,6 +107,8 @@ describe('prng: fork e seedFromEnv', () => {
       assert.equal(seedFromEnv(), 20261204)
       process.env['BTW_SEED'] = 'not-a-number'
       assert.throws(() => seedFromEnv(), /integer seed/)
+      delete process.env['BTW_SEED']
+      assert.equal(seedFromEnv(), 20261204)
       assert.equal(seedFromEnv('BTW_SEED', 9), 9)
     } finally {
       if (previous === undefined) delete process.env['BTW_SEED']

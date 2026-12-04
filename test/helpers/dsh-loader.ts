@@ -96,17 +96,21 @@ export function dshCheckout(env: NodeJS.ProcessEnv = process.env): string | unde
   return existsSync(join(fromEnvironment, 'package.json')) ? fromEnvironment : undefined
 }
 
+/** Checkout-relative `lib/index.js` paths of `libs`, in request order. */
+function libPaths(libs: readonly DshLib[]): string[] {
+  return libs.map(key => `${DSH_LIBS[key]}/lib/index.js`)
+}
+
 /**
- * List the built `lib/index.js` entries a checkout is missing.
+ * List the built `lib/index.js` entries a checkout is missing. An explicit
+ * `checkout` is used as given (`undefined` means "no checkout", never "read
+ * process.env"), so a caller that resolved its own environment stays correct.
  * @param libs - keys to check (defaults to every {@link DSH_LIBS} key).
- * @param checkout - checkout path (defaults to {@link dshCheckout}).
+ * @param checkout - checkout path, or `undefined` for "no usable checkout".
  * @returns checkout-relative `lib/index.js` paths that do not exist.
  */
-export function missingLibs(
-  libs: readonly DshLib[] = ALL_DSH_LIBS,
-  checkout: string | undefined = dshCheckout(),
-): string[] {
-  const paths = libs.map(key => `${DSH_LIBS[key]}/lib/index.js`)
+export function missingLibs(libs: readonly DshLib[] = ALL_DSH_LIBS, checkout?: string): string[] {
+  const paths = libPaths(libs)
   if (checkout === undefined) return paths
   return paths.filter(relative => !existsSync(join(checkout, relative)))
 }
@@ -121,7 +125,7 @@ export function missingLibs(
  */
 export function dshSkip(libs: readonly DshLib[] = ALL_DSH_LIBS, env: NodeJS.ProcessEnv = process.env): string | false {
   const checkout = dshCheckout(env)
-  const missing = missingLibs(libs, checkout)
+  const missing = checkout === undefined ? libPaths(libs) : missingLibs(libs, checkout)
   if (checkout !== undefined && missing.length === 0) return false
   return `set DSH_CHECKOUT to a built DeepSeek Harness checkout (missing: ${missing.join(', ') || 'checkout'})`
 }
@@ -149,7 +153,7 @@ export function loadDsh(
     if (checkout === undefined) {
       throw new Error(
         'dsh-loader: DSH_CHECKOUT is not set to a DeepSeek Harness checkout (a directory with package.json)'
-        + ` — missing: ${missingLibs(libs, undefined).join(', ')}`,
+        + ` — missing: ${libPaths(libs).join(', ')}`,
       )
     }
     const missing = missingLibs(libs, checkout)

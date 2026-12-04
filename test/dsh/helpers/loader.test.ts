@@ -68,8 +68,8 @@ describe('dsh-loader: resolução do checkout (sem DSH_CHECKOUT)', () => {
     assert.match(reason as string, /vendor\/cordis\/lib\/index\.js/)
   })
 
-  it('missingLibs lista todos os caminhos sem checkout', () => {
-    const missing = missingLibs(['llm', 'session'], undefined)
+  it('missingLibs lista todos os caminhos de um checkout inexistente', () => {
+    const missing = missingLibs(['llm', 'session'], '/nonexistent-btw-checkout')
     assert.deepEqual(missing, ['packages/llm/llm/lib/index.js', 'packages/core/session/lib/index.js'])
   })
 
