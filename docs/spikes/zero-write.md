@@ -139,7 +139,10 @@ Leituras da tabela:
 | Δ mediano (custo do flush) | **+0,269 ms** | — | — | — |
 
 Diferença < 5 ms: **não conclusivo** (mock local de milissegundos); o custo real
-do `flush` em rede/armazenamento fica para F0-09/F1-10.
+do `flush` em rede/armazenamento fica para F0-09/F1-10. Os valores acima são da
+execução registrada em `results/zero-write.json`; uma reexecução de aceitação deu
+C0-V2 4,122 ms × C0-V3 1,955 ms (Δ +2,167 ms) — a mesma conclusão (abaixo do
+limiar de 5 ms, spread do mock), por isso TTFB é informativo e run-scoped.
 
 ### Hipóteses do PASSO 3 × observado
 

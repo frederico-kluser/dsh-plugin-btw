@@ -109,8 +109,9 @@ Números que sustentam a decisão:
   `dsh_session_log` com 14 eventos na 1ª chamada / 1 nas seguintes (o aceite
   anterior), `bodyBytes` 3354/1114×2 contra 777 B sem o campo.
 - **Custo do flush (Q5)**: TTFB mediano de 20 chamadas C0-V2 = 2,287 ms × C0-V3 =
-  2,018 ms → **Δ +0,269 ms**, abaixo do limiar de 5 ms ⇒ **inconclusivo** local;
-  a comparação real (rede/provedor) fica para F0-09/F1-10.
+  2,018 ms → **Δ +0,269 ms** na execução registrada (reexecução de aceitação:
+  Δ +2,167 ms), sempre abaixo do limiar de 5 ms ⇒ **inconclusivo** local; a
+  comparação real (rede/provedor) fica para F0-09/F1-10.
 - **K1**: pedido de loop do pai (sem `purpose`) continua enviando
   `dsh_session_log` (14 eventos) depois de laterais V2 — a exclusão é por
   `purpose` e não machuca o pai.
