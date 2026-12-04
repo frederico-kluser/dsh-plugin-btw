@@ -26,7 +26,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DSH_CHECKOUT, ensureLinks } from './link-deps.mjs'
+import { DSH_CHECKOUT, SPIKE_NODE_MODULES, ensureLinks } from './link-deps.mjs'
 import {
   WS_LIB,
   WS_ROOT,
@@ -279,6 +279,23 @@ function listOutputs(pkgDir) {
   return entries
 }
 
+/**
+ * Typecheck do CONSUMIDOR contra o pacote construído: cria
+ * `spikes/typert/node_modules/dsh-btw-spike-typert -> out/<plano>/pkg` (o
+ * mesmo especificador que o cliente importa) e roda `tsc --noEmit`.
+ */
+function checkConsumer(pkgDir) {
+  const linkPath = join(SPIKE_NODE_MODULES, PKG_NAME)
+  try {
+    rmSync(linkPath, { recursive: false, force: true })
+  } catch {
+    /* não existia */
+  }
+  symlinkSync(pkgDir, linkPath, 'dir')
+  const tsc = require.resolve('typescript/bin/tsc')
+  execFileSync(process.execPath, [tsc, '-p', join(SELF, 'tsconfig.consumer.json')], { stdio: 'inherit' })
+}
+
 async function buildPlan(plan) {
   if (plan !== 'a' && plan !== 'b') throw new Error(`Erro: plano inválido "${plan}" — Solução: use --plan a ou --plan b`)
   ensureLinks()
@@ -340,6 +357,8 @@ async function buildPlan(plan) {
 
   await bundleHost(hostEntry, pkgDir)
   await bundleClient(pkgDir, plan, notes)
+  checkConsumer(pkgDir)
+  notes.push('consumer.ts: tsc --noEmit = 0 erros contra o pacote construído')
   const elapsed = Date.now() - started
   const outputs = listOutputs(pkgDir)
   const result = {
