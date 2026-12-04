@@ -342,7 +342,8 @@ test('I6 (mundo): probeDsh e initDshCompat contra o LlmRuntime REAL do checkout'
   }
   await (ctx['plugin'] as (plugin: unknown) => PromiseLike<unknown>)((llmModule as AnyRecord)['default'])
 
-  const probe = probeDsh(ctx)
+  const deps = { env: { DSH_INSTALL_DIR: join(checkout, 'apps/cli') } }
+  const probe = probeDsh(ctx, deps)
   assert.equal(probe.features.llmPrepareCall, true, 'LlmRuntime real sem prepareCall (seam llm.prepareCall)')
   assert.equal(probe.features.llmStream, true, 'LlmRuntime real sem stream (seam llm.stream)')
   assert.ok(probe.problems.includes('service:agents'), `problems: ${probe.problems.join(', ')}`)
@@ -352,7 +353,7 @@ test('I6 (mundo): probeDsh e initDshCompat contra o LlmRuntime REAL do checkout'
   const lines: string[] = []
   const handle = initDshCompat(ctx, {
     logger: captor(lines),
-    deps: { env: { DSH_INSTALL_DIR: join(checkout, 'apps/cli') } },
+    deps,
   })
   assert.equal(handle.degraded, true)
   assert.equal(lines.length, 1, 'uma linha [dsh-btw] pois agents falta')
