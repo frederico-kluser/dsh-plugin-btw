@@ -580,7 +580,7 @@ test('U13b: ctx.on ausente/lançando ⇒ disposer vazio + onError; disposer-obje
 // ────────────────────────────────────────────────────────────────────────────
 
 test('U14: registerBtwExclusion marca só purpose === btw e engole rejeição do disposer', async () => {
-  let predicate: ((request: { readonly sessionId?: unknown, readonly purpose?: unknown }) => boolean) | undefined
+  let predicate: ((request: { readonly sessionId?: unknown, readonly purpose?: unknown }) => boolean) | undefined = undefined
   let disposals = 0
   const service = {
     registerExclusion(pred: typeof predicate): () => Promise<void> {
@@ -600,7 +600,7 @@ test('U14: registerBtwExclusion marca só purpose === btw e engole rejeição do
   assert.equal(disposals, 1)
 
   // purpose customizado
-  let custom: typeof predicate
+  let custom: typeof predicate = undefined
   const customService = {
     registerExclusion(pred: typeof custom): () => Promise<void> {
       custom = pred
