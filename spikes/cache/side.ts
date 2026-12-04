@@ -107,7 +107,7 @@ export function buildSuffix(options: {
   const etiquette = language === 'en'
     ? 'Answer in at most one short sentence. Do not call tools. Do not explain your reasoning.'
     : 'Responda em no máximo uma frase curta. Não chame ferramentas. Não explique o raciocínio.'
-  return `${intro}${recent}\n\n${etiquette}\n\n<side-question>${options.question}</side-question> [ref:${options.marker}]`
+  return `${intro}${recent}\n\n${etiquette}\n\n<side-question>${options.question}</side-question> [ref:«${options.marker}»]`
 }
 
 /** Opções de UM pedido lateral. */
