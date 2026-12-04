@@ -131,6 +131,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
 
   export abstract class TypertRemoteService {
+    /** Contexto Cordis de propriedade do serviço (a classe real herda de `Service`). */
+    protected ctx: unknown
     readonly typertRemote: {
       readonly service: TypertRemoteService
       readonly serviceKey: string
@@ -182,4 +184,3 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   /** Identificação estrutural de um RemoteError vindo de outro realm. */
   export function remoteErrorOf(value: unknown): RemoteFailure | undefined
 }
-

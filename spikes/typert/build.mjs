@@ -237,21 +237,22 @@ async function bundleClient(pkgDir, plan, notes) {
 /** Emite `lib/types.d.ts` a partir de `src/types.ts` (sem imports: determinístico). */
 function emitTypes(pkgDir) {
   const tsc = require.resolve('typescript/bin/tsc')
-  execFileSync(process.execPath, [
-    tsc,
-    '--declaration',
-    '--emitDeclarationOnly',
-    '--strict',
-    '--target',
-    'ES2024',
-    '--module',
-    'ESNext',
-    '--moduleResolution',
-    'Bundler',
-    '--outDir',
-    join(pkgDir, 'lib'),
-    join(pkgDir, 'src', 'types.ts'),
-  ], { stdio: 'inherit' })
+  const configPath = join(pkgDir, 'tsconfig.types.json')
+  writeFileSync(configPath, `${JSON.stringify({
+    compilerOptions: {
+      declaration: true,
+      emitDeclarationOnly: true,
+      strict: true,
+      target: 'ES2024',
+      module: 'ESNext',
+      moduleResolution: 'Bundler',
+      skipLibCheck: true,
+      types: [],
+      outDir: './lib',
+    },
+    files: ['./src/types.ts'],
+  }, null, 2)}\n`)
+  execFileSync(process.execPath, [tsc, '-p', configPath], { stdio: 'inherit' })
   if (!existsSync(join(pkgDir, 'lib', 'types.d.ts'))) {
     throw new Error('Erro: tsc não emitiu lib/types.d.ts — Solução: confira src/types.ts')
   }
@@ -368,4 +369,3 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
     process.exit(1)
   })
 }
-

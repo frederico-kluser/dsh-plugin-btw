@@ -107,22 +107,25 @@ export interface ProbeSample {
   readonly t1000: boolean
 }
 
-/** Uma chamada instrumentada no Host (probe do spike). */
+/**
+ * Uma chamada instrumentada no Host (probe do spike). Mutável no Host até a
+ * amostra final; o probe devolve uma cópia JSON-only.
+ */
 export interface ProbeCall {
-  readonly id: string
-  readonly method: string
+  id: string
+  method: string
   /** Date.now() na entrada do método (primeiro `next()` em métodos stream). */
-  readonly openedAt: number
+  openedAt: number
   /** Date.now() no `finally`; 0 = ainda não executou. */
-  readonly finallyRanAt: number
+  finallyRanAt: number
   /** Date.now() do evento `abort` do signal; 0 = signal nunca abortou. */
-  readonly signalAbortedAt: number
+  signalAbortedAt: number
   /** Quantos valores o método produziu. */
-  readonly chunks: number
+  chunks: number
   /** Término normal (não abortado e sem exceção). */
-  readonly normalEnd: boolean
+  normalEnd: boolean
   /** Amostra pós-término normal, `null` antes de 1000 ms. */
-  readonly afterDone: ProbeSample | null
+  afterDone: ProbeSample | null
 }
 
 /** Um endpoint e se ele está registrado no descritor *strict* do registry. */
@@ -166,4 +169,3 @@ export interface SpikeStartResult {
 export interface SpikeUnaryResult {
   readonly ok: true
 }
-
