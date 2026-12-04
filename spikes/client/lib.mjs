@@ -140,6 +140,18 @@ export async function waitSessionChange(page, previous, ms = 15000) {
   return found ? sessionIdOf(page) : null
 }
 
+/** Cria uma sessão nova ("New session") e devolve o sessionId em tela. */
+export async function newSession(page) {
+  const before = await sessionIdOf(page)
+  const button = page.getByRole('button', { name: 'New session', exact: true }).first()
+  await button.click({ timeout: 15000 })
+  await sleep(300)
+  const changed = await waitSessionChange(page, before, 15000)
+  // A sessão nova pode vir com o compositor em hero: espera montar.
+  await waitComposer(page, 15000)
+  return { sessionId: changed ?? (await sessionIdOf(page)), previous: before }
+}
+
 /** Clica as linhas da sidebar até a sessão `sessionId` ficar em tela. */
 export async function clickSession(page, sessionId) {
   const rows = page.locator('[role="treeitem"]')

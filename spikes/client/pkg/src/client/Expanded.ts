@@ -74,6 +74,34 @@ function ExchangeView(props: {
   const state: BtwState = session?.state ?? 'idle'
   const raw = session?.answer ?? ''
   const answer = props.snapshot.rawMode ? raw : sanitizeMarkdown(raw)
+  // O `shell.overlay` é uma CAMADA `pointer-events: none` com filhos
+  // `pointer-events: auto` (AppFrame.module.css): um corpo `height:100%`
+  // cobriria a página inteira e interceptaria cliques do compositor. O overlay
+  // do spike é um cartão flutuante ancorado no canto — nunca uma tela cheia.
+  const baseStyle: Record<string, string | number> = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+    padding: 12,
+    color: 'var(--dsw-alias-label-primary)',
+    fontSize: 13,
+    overflowY: 'auto',
+  }
+  const layoutStyle: Record<string, string | number> =
+    props.surface === 'overlay'
+      ? {
+        position: 'absolute',
+        top: 'var(--dsh-frame-overlay-top, 72px)',
+        right: 16,
+        width: 420,
+        maxWidth: '92vw',
+        maxHeight: '70vh',
+        border: '1px solid var(--dsw-alias-border-l2)',
+        borderRadius: 'var(--dsw-radius-lg)',
+        background: 'var(--dsw-alias-bg-layer-1)',
+        boxShadow: '0 12px 32px var(--dsw-alias-bg-mask-1)',
+      }
+      : { height: '100%' }
   return createElement(
     'section',
     {
@@ -83,16 +111,7 @@ function ExchangeView(props: {
       'data-btw-session': props.sessionId,
       'data-btw-surface': props.surface,
       'data-btw-state': state,
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        padding: 12,
-        color: 'var(--dsw-alias-label-primary)',
-        fontSize: 13,
-        height: '100%',
-        overflowY: 'auto',
-      },
+      style: { ...baseStyle, ...layoutStyle },
     },
     createElement(
       'div',

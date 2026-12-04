@@ -332,15 +332,26 @@ async function runE7(page) {
     document.addEventListener('keydown', record('doc-bubble'), false)
     window.addEventListener('keydown', record('win-bubble'), false)
   })
+  // Sessão NOVA: isola o E7 do estado herdado dos experimentos anteriores.
+  const fresh = await lib.newSession(page)
+  report.extra.e7Session = fresh
   await lib.waitTurnIdle(page)
   const requestsBefore = lib.mockRequestCount()
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
   const running = await lib.waitFor(async () => lib.turnRunning(page), 20000)
-  // Deixa a submissão sair de `sending` e o turno assentar (tool call em curso).
-  await lib.sleep(1200)
+  // Âncora forte de "turno rodando": o cartão de bash em execução
+  // (`sleep 12`) e o botão de parada presentes ao mesmo tempo.
+  const toolRunning = await lib.waitFor(async () => {
+    const snapshot = await lib.turnSnapshot(page)
+    return snapshot.stopButtons > 0 && /bash · running|running|Executando|Deep diving/i.test(snapshot.chatText)
+  }, 20000)
   const before = await lib.turnSnapshot(page)
   const requestsAfterSend = lib.mockRequestCount()
-  gate('E7 turno do pai em execução (botão Stop visível)', running && before.stopButtons > 0, `running=${running} stop=${before.stopButtons}`)
+  gate(
+    'E7 turno do pai em execução (bash rodando + botão Stop visível)',
+    running && toolRunning && before.stopButtons > 0,
+    `running=${running} toolRunning=${toolRunning} stop=${before.stopButtons}`,
+  )
   const focused = await lib.focusCard(page)
   const afterFocus = await lib.turnSnapshot(page)
   gate('E7 foco dentro do cartão antes do Esc', focused, `focused=${focused} stop=${afterFocus.stopButtons}`)
@@ -384,6 +395,7 @@ async function runE7(page) {
 
   // CONTROLE: Esc×2 no compositor PARA o turno (o botão some e PARENT-FINISHED NÃO aparece).
   await lib.waitTurnIdle(page)
+  await lib.newSession(page)
   const requestsBeforeControl = lib.mockRequestCount()
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
   const runningControl = await lib.waitFor(async () => lib.turnRunning(page), 20000)
