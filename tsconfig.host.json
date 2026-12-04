@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowJs": true
+  },
+  "include": ["src/index.ts", "src/host/**/*.ts", "src/shared/**/*.ts", "test/**/*.ts"],
+  "exclude": ["test/client/**"]
+}
