@@ -5,7 +5,7 @@
   "mode": "mock",
   "prefixTokens": 50000,
   "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
-  "generatedAt": "2026-12-04T23:34:41.013Z",
+  "generatedAt": "2026-12-04T23:39:46.414Z",
   "records": [
     {
       "repId": "controls-c0-c2-c3",
@@ -32,14 +32,14 @@
           }
         ],
         "parentWire": {
-          "systemSha": "dde0236a018b",
+          "systemSha": "97209a199db5",
           "toolsSha": "00049ce88ad7",
           "toolsCount": 2,
           "messageCount": 3,
           "messageShas": [
-            "c3c0b80e2c12",
+            "215fb2886c40",
             "24298b7ed731",
-            "d52da5673122"
+            "547c9e794e29"
           ]
         }
       },
@@ -48,8 +48,8 @@
           "framing": "d0",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 3.9327500000000555,
-          "totalMs": 4.1720000000000255,
+          "ttfbMs": 2.964958000000024,
+          "totalMs": 3.1757920000000013,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -76,8 +76,8 @@
           "framing": "d0",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 7.311416000000463,
-          "totalMs": 7.80633300000045,
+          "ttfbMs": 6.565333000000464,
+          "totalMs": 7.046917000001486,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -104,8 +104,8 @@
           "framing": "d0",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 10.079416000000492,
-          "totalMs": 10.711832999997569,
+          "ttfbMs": 4.89654199999859,
+          "totalMs": 5.736084000000119,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -157,7 +157,7 @@
         "cacheWriteZero": true,
         "reasoningTokensAbsent": true
       },
-      "durationMs": 16272
+      "durationMs": 16257
     },
     {
       "repId": "controls-c1",
@@ -184,14 +184,14 @@
           }
         ],
         "parentWire": {
-          "systemSha": "dbbc764f1905",
+          "systemSha": "1dcfaf947bc0",
           "toolsSha": "00049ce88ad7",
           "toolsCount": 2,
           "messageCount": 3,
           "messageShas": [
-            "a55a73740ab3",
+            "7078021cb357",
             "24298b7ed731",
-            "0b58deee15c2"
+            "099b2b5943ca"
           ]
         }
       },
@@ -199,7 +199,7 @@
         "firstCacheRead": 0,
         "pass": true
       },
-      "durationMs": 667
+      "durationMs": 326
     }
   ]
 }

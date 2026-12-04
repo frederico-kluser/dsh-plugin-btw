@@ -6,17 +6,17 @@
       "scale": 1,
       "prefixTokens": 50000,
       "seed": 20261204,
-      "startedAt": "2026-12-04T23:34:01.714Z",
-      "elapsedMs": 39217,
+      "startedAt": "2026-12-04T23:35:39.683Z",
+      "elapsedMs": 66601,
       "exitCode": 0,
       "ledger": {
         "capUsd": 2,
-        "spentUsd": 0.0002211,
-        "calls": 134
+        "spentUsd": 0.0002739,
+        "calls": 166
       },
       "records": 8,
       "invalidReps": 0,
-      "providerRequests": 13,
+      "providerRequests": 34,
       "resultsFile": "/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/cache/results/mock-deepseek-flash.jsonl",
       "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness"
     }
@@ -34,7 +34,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 6.875458000000435,
+        "ttfbMedian": 4.762917000000016,
         "values": [
           0
         ]
@@ -50,7 +50,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 8.031125000001339,
+        "ttfbMedian": 8.282790999997815,
         "values": [
           0
         ]
@@ -66,7 +66,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 6.875458000000435,
+        "ttfbMedian": 4.762917000000016,
         "values": [
           0
         ]
@@ -82,7 +82,7 @@
         "mean": 0,
         "best3": 0,
         "cost": 0.00000495,
-        "ttfbMedian": 8.031125000001339,
+        "ttfbMedian": 8.282790999997815,
         "values": [
           0
         ]
@@ -127,7 +127,7 @@
       "mean": 0,
       "best3": 0,
       "cost": 0.0000016499999999999999,
-      "ttfbMedian": 8.286500000001979,
+      "ttfbMedian": 5.190958999999566,
       "values": [
         0
       ]
@@ -152,7 +152,7 @@
             "user"
           ],
           "cost": 0.0000032999999999999997,
-          "ttfbMedian": 14.367124499996862
+          "ttfbMedian": 13.663832999998704
         },
         "c": {
           "n": 0,
@@ -194,7 +194,7 @@
             "user"
           ],
           "cost": 0.0000032999999999999997,
-          "ttfbMedian": 8.589229000001069
+          "ttfbMedian": 9.669207999999344
         }
       },
       "framing": "d0"

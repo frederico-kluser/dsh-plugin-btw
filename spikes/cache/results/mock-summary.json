@@ -4,17 +4,17 @@
   "scale": 1,
   "prefixTokens": 50000,
   "seed": 20261204,
-  "startedAt": "2026-12-04T23:34:01.714Z",
-  "elapsedMs": 39217,
+  "startedAt": "2026-12-04T23:35:39.683Z",
+  "elapsedMs": 66601,
   "exitCode": 0,
   "ledger": {
     "capUsd": 2,
-    "spentUsd": 0.0002211,
-    "calls": 134
+    "spentUsd": 0.0002739,
+    "calls": 166
   },
   "records": 8,
   "invalidReps": 0,
-  "providerRequests": 13,
+  "providerRequests": 34,
   "resultsFile": "/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/cache/results/mock-deepseek-flash.jsonl",
   "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness"
 }

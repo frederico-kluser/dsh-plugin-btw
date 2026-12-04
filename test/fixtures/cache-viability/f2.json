@@ -5,7 +5,7 @@
   "mode": "mock",
   "prefixTokens": 50000,
   "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
-  "generatedAt": "2026-12-04T23:34:41.019Z",
+  "generatedAt": "2026-12-04T23:39:46.419Z",
   "records": [
     {
       "repId": "f2-b-live-1",
@@ -32,14 +32,14 @@
           }
         ],
         "parentWire": {
-          "systemSha": "88599523e5f9",
+          "systemSha": "ff4b33b88ea5",
           "toolsSha": "00049ce88ad7",
           "toolsCount": 2,
           "messageCount": 3,
           "messageShas": [
-            "9baba406afec",
+            "5edeb1012f0d",
             "24298b7ed731",
-            "a7d927b940ea"
+            "44afa625d642"
           ]
         }
       },
@@ -54,8 +54,8 @@
           "framing": "d0",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 15.931582999997772,
-          "totalMs": 16.31912499999453,
+          "ttfbMs": 15.26129100000253,
+          "totalMs": 15.583958000002895,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -82,8 +82,8 @@
           "framing": "d1",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 12.802665999995952,
-          "totalMs": 13.133125000000291,
+          "ttfbMs": 12.066374999994878,
+          "totalMs": 12.399165999988327,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -108,7 +108,7 @@
         }
       },
       "scenario": "b-live",
-      "durationMs": 547
+      "durationMs": 2082
     },
     {
       "repId": "f2-b-hold-1",
@@ -135,14 +135,14 @@
           }
         ],
         "parentWire": {
-          "systemSha": "d9103cbeee90",
+          "systemSha": "bd09eaa39c16",
           "toolsSha": "00049ce88ad7",
           "toolsCount": 2,
           "messageCount": 3,
           "messageShas": [
-            "111d57807840",
+            "e8e87b24ff25",
             "24298b7ed731",
-            "036dcdd4fdf3"
+            "3e7525c5d967"
           ]
         }
       },
@@ -157,8 +157,8 @@
           "framing": "d0",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 9.897875000002387,
-          "totalMs": 10.225624999999127,
+          "ttfbMs": 11.197500000009313,
+          "totalMs": 11.557375000003958,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -185,8 +185,8 @@
           "framing": "d1",
           "omitTools": false,
           "hitRate": 0,
-          "ttfbMs": 7.280582999999751,
-          "totalMs": 7.62462499999674,
+          "ttfbMs": 8.140915999989375,
+          "totalMs": 8.477249999996275,
           "finishKind": "stop",
           "usage": {
             "inputTokens": 3,
@@ -211,7 +211,7 @@
         }
       },
       "scenario": "b-hold",
-      "durationMs": 220
+      "durationMs": 348
     }
   ]
 }
