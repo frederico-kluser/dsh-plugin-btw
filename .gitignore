@@ -1,0 +1,22 @@
+# Dependências e build
+node_modules/
+coverage/
+
+# Logs
+*.log
+
+# Ambiente e segredos (nunca commitar)
+.env*
+
+# Sistema operacional / editor
+.DS_Store
+
+# Artefatos de teste e empacotamento
+.e2e/
+.artifacts/
+*.tgz
+
+# Spikes com dependências próprias
+spikes/**/node_modules/
+
+# NÃO ignore `lib/`: o pré-compilado é commitado de propósito (ADR-13).

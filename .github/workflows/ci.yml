@@ -1,0 +1,63 @@
+# =============================================================================
+# CI — dsh-plugin-btw (frederico-kluser/dsh-plugin-btw)
+#
+# Job único AGREGADOR `build`: o nome é o `context` exigido pelo ruleset
+# `.github/rulesets/regras-main.json`. Além de agregar os checks, ele valida as
+# mensagens de commit (Conventional Commits) — é assim que a convenção é imposta
+# TAMBÉM no servidor (a regra de metadata `commit_message_pattern` é
+# Enterprise-only; este check funciona em qualquer plano).
+#
+# NOTA (para o agente): fixe as actions por SHA com
+# `bash ~/.dsh/skills/opensource-project/scripts/oss-pin-actions.sh` antes do
+# primeiro push. Formato obrigatório em TODOS os `uses:`:
+#     owner/repo@<SHA real> # vX.Y.Z
+# Um workflow com `<PIN_SHA>` literal não corre.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches:
+      - "main"
+  pull_request:
+
+# Privilégio mínimo: o CI só precisa de ler o repositório.
+permissions:
+  contents: read
+
+# Evita corridas duplicadas e desperdiçadas no mesmo PR/ramo.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # PENDENTE(F0-04): job verify (install/test/check:lib; o typecheck exige o checkout buildado do DSH e roda só no Mac) e needs: [verify]
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Commits convencionais (últimos 25)
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          header = re.compile(r'^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]*\))?!?: .+')
+          skip = re.compile(r'^(Merge |Revert "|Reapply "|fixup!|squash!)')
+          out = subprocess.run(['git', 'log', '--pretty=tformat:%s', '-n', '25', 'HEAD'],
+                               capture_output=True, text=True).stdout
+          bad = 0
+          for s in out.splitlines():
+              s = s.strip()
+              if not s or skip.match(s):
+                  continue
+              h = re.sub(r'\s+\(#\d+\)$', '', s)   # sufixo "(#N)" do squash não conta
+              if not header.match(h) or len(h) > 72:
+                  print('ERRO: mensagem fora de Conventional Commits:', s); bad = 1
+              else:
+                  print('OK  :', s)
+          sys.exit(bad)
+          PY

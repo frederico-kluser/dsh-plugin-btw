@@ -1,0 +1,31 @@
+# THIRD_PARTY_NOTICES — dsh-plugin-btw
+
+**Nenhum código de terceiros incluído até o momento.**
+
+Este arquivo registra todo código de terceiros reutilizado no repositório e as licenças
+correspondentes. Ele é atualizado **na mesma alteração** que introduz o reuso — nunca depois.
+
+## Regra de reuso
+
+Qualquer código de terceiros reutilizado (total ou parcial) **exige**:
+
+1. **Aviso de copyright** — o `Copyright (c) <ano> <titular>` original, preservado;
+2. **Texto integral da licença** de origem (MIT, Apache-2.0, etc.) em
+   `third_party/licenses/<projeto>/LICENSE`;
+3. **Para Apache-2.0:** o arquivo `NOTICE` do projeto de origem (quando existir) e a
+   **indicação das alterações** feitas no código derivado;
+4. **Origem explícita** — URL do projeto, commit/tag de onde o código veio e os arquivos
+   afetados neste repositório.
+
+Reuso previsto no ROADMAP (ex.: testes inspirados em `MichengAI/dsh-btw`) segue esta regra.
+
+## Registro
+
+| Projeto | Licença | Copyright | Uso neste repositório | Alterações |
+|---|---|---|---|---|
+| — | — | — | Nenhum código de terceiros incluído até o momento | — |
+
+## Licença deste projeto
+
+MIT — ver [`LICENSE`](LICENSE). O texto de cada licença de terceiros fica em
+`third_party/licenses/<projeto>/LICENSE` quando houver reuso.
