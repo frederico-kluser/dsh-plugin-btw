@@ -187,23 +187,34 @@ function dryRun(args: Args): void {
   const model = args.model
   const offPeak = unitPrice(model, false)
   const peak = unitPrice(model, true)
-  console.log(`Custo nominal do PLANO (pior caso: sem nenhum cache hit) — modelo ${model}`)
-  console.log(`  ${'fase'.padEnd(10)} ${'bases'.padStart(6)} ${'chamadas'.padStart(9)} ${'entrada'.padStart(12)} ${'saída'.padStart(10)} ${'off-peak'.padStart(11)} ${'pico'.padStart(11)}`)
+  console.log(`Custo nominal do PLANO — modelo ${model}`)
+  console.log('  «sem cache» = pior caso absoluto (cada pedido paga todo o prefixo a miss).')
+  console.log('  «com cache» = estimativa do redator: por base só o texto novo de cada turno é miss; laterais acertam o prefixo.')
+  console.log(`  ${'fase'.padEnd(10)} ${'bases'.padStart(6)} ${'chamadas'.padStart(9)} ${'entrada'.padStart(12)} ${'saída'.padStart(10)} ${'off-peak s/ cache'.padStart(17)} ${'off-peak c/ cache'.padStart(17)} ${'pico c/ cache'.padStart(15)}`)
   let totalOff = 0
   let totalPeak = 0
+  let totalCachedOff = 0
+  let totalCachedPeak = 0
   for (const [phase, entry] of perPhase) {
     const off = (entry.inputTokens * offPeak.miss + entry.outputTokens * offPeak.out) / 1_000_000
     const pk = (entry.inputTokens * peak.miss + entry.outputTokens * peak.out) / 1_000_000
+    const missTokens = entry.bases * (5 * T + 400) + entry.calls * 300
+    const hitTokens = Math.max(0, entry.inputTokens - missTokens)
+    const cachedOff = (missTokens * offPeak.miss + hitTokens * offPeak.hit + entry.outputTokens * offPeak.out) / 1_000_000
+    const cachedPeak = (missTokens * peak.miss + hitTokens * peak.hit + entry.outputTokens * peak.out) / 1_000_000
     totalOff += off
     totalPeak += pk
-    console.log(`  ${phase.padEnd(10)} ${String(entry.bases).padStart(6)} ${String(entry.calls).padStart(9)} ${String(entry.inputTokens).padStart(12)} ${String(entry.outputTokens).padStart(10)} ${('$' + off.toFixed(3)).padStart(11)} ${('$' + pk.toFixed(3)).padStart(11)}`)
+    totalCachedOff += cachedOff
+    totalCachedPeak += cachedPeak
+    console.log(`  ${phase.padEnd(10)} ${String(entry.bases).padStart(6)} ${String(entry.calls).padStart(9)} ${String(entry.inputTokens).padStart(12)} ${String(entry.outputTokens).padStart(10)} ${('$' + off.toFixed(3)).padStart(17)} ${('$' + cachedOff.toFixed(3)).padStart(17)} ${('$' + cachedPeak.toFixed(3)).padStart(15)}`)
   }
-  console.log(`  ${'TOTAL'.padEnd(10)} ${''.padStart(6)} ${''.padStart(9)} ${''.padStart(12)} ${''.padStart(10)} ${('$' + totalOff.toFixed(3)).padStart(11)} ${('$' + totalPeak.toFixed(3)).padStart(11)}`)
+  console.log(`  ${'TOTAL'.padEnd(10)} ${''.padStart(6)} ${''.padStart(9)} ${''.padStart(12)} ${''.padStart(10)} ${('$' + totalOff.toFixed(3)).padStart(17)} ${('$' + totalCachedOff.toFixed(3)).padStart(17)} ${('$' + totalCachedPeak.toFixed(3)).padStart(15)}`)
   console.log(`\nTeto: US$ ${args.capUsd.toFixed(2)} (guarda aborta a US$ ${(args.capUsd * 0.9).toFixed(2)})`)
-  if (totalOff > args.capUsd * 0.9) {
-    console.log(`AVISO: o nominal FORA DO PICO já passa de 90% do teto; reduza n com --scale (ex.: 0.5) ou rode fases isoladas com --only.`)
-  } else if (totalPeak > args.capUsd) {
-    console.log(`AVISO: no PICO o nominal estoura o teto — rode FORA do pico (UTC: fora de 01–04 e 06–10, seg–sex).`)
+  if (totalCachedOff > args.capUsd * 0.9) {
+    console.log(`AVISO: a estimativa «com cache» FORA DO PICO já passa de 90% do teto; reduza n com --scale (ex.: 0.5) ou rode fases isoladas com --only.`)
+  }
+  if (totalCachedPeak > args.capUsd) {
+    console.log(`AVISO: no PICO a estimativa «com cache» estoura o teto — rode FORA do pico (UTC: fora de 01–04 e 06–10, seg–sex).`)
   }
 }
 

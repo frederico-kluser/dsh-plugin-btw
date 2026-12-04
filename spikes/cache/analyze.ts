@@ -84,15 +84,18 @@ function readState(stateDir: string): State {
   const files = summary?.resultsFile !== undefined
     ? [summary.resultsFile]
     : ['live-deepseek-flash.jsonl', 'mock-deepseek-flash.jsonl'].map(name => join(stateDir, 'results', name))
-  const records: any[] = []
+  const byRep = new Map<string, any>()
   for (const file of files) {
     if (!existsSync(file)) continue
     for (const line of readFileSync(file, 'utf8').split('\n')) {
       if (line.trim().length === 0) continue
-      try { records.push(JSON.parse(line)) } catch { /* ignora linha parcial */ }
+      try {
+        const record = JSON.parse(line)
+        if (typeof record.repId === 'string') byRep.set(record.repId, record)
+      } catch { /* ignora linha parcial */ }
     }
   }
-  return { records, summary }
+  return { records: [...byRep.values()], summary }
 }
 
 /** Agrega um conjunto de repetições (hit-first e hit-best3; custo; ttfb). */
