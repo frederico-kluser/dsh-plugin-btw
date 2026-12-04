@@ -12,7 +12,7 @@
 
 import { setTimeout as sleepTimer } from 'node:timers/promises'
 
-import { makeNonce, personaPrefix, pseudoText, seedOf } from '../base.ts'
+import { makeNonce, personaPrefix, pseudoText } from '../base.ts'
 import { defaultStateDir, hasKey } from '../host.ts'
 import { Ledger, ensureStateDir } from '../ledger.ts'
 import {
@@ -23,6 +23,16 @@ import { fetchCatalog, pricingFor, saveCatalog } from './pricing.ts'
 
 /** Provedores candidatos por omissão (têm cache_read e tools no catálogo). */
 const DEFAULT_CANDIDATES = ['Baidu', 'Alibaba', 'DeepInfra', 'Fireworks', 'Together', 'Wafer', 'SiliconFlow']
+
+/** Hash numérico estável de uma string (semente do PRNG). */
+function seedOf(text: string): number {
+  let hash = 2166136261
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
 
 /** Custo por chamada registado no ledger a partir do `usage` do OpenRouter. */
 function recordCall(ledger: Ledger, provider: string, result: ChatResult): number {
