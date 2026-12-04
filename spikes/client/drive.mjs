@@ -611,6 +611,11 @@ async function runE6(page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await lib.sleep(400)
 
+  // O overlay B flutua sobre o conteúdo: fecha-o antes de interagir com o
+  // compositor da sessão nova (o botão `btw-expand` ficaria sob o cartão).
+  await page.evaluate(() => globalThis.__btwSpike?.closeExpanded())
+  await lib.waitFor(async () => (await page.locator(overlay).count()) === 0, 3000)
+
   // P2: troca de sessão sem vazar estado (key = sessionId).
   const sessionA = await lib.sessionIdOf(page)
   const created = await lib.newSession(page)
