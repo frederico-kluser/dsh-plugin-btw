@@ -953,7 +953,7 @@ function dryRun(cfg: OrConfig): void {
     totalCached += cached
     console.log(`  ${phase.padEnd(10)} ${String(entry.bases).padStart(6)} ${String(entry.calls).padStart(9)} ${String(entry.input).padStart(12)} ${String(entry.output).padStart(10)} ${('$' + off.toFixed(4)).padStart(12)} ${('$' + cached.toFixed(4)).padStart(12)}`)
   }
-  console.log(`  ${'TOTAL'.padEnd(10)} ${''.padStart(6)} ${''.padStart(9)} ${''.padStart(12)} ${''.padStart(10)} ${('$' + totalOff.toFixed(4)).padStart(12)} ${('$' + cached.toFixed(4)).padStart(12)}`)
+  console.log(`  ${'TOTAL'.padEnd(10)} ${''.padStart(6)} ${''.padStart(9)} ${''.padStart(12)} ${''.padStart(10)} ${('$' + totalOff.toFixed(4)).padStart(12)} ${('$' + totalCached.toFixed(4)).padStart(12)}`)
   console.log(`teto: US$ ${cfg.capUsd.toFixed(2)} (guarda a 90% = US$ ${(cfg.capUsd * 0.9).toFixed(2)})`)
   if (totalOff > cfg.capUsd) console.log('AVISO: pior caso (sem cache) excede o teto; o guard aborta. A estimativa «com cache» deve caber.')
 }
