@@ -105,9 +105,11 @@ describe('dsh-loader: resolução do checkout (sem DSH_CHECKOUT)', () => {
   it('memoização: mesma promessa para o mesmo checkout e o mesmo conjunto de libs', async () => {
     const first = loadDsh(['llm', 'session'], EMPTY_ENV)
     const second = loadDsh(['llm', 'session'], EMPTY_ENV)
+    const reversed = loadDsh(['session', 'llm'], EMPTY_ENV)
     assert.equal(first, second)
-    assert.notEqual(first, loadDsh(['session', 'llm'], EMPTY_ENV))
-    await first.catch(() => {})
+    assert.notEqual(first, reversed)
+    // Settle every rejected promise this test created (no unhandled rejection).
+    await Promise.allSettled([first, reversed])
   })
 
   it('DSH_LIBS cobre as 20 chaves do kit e os caminhos lib/index.js', () => {
