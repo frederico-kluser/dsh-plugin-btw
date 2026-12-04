@@ -474,7 +474,6 @@ async function main() {
   mkdirSync(dirname(RESULTS_FILE), { recursive: true })
   writeFileSync(RESULTS_FILE, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
   const markdown = renderMarkdown(report)
-  writeFileSync(join(HERE, 'results', 'zero-write.md'), `${markdown}\n`, 'utf8')
   console.log(markdown)
 }
 
