@@ -116,15 +116,17 @@ async function runE1(page, sid) {
   const domTrail = await lib.cardStateTrail(page)
   const storeTrail = await lib.spikeTrail(page, sid)
   const after = lib.mockRequestCount()
-  const dom = await page.evaluate((needle) => {
+  const dom = await page.evaluate(() => {
     const card = document.querySelector('[data-btw-card]')
-    const chat = document.querySelector('[data-conversation-region="chat"]')
     return {
       cardText: card?.innerText ?? '',
-      chatText: chat?.innerText ?? '',
+      // O transcript NÃO é `[data-conversation-region="chat"]` inteiro: o
+      // compositor (e o dock) mora dentro dele. A mensagem do usuário é uma
+      // bolha `[data-message-bubble]` (ui-chat/UserContent).
+      userBubbles: [...document.querySelectorAll('[data-message-bubble]')].map((node) => node.innerText ?? '').join('\n'),
       question: document.querySelector('[data-btw-card] [data-testid="btw-question"]')?.innerText ?? '',
     }
-  }, marker)
+  })
   const testIds = await lib.cardTestIds(page)
   const trail = domTrail.filter((state) => state !== 'idle')
   gate('E1 rascunho limpo em ≤ 500 ms', clearMs !== null && clearMs <= 500, `clearMs=${clearMs}`)
@@ -132,9 +134,9 @@ async function runE1(page, sid) {
   gate('E1 trilha do store = accepting→streaming→done', JSON.stringify(storeTrail) === '["accepting","streaming","done"]', JSON.stringify(storeTrail))
   gate('E1 0 novos pedidos ao LLM falso', after === before, `requests ${before}→${after}`)
   gate(
-    'E1 pergunta só dentro do cartão (não virou mensagem)',
-    dom.cardText.includes(marker) && !dom.chatText.includes(marker),
-    `card=${dom.cardText.includes(marker)} chat=${dom.chatText.includes(marker)}`,
+    'E1 pergunta só dentro do cartão (não virou mensagem do usuário)',
+    dom.cardText.includes(marker) && !dom.userBubbles.includes(marker),
+    `card=${dom.cardText.includes(marker)} userBubbles=${dom.userBubbles.includes(marker)}`,
   )
   gate('E1 estado final done', done, await lib.cardAttr(page, 'data-btw-state'))
   record('E1', { marker, clearMs, domTrail, storeTrail, mockRequests: { before, after }, testIds, questionShown: dom.question })
@@ -311,6 +313,25 @@ async function runE9(page, sid) {
 
 /** `E7` — Esc×2 no cartão NÃO para o turno; Esc×2 no compositor para. */
 async function runE7(page) {
+  // Sonda de teclado: prova o que o DOM viu em cada Escape (captura no window,
+  // bolha no document e o estado de defaultPrevented que o stop-shortcut lê).
+  await page.evaluate(() => {
+    globalThis.__escProbe = []
+    const record = (phase) => (event) => {
+      if (event.key !== 'Escape') return
+      const target = event.target instanceof Element ? event.target : null
+      globalThis.__escProbe.push({
+        phase,
+        tag: event.target?.tagName ?? null,
+        inCard: target === null ? false : target.closest('[data-btw-card]') !== null,
+        prevented: event.defaultPrevented,
+        at: Math.round(performance.now()),
+      })
+    }
+    window.addEventListener('keydown', record('win-capture'), true)
+    document.addEventListener('keydown', record('doc-bubble'), false)
+    window.addEventListener('keydown', record('win-bubble'), false)
+  })
   const stop = lib.stopButton(page)
   await lib.sendParent(page, 'E2E_PARENT_SLEEP')
   const running = await lib.waitFor(async () => await stop.isVisible().catch(() => false), 20000)
@@ -321,10 +342,20 @@ async function runE7(page) {
   await lib.sleep(700)
   const stillRunning = await stop.isVisible().catch(() => false)
   gate('E7 Esc×2 dentro do cartão NÃO para o turno', stillRunning, `stopVisible=${stillRunning}`)
+  const finishedAt = Date.now()
   const finished = await lib.waitFor(async () => !(await stop.isVisible().catch(() => false)), 40000)
   const cardStateAfter = await lib.cardAttr(page, 'data-btw-state')
+  const escProbe = await page.evaluate(() => globalThis.__escProbe ?? [])
   gate('E7 o turno do pai termina sozinho (não cancelado)', finished, `finished=${finished}`)
-  record('E7', { running, focused, stillRunningAfterEsc: stillRunning, finished, cardStateAfter })
+  record('E7', {
+    running,
+    focused,
+    stillRunningAfterEsc: stillRunning,
+    finished,
+    cardStateAfter,
+    tookMs: Date.now() - finishedAt,
+    escProbe,
+  })
   await shot('e7-after-card-esc')
 
   // CONTROLE: Esc×2 no compositor PARA o turno.
@@ -340,10 +371,13 @@ async function runE7(page) {
 
 /** `E5` — cartão cede a pergunta pendente (fica montado e oculto) e volta igual. */
 async function runE5(page) {
+  // Garante o cartão VISÍVEL em `done` sem depender do compositor (o E7 pode
+  // ter ocultado o cartão com Esc): `reopen` restaura a última troca.
   await lib.clearDraft(page)
-  await lib.insertLine(page, '/btw')
-  await page.keyboard.press('Enter')
-  await lib.sleep(400)
+  const sessionId = await lib.sessionIdOf(page)
+  await page.evaluate((id) => globalThis.__btwSpike?.reopen(id), sessionId)
+  const cardMounted = await lib.waitFor(async () => (await page.locator('[data-btw-card]').count()) === 1, 5000)
+  gate('E5 cartão visível em done antes da pendência', cardMounted, `mounted=${cardMounted}`)
   const stateBefore = await lib.cardAttr(page, 'data-btw-state')
   await lib.sendParent(page, 'E2E_PARENT_ASK')
   const question = page.locator('[data-question-key]').first()
@@ -436,11 +470,11 @@ async function runE5(page) {
 async function runE6(page) {
   const surface = '[data-btw-expanded][data-btw-surface="sidebar-float"]'
   const overlay = '[data-btw-expanded][data-btw-surface="overlay"]'
-  // Cartão em `done` (reabre a última troca).
+  // Cartão em `done` (reabre a última troca) — sem depender do compositor.
   await lib.clearDraft(page)
-  await lib.insertLine(page, '/btw')
-  await page.keyboard.press('Enter')
-  await lib.sleep(400)
+  const sessionBeforeE6 = await lib.sessionIdOf(page)
+  await page.evaluate((id) => globalThis.__btwSpike?.reopen(id), sessionBeforeE6)
+  await lib.waitFor(async () => (await page.locator('[data-btw-card]').count()) === 1, 5000)
   const questionA = await page.evaluate(
     () => document.querySelector('[data-btw-card] [data-testid="btw-question"]')?.innerText ?? '',
   )

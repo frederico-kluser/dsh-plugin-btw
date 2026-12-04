@@ -15,6 +15,7 @@
 import { createElement, useState } from 'react'
 // Valor de PLATAFORMA (`PLATFORM_MODULES` do shell): o build o deixa externo.
 import { MarkdownText as PrimitiveMarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
+import { idleSession } from './store'
 import type { BtwSnapshot, BtwState } from './store'
 import { sanitizeMarkdown } from './markdown-safe'
 
@@ -73,10 +74,12 @@ function metaStyle(): Record<string, string | number> {
  */
 export function Card(props: CardProps): unknown {
   const snapshot = props.useBtw((value) => value)
-  const session = snapshot.sessions[props.sessionId]
+  // O hero (sessão em branco) mostra o cartão OCIOSO: sem nenhuma escrita no
+  // store ele ainda precisa existir no DOM (E4).
+  const session = snapshot.sessions[props.sessionId] ?? idleSession()
   const [reasoningOpen, setReasoningOpen] = useState(false)
-  const state: BtwState = session?.state ?? 'idle'
-  if (session === undefined || session.hidden) return null
+  const state: BtwState = session.state
+  if (session.hidden) return null
   const streaming = state === 'accepting' || state === 'streaming'
   const labels: MarkdownLabels = {
     code: { copyLabel: props.t('md.copy'), copiedLabel: props.t('md.copied') },

@@ -34,8 +34,8 @@ export interface BtwSnapshot {
   rev: number
 }
 
-/** Estado inicial/limpo de uma sessão. */
-function idleSession(): BtwSessionState {
+/** Estado inicial/limpo de uma sessão (também é o cartão ocioso no hero). */
+export function idleSession(): BtwSessionState {
   return { state: 'idle', question: '', reasoning: '', answer: '', hidden: false, trail: [] }
 }
 
