@@ -149,6 +149,7 @@ export function precedingInputOf(usage: any): number {
 export interface Base {
   readonly nonce: string
   readonly personaNonce: string
+  readonly model: string
   readonly session: any
   readonly agent: any
   readonly reads: { header: any; messages: any[]; toolHistory: any }
@@ -183,7 +184,9 @@ export interface BuildBaseOptions {
  */
 export async function buildBase(options: BuildBaseOptions): Promise<Base> {
   const { host, ledger, nonce, personaNonce, seed, model, mock = false } = options
-  const prefixTokens = options.prefixTokens ?? 50_000
+  // No mock o `usage` é fictício (não há cache nem tokenização reais): a base
+  // faz 2 turnos fixos e não tenta atingir 50K (o smoke valida o PIPELINE).
+  const prefixTokens = mock ? 0 : options.prefixTokens ?? 50_000
   const turnTokens = options.turnTokens ?? 10_000
   const onProgress = options.onProgress ?? (() => {})
   const ctx = host.ctx
@@ -223,7 +226,7 @@ export async function buildBase(options: BuildBaseOptions): Promise<Base> {
     const turns: number[] = []
     let turnCounter = 0
     let projected = 200 // persona aproximada
-    while (projected < prefixTokens && turnCounter < 8) {
+    while ((projected < prefixTokens || turnCounter < 2) && turnCounter < 8) {
       turnCounter += 1
       turns.push(turnCounter)
       await runTurn(turnText({ nonce: personaNonce, turn: turnCounter, seed, tokens: turnTokens }), `turn-${turnCounter}`)
@@ -268,6 +271,7 @@ export async function buildBase(options: BuildBaseOptions): Promise<Base> {
   return {
     nonce,
     personaNonce,
+    model,
     session,
     agent,
     reads: { header, messages, toolHistory },
@@ -312,6 +316,7 @@ export async function buildTinyBase(options: {
   return {
     nonce,
     personaNonce: nonce,
+    model,
     session,
     agent,
     reads: { header: session.requestHeader(), messages, toolHistory: session.toolHistory() },

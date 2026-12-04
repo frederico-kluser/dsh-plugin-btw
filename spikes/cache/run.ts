@@ -393,6 +393,7 @@ async function main(): Promise<number> {
       exitCode = 1
     }
   } finally {
+    const observedRequests = observerRecords().length
     restoreObserver()
     ledger.persist()
     const elapsedMs = Date.now() - started
@@ -408,7 +409,7 @@ async function main(): Promise<number> {
       ledger: { capUsd: ledger.capUsd, spentUsd: Number(ledger.spentUsd.toFixed(8)), calls: ledger.callCount },
       records: writer.records().length,
       invalidReps: writer.records().filter(record => record.valid === false).length,
-      providerRequests: observerRecords().length,
+      providerRequests: observedRequests,
       resultsFile,
       dshCheckout: process.env.DSH_CHECKOUT ?? '(default)',
     }
