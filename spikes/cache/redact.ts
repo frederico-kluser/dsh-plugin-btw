@@ -151,7 +151,7 @@ function factsOf(seq: number, path: string, headers: Map<string, string>, bodyTe
   const tools = record.tools
   const system = record.system
   const refs: string[] = []
-  for (const match of bodyText.matchAll(/«btw-[A-Za-z0-9_.:-]+»/g)) refs.push(match[0])
+  for (const match of bodyText.matchAll(/«(btw-[A-Za-z0-9_.:-]+)»/g)) refs.push(match[1] ?? '')
   const log = record.dsh_session_log
   return {
     ...base,
