@@ -9,16 +9,16 @@
       "scale": 1,
       "prefixTokens": 50000,
       "seed": 20261205,
-      "runTag": "mx9nqlby-nf4",
-      "finishedAt": "2026-12-05T01:06:22.894Z",
+      "runTag": "mx9prcf3-1tw8",
+      "finishedAt": "2026-12-05T01:10:59.740Z",
       "exitCode": 0,
       "ledger": {
         "capUsd": 2,
-        "spentUsd": 1.15653355,
-        "calls": 1408
+        "spentUsd": 1.23412646,
+        "calls": 1492
       },
       "records": 113,
-      "invalidReps": 7,
+      "invalidReps": 0,
       "pricing": {
         "prompt": 5.03e-8,
         "completion": 4.8e-7,
@@ -198,7 +198,7 @@
     },
     "adr06": {
       "decision": "D0 (anexar/fundir)",
-      "poolDelta": -0.00015669086125502663,
+      "poolDelta": -0.0014414367493055247,
       "anyBadScenario": false,
       "scenarios": {
         "b-live": {
@@ -226,14 +226,16 @@
           "ttfbMedian": 667.3067499998724
         },
         "d": {
-          "n": 0,
-          "d0Median": null,
-          "d1Median": null,
-          "deltaMedian": null,
-          "scriptOk": 0,
-          "tailKinds": [],
-          "cost": 0,
-          "ttfbMedian": null
+          "n": 7,
+          "d0Median": 0.9969910493239383,
+          "d1Median": 0.9951290328742527,
+          "deltaMedian": -0.0026907946769960667,
+          "scriptOk": 7,
+          "tailKinds": [
+            "partial-parallel-batch"
+          ],
+          "cost": 0.014650742200000002,
+          "ttfbMedian": 728.6038959999933
         },
         "e": {
           "n": 7,
@@ -490,46 +492,10 @@
         "usd": 0
       }
     ],
-    "invalid": [
-      {
-        "repId": "f2-d-1",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      },
-      {
-        "repId": "f2-d-2",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      },
-      {
-        "repId": "f2-d-3",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      },
-      {
-        "repId": "f2-d-4",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      },
-      {
-        "repId": "f2-d-5",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      },
-      {
-        "repId": "f2-d-6",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      },
-      {
-        "repId": "f2-d-7",
-        "phase": "F2",
-        "reason": "HTTP OpenRouter answered HTTP 400"
-      }
-    ],
+    "invalid": [],
     "counts": {
       "records": 113,
-      "valid": 106
+      "valid": 113
     }
   }
 }

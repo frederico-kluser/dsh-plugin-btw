@@ -7,16 +7,16 @@
   "scale": 1,
   "prefixTokens": 50000,
   "seed": 20261205,
-  "runTag": "mx9nqlby-nf4",
-  "finishedAt": "2026-12-05T01:06:22.894Z",
+  "runTag": "mx9prcf3-1tw8",
+  "finishedAt": "2026-12-05T01:10:59.740Z",
   "exitCode": 0,
   "ledger": {
     "capUsd": 2,
-    "spentUsd": 1.15653355,
-    "calls": 1408
+    "spentUsd": 1.23412646,
+    "calls": 1492
   },
   "records": 113,
-  "invalidReps": 7,
+  "invalidReps": 0,
   "pricing": {
     "prompt": 5.03e-8,
     "completion": 4.8e-7,
