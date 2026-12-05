@@ -117,13 +117,15 @@ test('(iii) contexto inseguro (jsdom sem UUID nativo) ⇒ ids únicos por getRan
 
 test('(iv) sem getRandomValues ⇒ erro [dsh-btw] (nunca Math.random)', () => {
   const empty = {} as Pick<Crypto, 'getRandomValues'>
-  assert.throws(() => randomId(empty), /^\[dsh-btw\] crypto\.getRandomValues unavailable$/u)
-  assert.throws(() => newRequestId(empty), /^\[dsh-btw\] crypto\.getRandomValues unavailable$/u)
+  // `assert.throws` com RegExp casa contra `String(error)` ("Error: …").
+  const unavailable = /\[dsh-btw\] crypto\.getRandomValues unavailable$/u
+  assert.throws(() => randomId(empty), unavailable)
+  assert.throws(() => newRequestId(empty), unavailable)
   const restore = swapGlobalCrypto({})
   try {
     // Fonte GLOBAL sem o método (contexto sem entropia criptográfica).
-    assert.throws(() => newRequestId(), /^\[dsh-btw\]/u)
-    assert.throws(() => randomId(), /^\[dsh-btw\]/u)
+    assert.throws(() => newRequestId(), /\[dsh-btw\]/u)
+    assert.throws(() => randomId(), /\[dsh-btw\]/u)
   } finally {
     restore()
   }
