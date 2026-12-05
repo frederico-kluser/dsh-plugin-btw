@@ -123,6 +123,25 @@ export async function hideCard(page) {
 }
 
 /**
+ * Reabre o fio com `/btw` vazio pelo caminho do CHIP (`/btw` + Espaço +
+ * Enter, como a fase `reload` do E2E): o Enter direto não envia o gatilho.
+ * @param {object} page - página da demo.
+ * @returns {Promise<boolean>} `true` quando o cartão voltou à tela.
+ */
+export async function reopenCard(page) {
+  const input = page.locator('[data-composer-input]').first()
+  await waitFor(async () => (await input.getAttribute('contenteditable')) === 'true', 30000, 100)
+  await input.focus()
+  await page.keyboard.type('/btw')
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Enter')
+  return Boolean(await waitFor(async () => {
+    const card = page.locator('[data-btw-card]').first()
+    return (await card.count()) > 0 && (await card.isVisible())
+  }, 10000, 100))
+}
+
+/**
  * Rola o transcript até o fim (roda do mouse sobre a coluna).
  * @param {object} page - página da demo.
  * @param {{ x: number, y: number, width: number }} column - recorte da coluna.

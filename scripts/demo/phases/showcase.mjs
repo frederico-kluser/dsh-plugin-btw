@@ -41,6 +41,7 @@ import {
   demoPage,
   hideCard,
   hold,
+  reopenCard,
   scrollChatToEnd,
   snap,
 } from '../lib/capture.mjs'
@@ -52,12 +53,6 @@ export const meta = { name: 'showcase', budgetMs: 300000 }
 /** `true` quando o DSH está pintando o tema escuro. */
 async function darkTheme(page) {
   return page.evaluate(() => document.body?.hasAttribute('data-ds-dark-theme') === true)
-}
-
-/** `true` quando o cartão está visível. */
-async function cardVisible(page) {
-  const card = page.locator(SEL.card).first()
-  return (await card.count()) > 0 && (await card.isVisible())
 }
 
 /** `true` quando o corpo expandido está visível. */
@@ -120,8 +115,7 @@ export default async function run(h) {
   await snap(h, page, 'clean', column)
 
   // --- `/btw` sem pergunta reabre o fio; pergunta que precisa de ferramentas
-  await sendBtw(page, '/btw')
-  h.check('showcase: /btw reabriu o fio', (await waitFor(() => cardVisible(page), 10000, 100)) !== false)
+  h.check('showcase: /btw reabriu o fio', await reopenCard(page))
   await askFollowUp(page, QUESTIONS[2])
   const degraded = await waitBtwState(page, 'degraded', 30000)
   h.check('showcase: pergunta com ferramenta vira degraded', degraded === 'degraded', `estado=${degraded}`)
@@ -141,8 +135,7 @@ export default async function run(h) {
   await snap(h, page, 'promoted', column)
 
   // --- modo expandido encaixado na barra lateral direita (por último: muda o layout)
-  await sendBtw(page, '/btw')
-  await waitFor(() => cardVisible(page), 10000, 100)
+  await reopenCard(page)
   await page.locator(SEL.tid('btw-expand')).first().click()
   const expanded = await waitFor(() => expandedVisible(page), 15000, 100)
   h.check('showcase: modo expandido aberto', expanded !== false)

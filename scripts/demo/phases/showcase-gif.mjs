@@ -24,7 +24,7 @@ import {
   waitFor,
 } from '../../e2e/lib/btw-page.mjs'
 import { SEL } from '../../e2e/lib/btw-sel.mjs'
-import { PROMPT, QUESTIONS, askFollowUp, columnClip, demoPage, hideCard, hold, startRecording, writeLayout } from '../lib/capture.mjs'
+import { PROMPT, QUESTIONS, askFollowUp, columnClip, demoPage, hideCard, hold, scrollChatToEnd, startRecording, writeLayout } from '../lib/capture.mjs'
 import { demoWorkspaceRoots, writeDemoWorkspace } from '../lib/workspace.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -61,7 +61,8 @@ export default async function run(h) {
   h.check('showcase-gif: 1.ª pergunta respondida', first === 'done', `estado=${first}`)
 
   // Recorte: a coluna da conversa abaixo das abas (cartão e compositor alinhados nela).
-  writeLayout(h, 'gif', { viewport: VIEWPORT, crop: await columnClip(page) })
+  const column = await columnClip(page)
+  writeLayout(h, 'gif', { viewport: VIEWPORT, crop: column })
   await hold(1700)
 
   // Follow-up no campo do próprio cartão.
@@ -78,7 +79,8 @@ export default async function run(h) {
   h.check('showcase-gif: o pai concluiu a tarefa', finished)
   await hold(1800)
   h.check('showcase-gif: cartão escondido no fim', await hideCard(page))
-  await hold(1600)
+  await scrollChatToEnd(page, column)
+  await hold(1300)
 
   const result = await recorder.stop(2200)
   h.check('showcase-gif: quadros gravados', result.count > 30, `quadros=${result.count} duração=${result.seconds}s`)
