@@ -11,8 +11,7 @@
  *
  * O corpo expandido expõe:
  * - `[data-btw-expanded]` — raiz (`role="region"`, `tabIndex={-1}`, **nunca**
- *   `role="dialog"`/`aria-modal`/`role="menu"`/`data-menu-popup`: a camada modal
- *   do DSH bloquearia a parada do turno);
+ *   uma camada modal do shell — diálogo/menu modal bloquearia a parada do turno);
  * - `data-btw-session` — `sessionId` dono do estado;
  * - `data-btw-surface="sidebar-float"` — superfície em uso;
  * - `data-btw-state` — `idle|accepting|streaming|done|error|degraded`;
@@ -32,7 +31,7 @@
  * - todo estado vive no `BtwStores`: fechar/reabrir o expandido (inclusive na
  *   cessão a aprovações/perguntas) nunca perde texto;
  * - cede o foco a `uiSession.pendingInteractions` (`focus.ts`), fecha sem
- *   `role="dialog"` e devolve o teclado ao compositor quando a interação acaba;
+ *   camada modal e devolve o teclado ao compositor quando a interação acaba;
  * - sem `import` de `@deepseek-ai/*` (tipos estruturais) e Markdown só pelo
  *   pré-sanitizador de F2-04 ({@link sanitizeMarkdown}) + Factory do cartão.
  */

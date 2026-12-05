@@ -4,9 +4,8 @@
  * Quando uma **aprovação, pergunta ou revisão de plano** fica pendente na sessão
  * (`uiSession.pendingInteractions`), o expandido precisa sair da frente sem
  * perder estado e sem disputar teclado: o `Enter`/`Escape` dessas interações são
- * `onKeyDown` locais do cartão de aprovação, e a camada modal do DSH
- * (`role="dialog"`/`aria-modal`) bloquearia a parada do turno. A regra da casa é
- * simples:
+ * `onKeyDown` locais do cartão de aprovação, e uma camada modal do shell
+ * bloquearia a parada do turno. A regra da casa é simples:
  *
  * - `active` — nada pendente: o expandido pode estar aberto e o foco é livre;
  * - `yield` — existe interação pendente (`pendingInteraction !== undefined`): o
