@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "Matriz de compatibilidade do dsh-btw-sidecar com as tags do DeepSeek Harness (ROADMAP F4-04, K7/N3). `train` = releases candidatas em ordem semver; `tags[]` carrega o veredito MEDIDO (supported = Host S1-S4, clientSupported = cliente Web S5; null = decisão pendente) e o SHA esperado de cada tag (divergência = tag movida => pare). Este arquivo é a fonte das asserts de test/compat/*; rode `pnpm run test:compat` para medir e atualizar docs/COMPATIBILITY.md.",
+  "train": [
+    "0.2.2-rc.5",
+    "0.2.3-alpha.1",
+    "0.2.3-alpha.2",
+    "0.2.3-alpha.3"
+  ],
+  "tags": [
+    {
+      "tag": "dsh-v0.2.2-rc.5",
+      "version": "0.2.2-rc.5",
+      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "channel": "npm-latest",
+      "node": ">=24.9.0",
+      "required": true,
+      "supported": false,
+      "clientSupported": false
+    },
+    {
+      "tag": "dsh-v0.2.3-alpha.1",
+      "version": "0.2.3-alpha.1",
+      "commit": "d98f5d68519215da48f3002da2cb9c9d2068d81d",
+      "channel": "alpha",
+      "node": ">=24.9.0",
+      "required": false,
+      "supported": null,
+      "clientSupported": null
+    },
+    {
+      "tag": "dsh-v0.2.3-alpha.2",
+      "version": "0.2.3-alpha.2",
+      "commit": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
+      "channel": "alpha",
+      "node": "^24.22.3 || >=26.13.1",
+      "required": true,
+      "supported": true,
+      "clientSupported": false
+    },
+    {
+      "tag": "dsh-v0.2.3-alpha.3",
+      "version": "0.2.3-alpha.3",
+      "commit": "841f76d3c51966375ebed9b25512ebce4ac02079",
+      "channel": "alpha",
+      "node": "^24.22.3 || >=26.13.1",
+      "required": true,
+      "supported": true,
+      "clientSupported": true
+    }
+  ],
+  "primaryCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
+  "worktreeRoot": "/Volumes/Ext2TB/Projects/deepseek-harness.worktrees",
+  "stateRoot": "/Volumes/Ext2TB/State/dsh-plugin-btw/compat"
+}

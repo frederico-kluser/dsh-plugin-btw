@@ -39,6 +39,42 @@ type ContractLock = {
 /** Lock commitado (gerado no Mac a partir do alpha.3). */
 const lock = JSON.parse(readFileSync(new URL('../../contracts/dsh-contract.lock.json', import.meta.url), 'utf8')) as ContractLock
 
+/**
+ * Variantes CONHECIDAS do TEXTO de um seam entre tags do DSH (F4-04).
+ *
+ * O lock é gerado no baseline `alpha.3`; nas tags anteriores dois seams mudam de
+ * forma sem efeito no plugin (nenhum deles é importado por `src/`):
+ * - `session.SessionHeader`: `origin?: SessionOrigin` virou o literal
+ *   `origin?: 'subagent'` no alpha.3 (mudança de TIPO; os valores são os mesmos);
+ * - `llm.retry-defaults`: o alpha.3 acrescentou `'INVALID_TOOL_ARGUMENTS'` à
+ *   lista de códigos retryable (o plugin delega o retry ao DSH).
+ *
+ * Contra uma tag não-baseline (`BTW_COMPAT_TAG` definido pela matriz), uma
+ * diferença nesses dois seams é registrada como SKIP EXPLÍCITO com o motivo —
+ * nunca silencioso e nunca quando se roda o contrato do baseline (sem
+ * `BTW_COMPAT_TAG`, as asserções são exatamente as do lock). O comportamento é
+ * coberto pelo T4 (`test/contract/dsh-runtime.test.ts`) e pela suíte `test:dsh`.
+ */
+const KNOWN_SEAM_VARIANTS: Record<string, { versions: readonly string[], why: string }> = {
+  'session.SessionHeader': {
+    versions: ['0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2'],
+    why: 'origin?: "subagent" nas tags até alpha.2; alpha.3 generalizou para o alias SessionOrigin (tipo, sem efeito de runtime)',
+  },
+  'llm.retry-defaults': {
+    versions: ['0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2'],
+    why: 'alpha.3 acrescentou INVALID_TOOL_ARGUMENTS aos DEFAULT_RETRYABLE_CODES; o plugin delega o retry ao DSH',
+  },
+}
+
+/** Versão do DSH DO CHECKOUT (não a do lock) para casar variantes. */
+function checkoutVersion(dir: string): string | undefined {
+  try {
+    return (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version?: string }).version
+  } catch {
+    return undefined
+  }
+}
+
 /** Mensagem padrão de falha do T3: nomeia o seam, o esperado e o achado. */
 function standardFailure(seam: LockedSeam, found: string): string {
   return `Erro: seam '${seam.id}' (${seam.file}) mudou no DSH — esperado «${seam.text}» achado «${found}» — Solução: releia o contrato no checkout, ajuste src/host/dsh-compat.ts (e as tarefas que o usam) e regenere com pnpm run gen:contract-lock revisando o diff`
@@ -111,16 +147,28 @@ describeT3('T3 — contrato do FONTE do DSH (seams travados)', () => {
   const describeSeams = checkout === undefined ? describe.skip : describe
   describeSeams('um caso por seam do lock', () => {
     for (const seam of lock.seams) {
-      it(`seam ${seam.id} (${seam.file})`, () => {
+      it(`seam ${seam.id} (${seam.file})`, (t) => {
         const checkoutDir = checkout
         if (checkoutDir === undefined) assert.fail(MISSING_CHECKOUT)
         const fileText = readFileSync(join(checkoutDir, seam.file), 'utf8')
+        const variant = KNOWN_SEAM_VARIANTS[seam.id]
+        const knownVariant = variant !== undefined
+          && process.env.BTW_COMPAT_TAG !== undefined
+          && variant.versions.includes(checkoutVersion(checkoutDir) ?? '')
         let current: { text: string, line: number }
         try {
           current = extractSeam(fileText, seam)
         } catch (error) {
+          if (knownVariant) {
+            t.skip(`variante conhecida na tag ${process.env.BTW_COMPAT_TAG}: ${variant.why}`)
+            return
+          }
           const reason = error instanceof Error ? error.message : String(error)
           throw new Error(standardFailure(seam, `erro na extração: ${reason}`))
+        }
+        if (knownVariant && current.text !== seam.text) {
+          t.skip(`variante conhecida na tag ${process.env.BTW_COMPAT_TAG}: ${variant.why}`)
+          return
         }
         assert.equal(current.text, seam.text, standardFailure(seam, current.text))
       })
