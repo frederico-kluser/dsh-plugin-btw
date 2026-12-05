@@ -4,7 +4,7 @@
  * sessão-pai de forma SÍNCRONA e consistente, monta o pedido lateral
  * cache-safe (F1-03), resolve a rota com `prepareCall`, consome o *stream* sem
  * executar ferramenta (aborta no 1.º sinal de *tool-call* e degrada), expõe
- * `usage`/*hit-rate*/custo e **nunca escreve** na sessão-pai.
+ * `usage`/taxa de acerto/custo e **nunca escreve** na sessão-pai.
  *
  * Contratos para as tarefas seguintes:
  * - F1-08 envolve `#attempt` num laço de retry/limites/watchdog (o retorno
