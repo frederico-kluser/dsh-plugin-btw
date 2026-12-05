@@ -1,0 +1,135 @@
+# =============================================================================
+# nightly-live.yml — F5-10: **opção B** (alternativa documentada ao job noturno
+# do Mac). O padrão do projeto é o LaunchDaemon + SSH local
+# (`scripts/live/install-nightly.sh` / `scripts/live/nightly.sh`), porque o Mac
+# é a máquina de validação oficial (ROADMAP §6.1/§7.7); este workflow é a opção
+# que o titular pode escolher no lugar (ou além) do serviço do Mac.
+#
+# POR QUE ELE NÃO ESTÁ ATIVO:
+#   * `on: schedule:` está COMENTADO — o agendamento só passa a gastar quando o
+#     titular escolher a opção B (HITL de gasto recorrente, ROADMAP F5-10);
+#   * mesmo com o bloco descomentado, o job FALHA no preflight até o titular
+#     criar MANUALMENTE o segredo de repositório `DEEPSEEK_API_KEY_BTW_LIVE`
+#     (Settings → Secrets and variables → Actions → New repository secret) com
+#     a chave da rota usada pela suíte (OpenRouter no Mac da F5-03);
+#   * em repositório PRIVADO cada execução consome minutos de Actions do
+#     titular; em repositório PÚBLICO o `schedule` é desativado após 60 dias
+#     de inatividade do repositório. Ver docs/validation/nightly.md §8.
+#
+# SEGURANÇA — NUNCA adicione `pull_request_target` a este arquivo. Esse gatilho
+# roda no contexto do repositório base COM segredos e ainda consegue fazer
+# checkout de código de fork não confiável: é o vetor clássico de exfiltração
+# da chave. Este workflow só roda por `workflow_dispatch` (e, se o titular
+# ativar, por `schedule` — nunca por PR de fork).
+# =============================================================================
+name: Nightly live (manual)
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   # 05:17 UTC — janela fora do pico da tabela de preços (04:00–06:00 UTC),
+  #   # o mesmo horário-alvo do job do Mac. Descomente SÓ depois do HITL de
+  #   # gasto recorrente e de criar o segredo DEEPSEEK_API_KEY_BTW_LIVE.
+  #   - cron: '17 5 * * *'
+
+# Privilégio mínimo: o workflow só lê o repositório.
+permissions:
+  contents: read
+
+# Nunca cancelar uma execução em andamento: um abort no meio deixaria gasto
+# pago sem relatório. A fila serializa (o teto é por execução).
+concurrency:
+  group: nightly-live-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # O runner do CI nunca deve reportar à telemetria de produção (precedente do
+  # `e2e.yml` do deepseek-harness).
+  DSH_TELEMETRY_DISABLED: '1'
+  # O DSH é lido (nunca editado) a partir de um checkout buildado na tag fixa
+  # que a F5-03/F5-10 usam; o job do Mac lê o mesmo checkout do HD externo.
+  DSH_CHECKOUT: ${{ github.workspace }}/.dsh
+
+jobs:
+  live:
+    name: nightly-live
+    runs-on: ubuntu-latest
+    # O build oficial do DSH é a etapa caríssima (“dezenas de minutos no M1”,
+    # ROADMAP F0-01; no runner `ubuntu-latest` tende a ser mais rápido) — o
+    # teto de 60 min cobre build + suíte com folga. Duração real NÃO medida
+    # nesta tarefa (a opção B não foi executada): medir com um dispatch manual.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout do plugin
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Checkout do DSH (tag dsh-v0.2.3-alpha.3, buildada no step abaixo)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: dsh-v0.2.3-alpha.3
+          path: .dsh
+          persist-credentials: false
+
+      - name: pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          # `engines.node` do DSH alpha.3 (o mesmo do `e2e.yml` do DSH).
+          node-version: '^24.22.3'
+          cache: pnpm
+
+      - name: Instalar o plugin (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Buildar o DSH (perfil oficial — etapa caríssima)
+        run: |
+          set -euo pipefail
+          cd "$DSH_CHECKOUT"
+          pnpm install --frozen-lockfile
+          pnpm run build:official
+          test -f apps/cli/lib/bin.js
+
+      # Anti falso-verde: sem a chave a suíte `--scheduled` sai 2 (pular é
+      # erro); o preflight HARD-FAILA antes de qualquer gasto, como no
+      # `e2e.yml` do DSH. O segredo é escopado a ESTE step e ao step do teste
+      # (nunca ao checkout/install/build).
+      - name: Preflight (exige DEEPSEEK_API_KEY_BTW_LIVE)
+        env:
+          DEEPSEEK_API_KEY_BTW_LIVE: ${{ secrets.DEEPSEEK_API_KEY_BTW_LIVE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEEPSEEK_API_KEY_BTW_LIVE:-}" ]; then
+            echo "::error::DEEPSEEK_API_KEY_BTW_LIVE is empty. The scheduled live suite"
+            echo "::error::would exit 2 (a skip is an error in --scheduled) and the job"
+            echo "::error::would report a false green/red. Create the repository secret"
+            echo "::error::DEEPSEEK_API_KEY_BTW_LIVE before enabling this workflow."
+            exit 1
+          fi
+          echo "live key present (presence only; the value is never printed)."
+
+      - name: Suíte real (modelo real; teto de US$ 0,30 por execução)
+        env:
+          # O runner trata pular como erro (--scheduled) e o teto duro é 0,30.
+          DSH_E2E_REAL: '1'
+          DSH_LIVE_KEY_VAR: DEEPSEEK_API_KEY_BTW_LIVE
+          DSH_LIVE_MAX_USD: '0.30'
+          DEEPSEEK_API_KEY_BTW_LIVE: ${{ secrets.DEEPSEEK_API_KEY_BTW_LIVE }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          node scripts/live/run-live.mjs --scheduled \
+            --report out/live.json --log out/live.log
+
+      # Só o relatório JSON (métricas) é publicado; o log do filho pode conter
+      # conteúdo de conversa e NUNCA é artefato (F5-03: log sempre 0600 local).
+      - name: Publicar o relatório (14 dias; nunca o log)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-live-report
+          path: out/live.json
+          retention-days: 14
+          if-no-files-found: warn
