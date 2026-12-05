@@ -26,7 +26,9 @@ if [ -z "${OUT_DIR:-}" ]; then
 fi
 mkdir -p "$OUT_DIR" || exit 3
 durations="$OUT_DIR/durations.txt"
-: > "$durations"
+# APPEND (nunca truncar): em `--boot-per-phase` o grupo chama este script uma vez
+# por fase e o agregador lê as durações de TODAS; o runner apaga o arquivo antes
+# de começar o grupo.
 
 failed=0
 for phase in "$@"; do

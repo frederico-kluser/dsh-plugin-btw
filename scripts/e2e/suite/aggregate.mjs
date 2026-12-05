@@ -12,7 +12,7 @@
  *     mede cada fase).
  *
  *   node scripts/e2e/suite/aggregate.mjs --final <RUNS_ROOT>
- *     Agrega TODAS as execuções `run*/`, grava `<RUNS_ROOT>/suite-report.json`
+ *     Agrega TODAS as execuções `run<N>`, grava `<RUNS_ROOT>/suite-report.json`
  *     (o contrato consumido pelo F5-RC) e imprime a tabela, a linha
  *     `SUITE_RESULT runs=<n> green=<g> phases=<p> max_run_ms=<ms>` e a linha
  *     `VERIFY pageerrors=<n> warnings=<n> r2_checks=<ok>/<total>
@@ -241,7 +241,7 @@ export function scanSecrets(runDir) {
 }
 
 /**
- * Agrega TODAS as execuções `run*/` de um `RUNS_ROOT`.
+ * Agrega TODAS as execuções `run<N>` de um `RUNS_ROOT`.
  * @param {string} runsRoot - raiz do runner.
  * @param {{ groups?: { name: string, phases: string[] }[] }} [options] - injetável nos testes.
  * @returns {Promise<{ report: object, exitCode: number, lines: string[] }>} relatório e saída.
@@ -450,7 +450,34 @@ export async function evaluateRuns(runsRoot, options = {}) {
 }
 
 /**
- * CLI.
+ * Grupos efetivos de uma execução/raiz: `$RUNS_ROOT/groups.json` quando o runner
+ * rodou um subconjunto (`--phases`), senão `groups.txt`. O runner sempre grava o
+ * arquivo; chamadas manuais (sem ele) caem na suíte inteira.
+ * @param {string} runsRoot - raiz do runner (`$RUNS_ROOT`).
+ * @returns {{ name: string, bootPerPhase: boolean, phases: string[] }[]} os grupos.
+ */
+export function readEffectiveGroups(runsRoot) {
+  try {
+    const parsed = JSON.parse(readFileSync(join(runsRoot, 'groups.json'), 'utf8'))
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const groups = parsed
+        .filter((group) => group !== null && typeof group === 'object'
+          && typeof group.name === 'string' && Array.isArray(group.phases) && group.phases.length > 0)
+        .map((group) => ({
+          name: group.name,
+          bootPerPhase: group.bootPerPhase === true,
+          phases: group.phases.map((phase) => String(phase)),
+        }))
+      if (groups.length > 0) return groups
+    }
+  } catch {
+    /* sem groups.json: suíte inteira */
+  }
+  return readGroups()
+}
+
+/**
+ * Roda o CLI (`--run` ou `--final`).
  * @returns {Promise<void>} resolve com o exit code do processo.
  */
 async function main() {
@@ -463,16 +490,18 @@ async function main() {
   const mode = argv[index]
   const target = argv[index + 1]
   if (mode === '--run') {
-    const result = await collectRun(target, readGroups())
+    const groups = readEffectiveGroups(dirname(target))
+    const result = await collectRun(target, groups)
     for (const entry of result.entries) {
       const passed = entry.checks.filter((check) => check.ok === true).length
       console.log(`${entry.ok ? 'PASS' : 'FAIL'} ${entry.phase} ${passed}/${entry.checks.length} ${(entry.durationMs / 1000).toFixed(1)}s grupo=${entry.group}`)
     }
     const okCount = result.entries.filter((entry) => entry.ok).length
+    const expected = groups.reduce((total, group) => total + group.phases.length, 0)
     console.log(`summary: ${okCount}/${result.entries.length} (run=${result.run})`)
-    process.exit(result.ok && result.entries.length === readGroups().reduce((total, group) => total + group.phases.length, 0) ? 0 : 1)
+    process.exit(result.ok && result.entries.length === expected ? 0 : 1)
   }
-  const result = await evaluateRuns(target)
+  const result = await evaluateRuns(target, { groups: readEffectiveGroups(target) })
   for (const line of result.lines) console.log(line)
   process.exit(result.exitCode)
 }
