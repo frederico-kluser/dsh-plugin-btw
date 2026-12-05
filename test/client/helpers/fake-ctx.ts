@@ -9,7 +9,7 @@
  * duplicado lança) e `remote.$mount` — e CAPTURA `console.warn` para os testes
  * de degradação.
  *
- * `test/client/**` NÃO pode importar `src/host/**`; este arquivo só toca as
+ * `test/client/**` NÃO pode importar a metade Host; este arquivo só toca as
  * faces estruturais de `src/client` e os tipos de `src/shared`.
  */
 
