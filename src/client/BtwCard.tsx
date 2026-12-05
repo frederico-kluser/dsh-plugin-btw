@@ -767,7 +767,9 @@ function BtwCardView(props: BtwCardProps): ReactNode {
       props.clear?.()
       return
     }
-    setLiveMessage(t('btw.confirm.clear', { n: total }))
+    // O aviso vem de `clearArmed` e some quando a confirmação expira; um texto
+    // guardado aqui ficaria na tela depois disso, pedindo um 2.º x que já não limpa.
+    setLiveMessage('')
   }
 
   const submitFollowUp = async (): Promise<void> => {
@@ -1041,9 +1043,22 @@ function BtwCardView(props: BtwCardProps): ReactNode {
         </div>
       ) : null}
       {view.cancelled === true ? <div className="dsh-btw-cancelled">{t('btw.card.cancelled')}</div> : null}
+      {/* O cartão cresce para CIMA (fica encaixado sobre o compositor): avisos
+          entram acima dos controles a que respondem, e nada abaixo deles muda
+          de lugar entre um clique e o seguinte (o 2.º clique do limpar). */}
+      <div className="dsh-btw-live" data-testid={BTW_TEST_IDS.live} data-btw-tone={liveText === '' ? undefined : liveTone} aria-live="polite">
+        {liveText}
+      </div>
       {toolbarShown ? (
         <div className="dsh-btw-toolbar">
-          {pane.usage !== undefined ? <Usage usage={pane.usage} t={t} /> : null}
+          {/* Uso e dica de teclas dividem a mesma célula: o foco só troca a
+              visibilidade, nunca a altura do cartão. */}
+          <div className="dsh-btw-status">
+            {pane.usage !== undefined ? <Usage usage={pane.usage} t={t} /> : null}
+            <div className="dsh-btw-keys-hint" data-testid={BTW_TEST_IDS.keysHint}>
+              {keysHint}
+            </div>
+          </div>
           <div className="dsh-btw-tools" role="group" aria-label={t('btw.card.actions')}>
             <IconButton
               glyph="copy"
@@ -1087,7 +1102,7 @@ function BtwCardView(props: BtwCardProps): ReactNode {
               testId={BTW_TEST_IDS.clear}
               shortcut="x"
               tone="danger"
-              onClick={() => { disarm(); doClear() }}
+              onClick={() => { doClear() }}
             />
           </div>
         </div>
@@ -1139,6 +1154,17 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           )}
         </div>
       ) : null}
+      {followError !== undefined ? (
+        <div
+          className="dsh-btw-callout dsh-btw-error"
+          data-testid="btw-followup-error"
+          role="alert"
+          data-code={followError.code}
+        >
+          <Glyph name="warning" />
+          <span className="dsh-btw-callout-text">{followError.message}</span>
+        </div>
+      ) : null}
       <div className="dsh-btw-compose">
         <textarea
           className="dsh-btw-followup"
@@ -1162,23 +1188,6 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           <Glyph name="send" />
           <span className="dsh-btw-sr">{t('btw.followup.send')}</span>
         </button>
-      </div>
-      {followError !== undefined ? (
-        <div
-          className="dsh-btw-callout dsh-btw-error"
-          data-testid="btw-followup-error"
-          role="alert"
-          data-code={followError.code}
-        >
-          <Glyph name="warning" />
-          <span className="dsh-btw-callout-text">{followError.message}</span>
-        </div>
-      ) : null}
-      <div className="dsh-btw-live" data-testid={BTW_TEST_IDS.live} data-btw-tone={liveText === '' ? undefined : liveTone} aria-live="polite">
-        {liveText}
-      </div>
-      <div className="dsh-btw-keys-hint" data-testid={BTW_TEST_IDS.keysHint}>
-        {keysHint}
       </div>
     </section>
   )

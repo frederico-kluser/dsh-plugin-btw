@@ -321,6 +321,9 @@ async function mountCard(dom: InstalledDom, store: ThreadedBtwStore, overrides: 
   }
 }
 
+/** `Node.DOCUMENT_POSITION_FOLLOWING` (o jsdom não instala `Node` como global). */
+const FOLLOWING = 4
+
 /** Executa uma ação da store dentro de `act` (re-render do cartão). */
 async function run(body: () => void | Promise<void>): Promise<void> {
   await act(async () => { await body() })
@@ -623,6 +626,11 @@ test('a rejected follow-up keeps the text and shows the error', async (t) => {
       assert.ok(alert !== null, 'mensagem localizada em role=alert')
       assert.equal(alert.getAttribute('role'), 'alert')
       assert.equal(alert.textContent, translate('btw.error.busy'))
+      // O cartão cresce para cima: o erro entra ACIMA do campo, e o campo (com o
+      // botão de enviar) fica no mesmo lugar para a nova tentativa.
+      const compose = harness.q('.dsh-btw-compose')
+      assert.ok(compose !== null, 'campo de follow-up no DOM')
+      assert.ok((alert.compareDocumentPosition(compose) & FOLLOWING) !== 0, 'o erro vem antes do campo')
       assert.equal(store.view.getSnapshot().state, 'idle')
     } finally {
       await harness.unmount()
@@ -856,6 +864,64 @@ test('clear empties the thread and asks the Host (best effort)', async (t) => {
   }
 })
 
+test('the Clear button arms on the first click and clears on the second', async (t) => {
+  const dom = installDom()
+  t.after(() => dom.uninstall())
+  const remote = new ThreadRemote()
+  const stores = createStores(remote)
+  try {
+    const store = stores.of('A')
+    await seed(remote, store, { exchanges: exchanges(2) })
+    store.reopen()
+    const harness = await mountCard(dom, store)
+    try {
+      const clear = harness.q('[data-testid="btw-clear"]')
+      assert.ok(clear !== null, 'botão Limpar no DOM')
+      await harness.click(clear)
+      assert.equal(harness.counts.clear, 0, 'o 1.º clique só arma')
+      assert.ok(
+        harness.text('[data-testid="btw-live"]').includes(translate('btw.confirm.clear', { n: 2 })),
+        'o btw-live pede a confirmação',
+      )
+      await harness.click(clear)
+      assert.equal(harness.counts.clear, 1, 'o 2.º clique limpa: o botão não desarma a própria confirmação')
+      assert.equal(store.view.getSnapshot().thread?.length ?? 0, 0)
+    } finally {
+      await harness.unmount()
+    }
+  } finally {
+    stores.disposeAll()
+  }
+})
+
+test('a disarmed clear leaves no stale confirmation behind', async (t) => {
+  const dom = installDom()
+  t.after(() => dom.uninstall())
+  const remote = new ThreadRemote()
+  const stores = createStores(remote)
+  try {
+    const store = stores.of('A')
+    await seed(remote, store, { exchanges: exchanges(2) })
+    store.reopen()
+    const harness = await mountCard(dom, store)
+    try {
+      await harness.press({ key: 'x' })
+      assert.ok(harness.text('[data-testid="btw-live"]').includes(translate('btw.confirm.clear', { n: 2 })))
+      const row = harness.rows()[0]
+      assert.ok(row !== undefined)
+      // Qualquer outra ação desarma; o aviso não pode sobrar pedindo um 2.º x
+      // que já não limpa (o mesmo vale quando a confirmação expira).
+      await harness.click(row)
+      assert.equal(harness.counts.clear, 0)
+      assert.equal(harness.text('[data-testid="btw-live"]'), '', 'sem aviso velho depois de desarmar')
+    } finally {
+      await harness.unmount()
+    }
+  } finally {
+    stores.disposeAll()
+  }
+})
+
 test('done moves the live exchange into the thread without duplicating it', async () => {
   const remote = new ThreadRemote()
   const stores = createStores(remote)
@@ -948,9 +1014,46 @@ test('styles use only --dsw-alias tokens', async () => {
   assert.match(styles.CARD_CSS, /\.dsh-btw-row\[data-btw-focused='true'\]/u)
   assert.match(styles.CARD_CSS, /\.dsh-btw-keys-hint/u)
   assert.match(styles.CARD_CSS, /:focus-within/u)
+  // Estabilidade sob o ponteiro: o foco só troca a visibilidade da dica (uma
+  // linha nova empurraria os botões entre o mousedown e o mouseup).
+  const css = styles.CARD_CSS.replace(/\/\*[\s\S]*?\*\//gu, '')
+  const hintRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].filter((rule) => (rule[1] ?? '').includes('.dsh-btw-keys-hint'))
+  assert.ok(hintRules.length >= 2, 'regras da dica no CSS')
+  for (const rule of hintRules) {
+    assert.doesNotMatch(rule[2] ?? '', /(?:^|[;\s])display\s*:/u, `a dica não troca display: ${(rule[1] ?? '').trim()}`)
+    assert.doesNotMatch(rule[1] ?? '', /:focus-within/u, 'a dica não segue :focus-within (valeria no campo de follow-up)')
+  }
   // C12 da F2-04 continua valendo.
   assert.match(styles.CARD_CSS, /max-height:\s*min\(40vh,\s*420px\)/u)
   assert.match(styles.CARD_CSS, /overscroll-behavior:\s*contain/u)
+})
+
+test('pointer stability: hint in the toolbar slot, live region above it, follow-up field last', async (t) => {
+  const dom = installDom()
+  t.after(() => dom.uninstall())
+  const remote = new ThreadRemote()
+  const stores = createStores(remote)
+  try {
+    const store = stores.of('A')
+    await finish(remote, store, 'pergunta')
+    store.reopen()
+    const harness = await mountCard(dom, store)
+    try {
+      const toolbar = harness.q('.dsh-btw-toolbar')
+      const status = harness.q('.dsh-btw-status')
+      const hint = harness.q('[data-testid="btw-keys-hint"]')
+      const live = harness.q('[data-testid="btw-live"]')
+      const compose = harness.q('.dsh-btw-compose')
+      assert.ok(toolbar !== null && status !== null && hint !== null && live !== null && compose !== null)
+      assert.ok(toolbar.contains(status) && status.contains(hint), 'a dica divide a fatia de estado da barra de ações')
+      assert.ok((live.compareDocumentPosition(toolbar) & FOLLOWING) !== 0, 'a região viva vem antes da barra de ações')
+      assert.equal(compose.nextElementSibling, null, 'nada surge abaixo do campo de follow-up')
+    } finally {
+      await harness.unmount()
+    }
+  } finally {
+    stores.disposeAll()
+  }
 })
 
 test('a11y: region role, live region, aria-keyshortcuts, no dialog role', async (t) => {
