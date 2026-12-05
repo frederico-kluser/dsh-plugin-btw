@@ -72,8 +72,10 @@ test('manifesto Remote: dependencies só com zod exato; peers cordis + typert-pr
     '@deepseek-ai/cordis',
     '@deepseek-ai/dsh-typert-protocol',
   ])
-  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0-alpha.2')
-  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-typert-protocol'], '^0.2.3-alpha.3')
+  // F4-04: peers alinhados à faixa decidida (nenhum peer dsh* mais estreito que
+  // engines.dsh; o alpha.2 traz cordis 4.2.0-alpha.1 e typert-protocol 0.2.3-alpha.2).
+  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0-alpha.1')
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-typert-protocol'], '>=0.2.3-alpha.2 <0.3.0-0')
 })
 
 test('scripts do projeto presentes', () => {
