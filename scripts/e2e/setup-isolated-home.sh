@@ -119,11 +119,14 @@ write_profile_patch() {
     printf '%s\n' '- insert:'
     printf '%s\n' '    - id: dsh-btw-e2e-mock-llm'
     printf '      name: %s\n' "$(yaml_q "$mock")"
-    printf '%s\n' '# O workspace padrão do primeiro uso nasce no HD externo, nunca em ~/Documents.'
-    printf '%s\n' '- id: workspace-controller'
-    printf '%s\n' '  config:'
-    printf '    documentsDirectory: %s\n' "$(yaml_q "$DSH_HOME/Documents")"
     if [ "$p" = web ]; then
+      # O workspace padrão do primeiro uso nasce no HD externo, nunca em
+      # ~/Documents (G2/G9; risco #11 do F0-GATE). Só o perfil web compõe o
+      # `workspace-controller` — no headless o patch desse id não existiria.
+      printf '%s\n' '- id: workspace-controller'
+      printf '%s\n' '  config:'
+      printf '    documentsDirectory: %s\n' "$(yaml_q "$DSH_HOME/Documents")"
+
       # Mesmo pino de apps/web/tests/pin-browse-picker.overlay.yml no checkout:
       # o chooser NATIVO do macOS (darwin + loopback) não é acionável por Playwright.
       printf '%s\n' '- id: directory-picker'
@@ -268,7 +271,10 @@ if [ -f "$DSH_HOME/profiles/web/package.json" ] && [ -f "$DSH_HOME/profiles/head
       overlays_current=1
       for p in web headless; do
         f="$DSH_HOME/profiles/$p/cordis.patch.yml"
-        if [ ! -f "$f" ] || ! grep -qF -- "$mock" "$f" || ! grep -q 'documentsDirectory' "$f"; then
+        if [ ! -f "$f" ] || ! grep -qF -- "$mock" "$f"; then
+          overlays_current=0
+        fi
+        if [ "$p" = web ] && ! grep -q 'documentsDirectory' "$f"; then
           overlays_current=0
         fi
       done
