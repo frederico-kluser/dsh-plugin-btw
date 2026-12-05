@@ -198,6 +198,8 @@ prática). Medições de 2026-12-05:
 | `oss-enforce.sh --dry-run --target <clone descartável>` | criaria **só no clone descartável**: `release-please.yml`, `release-please-config.json`, `.release-please-manifest.json`, `cliff.toml`, `commitlint.config.js`, `.husky/*` — **contra o ADR-13**, por isso NUNCA roda sem `--target`; rulesets ilegíveis enquanto o repo é privado (**esperado**; A2 aplica depois da A1); merge-policy: `allow_rebase_merge=false` |
 | `gh auth status` | conta `frederico-kluser`, escopos `repo, workflow, read:org, gist` |
 | Registro npm | `dsh-btw-sidecar` **livre** (404) |
+| Workflow `release` | registrado no GitHub como **`release` · active** (`gh api …/actions/workflows`) — o YAML é válido e o `workflow_dispatch`/`release.yml` está disponível para o ensaio A6 |
+| Ativos de publicação | `docs/PUBLICATION.md` §1 (frase de valor canônica usada no `--description` do A1), §2 (tópicos), §4 (rascunho do post A11); `docs/RELEASING.md`, `docs/INSTALL.md` presentes |
 
 ## 9. Versão calculada (somente cálculo)
 
