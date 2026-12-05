@@ -15,9 +15,19 @@
  */
 import ts from 'typescript'
 import type { UserConfig } from 'tsdown'
+import { fileURLToPath } from 'node:url'
 
 /** Id do pacote na tabela de módulos do cliente (nome do pacote). */
 const PLUGIN_ID = 'dsh-btw-sidecar'
+
+/**
+ * Artefato Remote gerado pelo `gen:typert` (Plano A do ADR-02), embutido no
+ * bundle do cliente por auto-referência (`import remote from
+ * 'dsh-btw-sidecar/remote'`). O alias resolve a auto-referência do pacote de
+ * forma determinística no rolldown, sem depender da resolução de `exports` do
+ * Node: o `gen:typert` roda ANTES do tsdown no `build`.
+ */
+const REMOTE_CLIENT_ARTIFACT = fileURLToPath(new URL('./lib/typert.remote-client.js', import.meta.url))
 
 /**
  * Tabela REAL de módulos da plataforma do shell
@@ -115,6 +125,10 @@ const client: UserConfig = {
     banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(PLUGIN_ID)}, factory: (require) => {`,
     intro: 'var module = { exports: {} }; var exports = module.exports;',
     footer: 'return module.exports; } });',
+    // Sem comentários no artefato: o Remote gerado (embutido) traz o banner do
+    // gerador do DSH; o `test/unit/client-bundle.test.ts` proíbe qualquer
+    // string `@deepseek-ai/*` fora da tabela de módulos da plataforma.
+    comments: false,
   },
   deps: {
     neverBundle: [...PLATFORM_MODULES],
@@ -129,6 +143,10 @@ const client: UserConfig = {
   inputOptions: {
     resolve: {
       conditionNames: ['production', 'browser', 'import', 'module', 'default'],
+      alias: {
+        // Auto-referência do pacote → artefato Remote gerado (inlinado).
+        'dsh-btw-sidecar/remote': REMOTE_CLIENT_ARTIFACT,
+      },
     },
   },
   plugins: [

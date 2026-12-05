@@ -20,26 +20,34 @@ interface LoadCall {
   readonly factory: (require: (specifier: string) => unknown) => Record<string, unknown>
 }
 
-function runBundle(logs: string[] = []): LoadCall[] {
+/** `require` falso INERTE: um Proxy que devolve a si mesmo (PASSO 7). */
+function inertRequire(): unknown {
+  const target = function inertValue() {}
+  const proxy: unknown = new Proxy(target, {
+    get: () => proxy,
+    apply: () => proxy,
+    construct: () => proxy,
+  })
+  return proxy
+}
+
+function runBundle(): LoadCall[] {
   const calls: LoadCall[] = []
-  const sandbox: Record<string, unknown> = {
-    window: {
-      __ModuleLoader__: {
-        load(options: LoadCall) {
-          calls.push(options)
-        },
+  const globalRecord = globalThis as unknown as Record<string, unknown>
+  const previousWindow = globalRecord['window']
+  globalRecord['window'] = {
+    __ModuleLoader__: {
+      load(options: LoadCall) {
+        calls.push(options)
       },
     },
-    console: {
-      info: (...args: unknown[]) => logs.push(args.map(String).join(' ')),
-      log: () => {},
-      warn: () => {},
-      error: () => {},
-    },
   }
-  sandbox['globalThis'] = sandbox
-  vm.createContext(sandbox)
-  vm.runInContext(bundleText(), sandbox)
+  try {
+    vm.runInThisContext(bundleText(), { filename: 'lib/client.cjs' })
+  } finally {
+    if (previousWindow === undefined) delete globalRecord['window']
+    else globalRecord['window'] = previousWindow
+  }
   return calls
 }
 
@@ -63,12 +71,10 @@ test('factory devolve exatamente { apply, inject }', () => {
   const calls = runBundle()
   const factory = calls[0]?.factory
   assert.equal(typeof factory, 'function')
-  const exported = factory?.((specifier: string) => {
-    throw new Error(`require inesperado: ${specifier}`)
-  })
+  const exported = factory?.(() => inertRequire())
   assert.ok(exported !== undefined && exported !== null)
   assert.deepEqual(Object.keys(exported).sort(), ['apply', 'inject'])
-  assert.ok(Array.isArray(exported['inject']))
+  assert.deepEqual(Array.from(exported['inject'] as string[]), ['remote', 'slots', 'locale'])
 })
 
 test('todo require pedido e citado pertence a PLATFORM_MODULES (11 itens)', () => {
@@ -78,7 +84,7 @@ test('todo require pedido e citado pertence a PLATFORM_MODULES (11 itens)', () =
   const factory = calls[0]?.factory
   factory?.((specifier: string) => {
     requested.add(specifier)
-    return {}
+    return inertRequire()
   })
   const text = bundleText()
   for (const match of text.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g)) requested.add(match[1] ?? '')
@@ -98,26 +104,23 @@ test('nenhuma string @deepseek-ai/ fora da tabela de módulos', () => {
   }
 })
 
-test('STUB-ONLY (F2-02 remove): apply() não toca ctx e loga 1 linha [dsh-btw] ativo', () => {
-  const logs: string[] = []
-  const calls = runBundle(logs)
+test('apply() degrada sem tocar no shell quando o ctx é vazio', async () => {
+  const calls = runBundle()
   const factory = calls[0]?.factory
   assert.equal(typeof factory, 'function')
-  const exported = factory?.(() => ({}))
-  const apply = exported?.['apply'] as (ctx: unknown) => unknown
+  const exported = factory?.(() => inertRequire())
+  const apply = exported?.['apply'] as (ctx: unknown) => Promise<unknown>
   assert.equal(typeof apply, 'function')
-  let touched = 0
-  const ctx = new Proxy(
-    {},
-    {
-      get() {
-        touched += 1
-        throw new Error('apply() não pode tocar no ctx neste estágio')
-      },
-    },
-  )
-  assert.equal(apply(ctx), undefined)
-  assert.equal(touched, 0)
-  assert.equal(logs.length, 1)
-  assert.ok(logs[0]?.includes('[dsh-btw] ativo'))
+  const warnings: unknown[] = []
+  const originalWarn = console.warn
+  console.warn = (...args: unknown[]) => { warnings.push(args) }
+  try {
+    const dispose = await apply({})
+    assert.equal(typeof dispose, 'function')
+    await (dispose as () => Promise<void>)()
+  } finally {
+    console.warn = originalWarn
+  }
+  assert.equal(warnings.length, 1, 'exatamente 1 aviso de degradação')
+  assert.match(String((warnings[0] as unknown[])[0]), /^\[dsh-btw\] /)
 })
