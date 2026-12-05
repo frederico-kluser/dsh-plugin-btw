@@ -118,6 +118,19 @@ export interface BtwStoreDeps {
   readonly ackTimeoutMs?: number
   readonly timers?: BtwTimers
   readonly warn?: (line: string) => void
+  /**
+   * Ids das sessões na tela principal do DSH (`sessions.list`, via
+   * `retainedBy.mainView > 0` — a mesma leitura do `ui-open-in-app`).
+   *
+   * Política NOVA da F2-06: cada `ask` é ARMADO quando a sessão está na tela
+   * principal no seu início. Se uma sessão armada com stream ativo SAI do
+   * conjunto (troca de sessão / fechar a aba), a store chama `cancel()`; uma
+   * sessão que nunca esteve na tela principal (conversa embutida) fica fora da
+   * política, e sair/voltar não reinicia nada (a decisão de UX provisória da
+   * F2-06 é cancelar o stream de quem saiu de tela; sem `onScreen` a política
+   * não é aplicada).
+   */
+  readonly onScreen?: BtwObservable<ReadonlySet<string>>
 }
 
 /** Face de uma store por sessão (o que a UI consome). */
@@ -300,6 +313,8 @@ class BtwSessionStore implements BtwStore {
   private current: BtwView = INITIAL_VIEW
   private seq = 0
   private disposed = false
+  /** F2-06: a sessão estava na tela principal quando o `ask` corrente começou. */
+  private armed = false
   private pending: PendingAck | undefined
   private controller: AbortController | undefined
   private handle: (AsyncIterable<BtwChunk> & { dispose(): void }) | undefined
@@ -343,6 +358,9 @@ class BtwSessionStore implements BtwStore {
       if (previousExchange !== undefined) this.cancelRemote(previousExchange)
     }
     const previous = this.current
+    // F2-06: a política de saída de tela só vale para sessões que estavam na
+    // tela principal quando ESTE ask começou (conversas embutidas ficam fora).
+    this.armed = this.deps.onScreen?.getSnapshot().has(this.sessionId) === true
     const seq = ++this.seq
     const controller = new AbortController()
     this.controller = controller
@@ -429,6 +447,21 @@ class BtwSessionStore implements BtwStore {
     this.abortLive()
     this.setView({ ...this.current, state: 'idle', visible: true, cancelled: true })
     if (exchangeId !== undefined) this.cancelRemote(exchangeId)
+  }
+
+  /**
+   * Aplica a política de saída de tela (F2-06): uma sessão ARMADA com stream
+   * ativo que deixou a tela principal é cancelada UMA vez; voltar para a tela
+   * não reinicia nada (um novo `ask` é que re-arma).
+   * @param screen - ids das sessões na tela principal agora.
+   */
+  onScreenChanged(screen: ReadonlySet<string>): void {
+    if (this.disposed || !this.armed) return
+    if (screen.has(this.sessionId)) return
+    const state = this.current.state
+    if (state !== 'accepting' && state !== 'streaming' && state !== 'degraded') return
+    this.armed = false
+    this.cancel()
   }
 
   /** Mostra o cartão de novo (sem troca ⇒ cartão vazio). */
@@ -609,6 +642,8 @@ export class BtwStores {
   private readonly deps: BtwStoreDeps
   private readonly stores = new Map<string, BtwSessionStore>()
   private live: ReadonlySet<string> = new Set<string>()
+  /** Desassina o catálogo `onScreen` (F2-06); `undefined` sem o hook. */
+  private unsubscribeOnScreen: (() => void) | undefined
 
   /**
    * Cria a raiz das stores (nada é montado antes do primeiro `of`).
@@ -616,6 +651,18 @@ export class BtwStores {
    */
   constructor(deps: BtwStoreDeps) {
     this.deps = deps
+    const onScreen = deps.onScreen
+    if (onScreen !== undefined) {
+      this.unsubscribeOnScreen = onScreen.subscribe(() => { this.applyOnScreen() })
+    }
+  }
+
+  /** Aplica a política de saída de tela a TODAS as stores vivas. */
+  private applyOnScreen(): void {
+    const onScreen = this.deps.onScreen
+    if (onScreen === undefined) return
+    const screen = onScreen.getSnapshot()
+    for (const store of [...this.stores.values()]) store.onScreenChanged(screen)
   }
 
   /**
@@ -675,6 +722,15 @@ export class BtwStores {
 
   /** Descarta todas as stores (desmonte do plugin). */
   disposeAll(): void {
+    const unsubscribe = this.unsubscribeOnScreen
+    this.unsubscribeOnScreen = undefined
+    if (unsubscribe !== undefined) {
+      try {
+        unsubscribe()
+      } catch {
+        /* desassinar um catálogo já descartado não pode derrubar o desmonte */
+      }
+    }
     const stores = [...this.stores.values()]
     this.stores.clear()
     this.live = new Set<string>()
