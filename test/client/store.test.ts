@@ -340,11 +340,10 @@ test('S17: kind desconhecido/null/42 devolvem a MESMA referência', () => {
 })
 
 test('S18: clientRequestId vem de newId e não depende do UUID nativo', async () => {
-  const original = globalThis.crypto
-  const stub = {
-    getRandomValues(array: Uint8Array): Uint8Array {
-      return original.getRandomValues(array)
-    },
+  // Sem `randomUUID` (RC-38): o fallback real usa `getRandomValues`.
+  const original = globalThis.crypto as unknown as { getRandomValues<T>(array: T): T }
+  const stub: { getRandomValues<T>(array: T): T } = {
+    getRandomValues: <T,>(array: T): T => original.getRandomValues(array),
   }
   Object.defineProperty(globalThis, 'crypto', { value: stub, configurable: true, writable: true })
   try {
@@ -353,7 +352,7 @@ test('S18: clientRequestId vem de newId e não depende do UUID nativo', async ()
       remote,
       newId: () => {
         const bytes = new Uint8Array(8)
-        globalThis.crypto.getRandomValues(bytes)
+        stub.getRandomValues(bytes)
         return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
       },
       t: translate,
