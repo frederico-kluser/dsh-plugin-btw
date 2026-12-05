@@ -703,7 +703,7 @@ hdr "5. Caminho SSH-local com as MESMAS opções do plist"
 if [ -f "$HOME/.ssh/$KEY_NAME" ]; then
   OUT=$(ssh -F /dev/null -i "$HOME/.ssh/$KEY_NAME" \
     -o IdentitiesOnly=yes -o BatchMode=yes -o PreferredAuthentications=publickey \
-    -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -T "$(id -un)@127.0.0.1" status 2>/dev/null)
+    -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -T "$(id -un)@127.0.0.1" status </dev/null 2>/dev/null)
   SRC=$?
   if [ "$SRC" -eq 0 ]; then
     ok "status via SSH-local rc=0"
@@ -776,7 +776,7 @@ do_run_now() {
   if [ "$NOW_DRY" = 1 ]; then
     hdr "run-now --dry (custo zero; prova o caminho SSH-local + FDA)"
     local out rc
-    out=$("${SSH_BASE[@]}" "$HOST" "ssh -F /dev/null -i '$PROBE_HOME/.ssh/$KEY_NAME' -o IdentitiesOnly=yes -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -T '$PROBE_USER@127.0.0.1' dry" 2>&1)
+    out=$("${SSH_BASE[@]}" "$HOST" "ssh -F /dev/null -i '$PROBE_HOME/.ssh/$KEY_NAME' -o IdentitiesOnly=yes -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -T '$PROBE_USER@127.0.0.1' dry </dev/null" 2>&1)
     rc=$?
     printf '%s\n' "$out"
     printf 'rc=%s\n' "$rc"
