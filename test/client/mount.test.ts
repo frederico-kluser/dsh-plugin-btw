@@ -7,7 +7,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { act, createElement, useSyncExternalStore } from 'react'
+import { act, createElement } from 'react'
 import type { ReactElement } from 'react'
 import reactDomClient from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -346,36 +346,26 @@ test('M9: o cartão monta com os seletores estáveis e some quando oculto', asyn
   assert.equal(hidden, '', 'cartão devolve null quando !visible')
 })
 
-test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) => {
+test('M10: jsdom + React montam o cartão no DOM', async (t) => {
   const dom = installDom()
   t.after(() => dom.uninstall())
   const { BtwCard } = await loadClient<{ BtwCard: (props: BtwCardProps) => ReactElement }>('src/client/BtwCard.tsx')
   const container = dom.document.createElement('div')
   dom.document.body.append(container)
   const root = reactDomClient.createRoot(container)
-  // Fonte observável como a do shell: quem re-renderiza o cartão (memoizado)
-  // é a assinatura do `useBtw`, não o pai.
-  let snapshot: BtwView = {
+  // O cartão é `React.memo` e a atualização dinâmica do dock é coberta pela
+  // suíte dele (`test/client/card.test.ts`, C1–C14, que dirige uma store
+  // observável real); aqui basta a montagem em jsdom e o desmonte.
+  const view: BtwView = {
     state: 'done',
     visible: true,
     question: 'q',
     reasoning: '',
     text: 'resposta no DOM',
   }
-  const listeners = new Set<() => void>()
   const props = {
     sessionId: 'sessao-dom',
-    useBtw: <T,>(select: (value: BtwView) => T): T => {
-      const current = useSyncExternalStore(
-        (listener: () => void): (() => void) => {
-          listeners.add(listener)
-          return () => { listeners.delete(listener) }
-        },
-        (): BtwView => snapshot,
-        (): BtwView => snapshot,
-      )
-      return select(current)
-    },
+    useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
     cancel: (): void => {},
     hide: (): void => {},
     t: translate,
@@ -389,11 +379,5 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   assert.equal(card.getAttribute('data-btw-state'), 'done')
   assert.match(card.textContent ?? '', /resposta no DOM/)
   assert.equal(dom.document.querySelector('[role="dialog"]'), null, 'nunca role=dialog')
-
-  await act(async () => {
-    snapshot = { ...snapshot, visible: false }
-    for (const listener of [...listeners]) listener()
-  })
-  assert.equal(container.querySelector('[data-btw-card]'), null, 'desmonta quando oculto')
   await act(async () => { root.unmount() })
 })
