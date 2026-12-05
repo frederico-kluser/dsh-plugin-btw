@@ -17,6 +17,8 @@
 import { BASE_SERVICES, LATE_SERVICES, createWarner, isComplete, probeClient } from './compat.ts'
 import type { BtwBaseService, ClientProbe } from './compat.ts'
 import { BtwCard } from './BtwCard.tsx'
+import { BtwIndicator, createExpandedHub, mountExpanded } from './BtwExpanded.tsx'
+import type { ExpandedScope, ExpandedState } from './BtwExpanded.tsx'
 import { newRequestId } from './ids.ts'
 import { NS, dictionaries } from './locales.ts'
 import { createBtwSource } from './source.ts'
@@ -25,9 +27,17 @@ import type { BtwObservable, BtwRemoteApi, BtwTimers, BtwView } from './store.ts
 
 /** Face que o slot entrega ao cartão via `inject.hooks` (a F2-05 amplia). */
 export interface BtwInjected {
-  readonly hooks: { readonly btw: BtwObservable<BtwView> }
+  readonly hooks: {
+    readonly btw: BtwObservable<BtwView>
+    /** Estado do modo expandido (F2-05: o slot sintetiza `useExpanded`). */
+    readonly expanded: BtwObservable<ExpandedState>
+  }
   cancel(): void
   hide(): void
+  /** Reabre o cartão oculto (indicador "BTW em andamento…", F2-05). */
+  reopen(): void
+  /** Abre o modo expandido (botão `btw-expand`, F2-05). */
+  expand(): void
 }
 
 /** Opções de montagem (injetáveis para teste; todas opcionais em produção). */
@@ -48,6 +58,10 @@ const SLOT_ID = 'dsh-btw'
 const SOURCE_NAME = 'dsh-btw'
 /** Ordem no dock (depois das entradas nativas; o spike F0-10 fixou 30). */
 const SLOT_ORDER = 30
+/** Slot do indicador "BTW em andamento…" (F2-05/E13). */
+const INDICATOR_SLOT_KEY = 'conversation.composer.dock'
+/** Ordem do indicador no dock do compositor (F2-05, PASSO 3). */
+const INDICATOR_ORDER = 100
 /** Espera padrão pelo segundo `inject` antes do aviso de serviço tardio. */
 const DEFAULT_WAIT_MS = 15_000
 /** Teto de caracteres da pergunta (ADR-14; a fonte F2-03 aplica). */
@@ -82,6 +96,16 @@ function isObjectLike(value: unknown): value is Record<string, unknown> {
 function errorNameOf(error: unknown): string {
   if (error instanceof Error && error.name !== '') return error.name
   return 'Error'
+}
+
+/** Descarta um fiber de `ctx.inject` sem deixar rejeição solta (idempotente). */
+function disposeFiber(fiber: UiFiber): void {
+  try {
+    const result = fiber.dispose()
+    if (result !== undefined) void Promise.resolve(result).catch(() => {})
+  } catch {
+    /* o disposer do fiber já rodou */
+  }
 }
 
 /** Lê o namespace `remote.btw`, sem lançar quando o getter do Cordis recusa. */
@@ -227,6 +251,27 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
       })
       undo.push(() => { stores.disposeAll() })
 
+      // 2b. Modo expandido (F2-05): hub próprio + injeção OPCIONAL separada dos
+      // serviços não catalogados do sidebar — a ausência deles NÃO desativa o
+      // /btw (o cartão, a fonte e o indicador seguem; o `btw-expand` some).
+      const hub = createExpandedHub()
+      let expandedFiber: UiFiber | undefined
+      try {
+        expandedFiber = scopeContext.inject?.call(
+          scope,
+          ['sidebarRight', 'sidebarRightTabs', 'uiSession'],
+          (expandedScope) => {
+            mountExpanded(expandedScope as ExpandedScope, stores, hub, t, warn)
+          },
+        )
+      } catch {
+        expandedFiber = undefined
+      }
+      if (expandedFiber !== undefined) {
+        const fiber = expandedFiber
+        undo.push(() => { disposeFiber(fiber) }, () => { hub.attach(undefined) })
+      }
+
       // 3. Fonte `/btw` (duplicata de nome lança).
       const sessions = services.sessions
       const subagentAddress = sessions.subagentAddress
@@ -252,9 +297,11 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
         if (cached !== undefined) return cached
         const store = stores.of(sessionId)
         const face: BtwInjected = {
-          hooks: { btw: store.view },
+          hooks: { btw: store.view, expanded: hub.state(sessionId) },
           cancel: () => { store.cancel() },
           hide: () => { store.hide() },
+          reopen: () => { store.reopen() },
+          expand: () => { hub.open(sessionId) },
         }
         faces.set(sessionId, face)
         return face
@@ -278,6 +325,21 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
         locale: NS,
         inject: (sessionId: string): BtwInjected => faceOf(sessionId),
       }, BtwCard)))
+
+      // 4b. Indicador "BTW em andamento…" no dock do compositor (F2-05/E13).
+      // Slot OPCIONAL: se o host não declarar o slot, o indicador não aparece e
+      // o /btw segue normalmente.
+      try {
+        undo.push(services.slots.inject(INDICATOR_SLOT_KEY, () => services.slots.register({
+          name: INDICATOR_SLOT_KEY,
+          id: SLOT_ID,
+          order: INDICATOR_ORDER,
+          locale: NS,
+          inject: (sessionId: string): BtwInjected => faceOf(sessionId),
+        }, BtwIndicator)))
+      } catch {
+        /* indicador opcional: a ausência do slot não desativa o /btw */
+      }
       onState?.('ok', 'montado')
     } catch (error) {
       drain()
