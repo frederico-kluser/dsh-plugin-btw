@@ -22,6 +22,8 @@ import { BtwIndicator, createExpandedHub, mountExpanded } from './BtwExpanded.ts
 import type { ExpandedScope, ExpandedState } from './BtwExpanded.tsx'
 import { newRequestId } from './ids.ts'
 import { NS, dictionaries } from './locales.ts'
+import { continuableAddress, createPromoteController } from './promote-ui.ts'
+import type { PromoteController, PromoteSnapshot } from './promote-ui.ts'
 import { createBtwSource } from './source.ts'
 import { BtwStores } from './store.ts'
 import type { BtwObservable, BtwRemoteApi, BtwTimers, BtwView } from './store.ts'
@@ -35,6 +37,11 @@ export interface BtwInjected {
     readonly btw: BtwObservable<BtwView>
     /** Estado do modo expandido (F2-05: o slot sintetiza `useExpanded`). */
     readonly expanded: BtwObservable<ExpandedState>
+    /**
+     * Estado da promoção `f` por troca (F3-05: o slot sintetiza `usePromote`).
+     * Só existe quando o Remote do cliente expõe `promote`.
+     */
+    readonly promote?: BtwObservable<PromoteSnapshot>
   }
   cancel(): void
   hide(): void
@@ -58,8 +65,16 @@ export interface BtwInjected {
   discard(): void
   /** Atualiza o rascunho do follow-up (sobrevive a ocultar/reabrir). */
   setFollowUpDraft(text: string): void
-  /** Promoção `f` (a F3-05 preenche; ausente ⇒ a tecla/botão não existem). */
-  readonly promote?: () => void
+  /**
+   * Promoção `f` da troca (F3-05; ausente quando o Remote não expõe `promote`
+   * ⇒ a tecla e o botão não existem).
+   */
+  readonly promote?: (exchangeId: string) => void
+  /**
+   * Abre a conversa do subagente promovido (F3-05; ausente quando o serviço
+   * `uiWorkspace` não está composto ⇒ a ação "Abrir subagente" não aparece).
+   */
+  readonly openSubagent?: (parentSessionId: string, childId: string) => void
 }
 
 /** Opções de montagem (injetáveis para teste; todas opcionais em produção). */
@@ -152,6 +167,50 @@ function btwNamespaceOf(ctx: unknown): BtwRemoteApi | undefined {
   if (typeof api.start !== 'function' || typeof api.watch !== 'function' || typeof api.cancel !== 'function'
     || typeof api.clear !== 'function') return undefined
   return candidate as unknown as BtwRemoteApi
+}
+
+/** Face mínima usada do serviço público `uiWorkspace` (navegação, F3-05). */
+interface UiWorkspaceLike {
+  openSession(target: unknown): void
+}
+
+/**
+ * Lê `ctx.uiWorkspace.openSession` (catálogo público do cliente; F3-05) sem
+ * lançar e SEM tornar o serviço obrigatório: um perfil sem ele degrada a ação
+ * "Abrir subagente" (o subagente continua na seção Subagents do painel).
+ * @param ctx - contexto do cliente (Cordis real ou falso nos testes).
+ * @returns a face de navegação, ou `undefined` quando o serviço falta/malforma.
+ */
+function uiWorkspaceOf(ctx: unknown): UiWorkspaceLike | undefined {
+  let candidate: unknown
+  try {
+    candidate = (ctx as { readonly uiWorkspace?: unknown }).uiWorkspace
+  } catch {
+    candidate = undefined
+  }
+  if (candidate === undefined) {
+    try {
+      const get = (ctx as { get?: unknown }).get
+      candidate = typeof get === 'function' ? (get as (name: string) => unknown).call(ctx, 'uiWorkspace') : undefined
+    } catch {
+      candidate = undefined
+    }
+  }
+  if (!isObjectLike(candidate)) return undefined
+  const openSession = (candidate as { readonly openSession?: unknown }).openSession
+  if (typeof openSession !== 'function') return undefined
+  const workspace = candidate as { openSession: (target: unknown) => void }
+  return {
+    openSession(target: unknown): void {
+      workspace.openSession(target)
+    },
+  }
+}
+
+/** Controlador + fonte observável da promoção de UMA sessão (F3-05). */
+interface PromoteEntry {
+  readonly controller: PromoteController
+  readonly observable: BtwObservable<PromoteSnapshot>
 }
 
 /** Snapshot mínimo do catálogo `sessions.list` (campos usados pela UI). */
@@ -333,6 +392,14 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
       })
       undo.push(() => { stores.disposeAll() })
 
+      // 2a. Promoção `f` (F3-05): UM controlador POR SESSÃO (nunca estado de
+      // módulo), criado sob demanda na face e descartado junto com ela. Sem o
+      // Remote `promote` a face não ganha a ação — a tecla/botão não existem.
+      const promoteRemote = (btw as Partial<BtwRemoteApi>).promote
+      const canPromoteRemote = typeof promoteRemote === 'function'
+      const promoteEntries = new Map<string, PromoteEntry>()
+      const uiWorkspace = uiWorkspaceOf(scope)
+
       // 2b. Modo expandido (F2-05): hub próprio + injeção OPCIONAL separada dos
       // serviços não catalogados do sidebar — a ausência deles NÃO desativa o
       // /btw (o cartão, a fonte e o indicador seguem; o `btw-expand` some).
@@ -373,12 +440,35 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
 
       // 4. Faces memoizadas por sessão + slot do dock (id `dsh-btw`).
       const faces = new Map<string, BtwInjected>()
+      /** Controlador da promoção da sessão (memoizado com o ciclo da face). */
+      const promoteEntryOf = (sessionId: string): PromoteEntry => {
+        const cached = promoteEntries.get(sessionId)
+        if (cached !== undefined) return cached
+        const store = stores.of(sessionId)
+        const call = promoteRemote as NonNullable<BtwRemoteApi['promote']>
+        const controller = createPromoteController({
+          call: (exchangeId: string) => call.call(btw, sessionId, exchangeId),
+          refreshStatus: () => store.hydrate(),
+        })
+        const observable: BtwObservable<PromoteSnapshot> = {
+          getSnapshot: () => controller.snapshot(),
+          subscribe: (listener: () => void) => controller.subscribe(listener),
+        }
+        const entry: PromoteEntry = { controller, observable }
+        promoteEntries.set(sessionId, entry)
+        return entry
+      }
       const faceOf = (sessionId: string): BtwInjected => {
         const cached = faces.get(sessionId)
         if (cached !== undefined) return cached
         const store = stores.of(sessionId)
+        const promoteEntry = canPromoteRemote ? promoteEntryOf(sessionId) : undefined
         const face: BtwInjected = {
-          hooks: { btw: store.view, expanded: hub.state(sessionId) },
+          hooks: {
+            btw: store.view,
+            expanded: hub.state(sessionId),
+            ...(promoteEntry === undefined ? {} : { promote: promoteEntry.observable }),
+          },
           cancel: () => { store.cancel() },
           hide: () => { store.hide() },
           reopen: () => { store.reopen() },
@@ -391,6 +481,19 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
           hydrate: () => store.hydrate(),
           discard: () => { store.discard() },
           setFollowUpDraft: (text: string) => { store.setFollowUpDraft(text) },
+          ...(promoteEntry === undefined ? {} : {
+            promote: (exchangeId: string): void => { void promoteEntry.controller.promote(exchangeId) },
+          }),
+          ...(uiWorkspace === undefined ? {} : {
+            openSubagent: (parentSessionId: string, childId: string): void => {
+              try {
+                uiWorkspace.openSession(continuableAddress(parentSessionId, childId))
+              } catch {
+                // Navegação é opcional: o subagente continua acessível pela
+                // seção Subagents do painel da sessão (risco do ROADMAP).
+              }
+            },
+          }),
         }
         faces.set(sessionId, face)
         return face
@@ -401,7 +504,10 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
           const snapshot = readyList.getSnapshot()
           if (snapshot.phase !== 'ready') return
           const removed = stores.sweep(new Set(snapshot.ids))
-          for (const sessionId of removed) faces.delete(sessionId)
+          for (const sessionId of removed) {
+            faces.delete(sessionId)
+            promoteEntries.delete(sessionId)
+          }
         }
         undo.push(readyList.subscribe(sync))
         sync()

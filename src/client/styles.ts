@@ -222,4 +222,30 @@ export const CARD_CSS = `
 .dsh-btw-card:focus-within .dsh-btw-keys-hint {
   display: block;
 }
+/* F3-05 — promoção `f`: avisos persistentes junto do botão, selo da troca
+   promovida e destaque do botão quando a troca degradou por tool-call.
+   Só tokens do tema (C12/F5-04); nada de literal de cor. */
+.dsh-btw-promote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.dsh-btw-promote-created {
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-btw-promote-busy {
+  color: var(--dsw-alias-brand-primary);
+}
+.dsh-btw-btn[data-btw-emphasis='primary'] {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+}
+.dsh-btw-row[data-btw-promoted]::after {
+  content: '★';
+  margin-inline-start: 6px;
+  color: var(--dsw-alias-brand-primary);
+}
 `.trim()
