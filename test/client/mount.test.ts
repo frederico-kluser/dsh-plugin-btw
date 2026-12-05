@@ -7,11 +7,13 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createElement } from 'react'
+import { act, createElement } from 'react'
 import type { ReactElement } from 'react'
+import reactDomClient from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createFakeCtx } from './helpers/fake-ctx.ts'
 import type { FakeClientContext, FakeCtxOptions } from './helpers/fake-ctx.ts'
+import { installDom } from './helpers/dom.ts'
 import { loadClient } from './helpers/tsx.ts'
 import { en } from '../../src/client/locales.ts'
 import type { BtwView } from '../../src/client/store.ts'
@@ -329,4 +331,40 @@ test('M9: o cartão monta com os seletores estáveis e some quando oculto', asyn
   view.visible = false
   const hidden = renderToStaticMarkup(createElement(BtwCard, props))
   assert.equal(hidden, '', 'cartão devolve null quando !visible')
+})
+
+test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) => {
+  const dom = installDom()
+  t.after(() => dom.uninstall())
+  const { BtwCard } = await loadClient<{ BtwCard: (props: BtwCardProps) => ReactElement }>('src/client/BtwCard.tsx')
+  const container = dom.document.createElement('div')
+  dom.document.body.append(container)
+  const root = reactDomClient.createRoot(container)
+  const view = {
+    state: 'done' as BtwView['state'],
+    visible: true,
+    question: 'q',
+    reasoning: '',
+    text: 'resposta no DOM',
+  }
+  const props = {
+    sessionId: 'sessao-dom',
+    useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
+  }
+  await act(async () => {
+    root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, props))
+  })
+  const card = container.querySelector('[data-btw-card]')
+  assert.ok(card !== null, '[data-btw-card] no DOM')
+  assert.equal(card.getAttribute('data-btw-session'), 'sessao-dom')
+  assert.equal(card.getAttribute('data-btw-state'), 'done')
+  assert.match(card.textContent ?? '', /resposta no DOM/)
+  assert.equal(dom.document.querySelector('[role="dialog"]'), null, 'nunca role=dialog')
+
+  view.visible = false
+  await act(async () => {
+    root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, props))
+  })
+  assert.equal(container.querySelector('[data-btw-card]'), null, 'desmonta quando oculto')
+  await act(async () => { root.unmount() })
 })
