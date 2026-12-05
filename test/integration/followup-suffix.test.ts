@@ -179,30 +179,14 @@ describe('followup-suffix (F3-01/R7/G6)', { skip }, () => {
         `primeiro byte divergente (${divergence}) deveria ficar depois do marcador (${markerOffset})`,
       )
 
-      // Corpo 1: sem bloco de histórico. Corpo 2: histórico com a troca 1.
+      // Corpo 1: SEM o bloco de histórico. Cuidado: o preâmbulo FIXO do framing
+      // cita os nomes das tags na regra 5, então o oráculo procura o BLOCO
+      // (`<previous-side-exchanges>` seguido de `<exchange n=`), não a substring.
       const suffix1 = lastMessageText(side1)
       const suffix2 = lastMessageText(side2)
-      console.log('DEBUG suffix1 idx=', suffix1.indexOf('<previous-side-exchanges>'))
-      console.log('DEBUG suffix1 head=', JSON.stringify(suffix1.slice(0, 160)))
-      console.log('DEBUG msgcounts=', side1.messages?.length, side2.messages?.length)
-      console.log('DEBUG lastmsg1 roles=', JSON.stringify((side1.messages ?? []).map(m => m.role)))
-      console.log('DEBUG store=', JSON.stringify(store.list(sessionId).map(e => ({ id: e.id, q: e.question }))))
-      console.log('DEBUG totalRequests=', composition.server.requests.length)
-      bodies.forEach((body, index) => {
-        const text = JSON.stringify(body)
-        console.log(
-          `DEBUG body#${index} side=${isSideBody(body)} marker=${text.includes('<side-question-context>')}`
-          + ` hist=${text.includes('<previous-side-exchanges>')} last=${(lastMessageText(body).slice(-90)).replaceAll('\n', '|')}`,
-        )
-      })
-      const last2 = lastMessageText(side1)
-      const at = last2.indexOf('<previous-side-exchanges>')
-      console.log('DEBUG last2 around=', JSON.stringify(last2.slice(Math.max(0, at - 120), at + 160)))
-      console.log('DEBUG all msgs2=', JSON.stringify(side1.messages).slice(0, 1200))
-      console.log('DEBUG store-before-asks? length=', store.list(sessionId).length)
-      assert.equal(suffix1.includes('<previous-side-exchanges>'), false)
-      assert.match(suffix2, /<previous-side-exchanges>/)
-      assert.match(suffix2, /<exchange n="1">/)
+      assert.doesNotMatch(suffix1, /<exchange n="\d+">/, 'corpo 1 não pode ter o bloco de histórico')
+      assert.doesNotMatch(suffix1, /<previous-side-exchanges>\s*\n\s*<exchange /)
+      assert.match(suffix2, /<previous-side-exchanges>\n<exchange n="1">/)
       assert.match(suffix2, /primeira pergunta lateral/)
       assert.match(suffix2, /segunda pergunta lateral/)
       assert.doesNotMatch(suffix2, /<exchange n="2">/, 'a troca em curso não entra no histórico')
