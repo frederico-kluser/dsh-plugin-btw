@@ -235,9 +235,14 @@ function ensureBuilt(matrix, entry, options, runStamp) {
   return { ok: result.status === 0, output }
 }
 
-/** Caminho do checkout de cada tag (principal para alpha.3; worktree para as demais). */
-function resolveCheckouts(matrix) {
-  for (const entry of matrix.tags) {
+/**
+ * Caminho do checkout de cada tag SELECIONADA (principal para alpha.3; worktree
+ * para as demais). Tags fora do `run` (ex.: alpha.1, required:false) não ganham
+ * worktree — só são materializadas quando pedidas com `--tags`.
+ */
+function resolveCheckouts(matrix, tags) {
+  for (const tag of tags) {
+    const entry = tagEntry(matrix, tag)
     try {
       const worktree = ensureWorktree(matrix, entry.tag)
       entry.checkoutPath = worktree.path
@@ -359,7 +364,7 @@ function runCommand(matrix, options) {
   try {
     const tags = options.tags ?? matrix.tags.filter((entry) => entry.required === true).map((entry) => entry.tag)
     for (const tag of tags) tagEntry(matrix, tag)
-    resolveCheckouts(matrix)
+    resolveCheckouts(matrix, tags)
 
     // Prova de "principal intacto": estado ANTES de qualquer build/teste.
     const before = checkoutState(matrix.primaryCheckout)
