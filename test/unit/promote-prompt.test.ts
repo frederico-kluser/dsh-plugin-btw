@@ -250,16 +250,21 @@ describe('promote-prompt: funções puras do E.3', () => {
   })
 
   test('secrets in the snapshot are redacted', () => {
+    // Fixture MONTADA em runtime para o arquivo não conter um literal com
+    // aparência de chave (push protection / scans de segredo não têm falso
+    // positivo). O valor é fictício e existe só para exercitar `redactSecrets`.
+    const fakeApiKey = ['sk', 'abc1234567890', '1234567890'].join('-')
+    const fakeBearer = ['abcdefgh', '12345678'].join('')
     const task = renderPromotedTask({
       question: 'what key?',
       answer: 'see below',
       snapshot: {
-        pendingCalls: [{ name: 'bash', argsPreview: '{"api_key":"sk-abc12345678901234567890"}' }],
-        partialText: 'Authorization: Bearer abcdefgh12345678',
+        pendingCalls: [{ name: 'bash', argsPreview: JSON.stringify({ api_key: fakeApiKey }) }],
+        partialText: `Authorization: Bearer ${fakeBearer}`,
       },
     })
-    assert.equal(task.includes('sk-abc12345678901234567890'), false)
-    assert.equal(task.includes('abcdefgh12345678'), false)
+    assert.equal(task.includes(fakeApiKey), false)
+    assert.equal(task.includes(fakeBearer), false)
     assert.ok(task.includes('[redacted'), task)
   })
 
