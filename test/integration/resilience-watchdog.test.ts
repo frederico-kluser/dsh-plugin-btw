@@ -13,6 +13,7 @@ import assert from 'node:assert/strict'
 import { setImmediate as tick } from 'node:timers/promises'
 import { BtwCore } from '../../src/host/service.ts'
 import type { RetryNotice } from '../../src/host/service.ts'
+import { armWatchdog } from '../../src/host/watchdog.ts'
 import type { BtwChunk } from '../../src/shared/wire.ts'
 import { FakeClock } from '../helpers/clock.ts'
 import { composeLight } from '../helpers/composition.ts'
@@ -92,6 +93,56 @@ async function withWorld<T>(
     await composition.close()
   }
 }
+
+describe('armWatchdog: timer, sinal-pai e desarme (sem DSH)', () => {
+  it('timer decorre ⇒ signal aborta, expired=true e disarm é idempotente', async () => {
+    const clock = new FakeClock()
+    const watchdog = armWatchdog(clock, 1000)
+    assert.equal(watchdog.expired, false)
+    assert.equal(clock.pending(), 1)
+    await clock.advance(999)
+    assert.equal(watchdog.signal.aborted, false)
+    await clock.advance(1)
+    assert.equal(watchdog.signal.aborted, true)
+    assert.equal(watchdog.expired, true)
+    assert.equal(clock.pending(), 0)
+    watchdog.disarm()
+    watchdog.disarm()
+    assert.equal(clock.pending(), 0)
+  })
+
+  it('sinal-pai aborta antes ⇒ signal aborta com expired=false e limpa o timer', async () => {
+    const clock = new FakeClock()
+    const parent = new AbortController()
+    const watchdog = armWatchdog(clock, 1000, parent.signal)
+    assert.equal(clock.pending(), 1)
+    parent.abort()
+    assert.equal(watchdog.signal.aborted, true)
+    assert.equal(watchdog.expired, false, 'abort do pai não é expiração do watchdog')
+    assert.equal(clock.pending(), 0)
+    watchdog.disarm()
+  })
+
+  it('sinal-pai já abortado ⇒ nasce abortado (sem timer)', () => {
+    const clock = new FakeClock()
+    const parent = new AbortController()
+    parent.abort()
+    const watchdog = armWatchdog(clock, 1000, parent.signal)
+    assert.equal(watchdog.signal.aborted, true)
+    assert.equal(watchdog.expired, false)
+    assert.equal(clock.pending(), 0)
+  })
+
+  it('disarm antes do prazo limpa o timer (não expira depois)', async () => {
+    const clock = new FakeClock()
+    const watchdog = armWatchdog(clock, 1000)
+    watchdog.disarm()
+    assert.equal(clock.pending(), 0)
+    await clock.advance(1000)
+    assert.equal(watchdog.signal.aborted, false)
+    assert.equal(watchdog.expired, false)
+  })
+})
 
 describe('watchdog do ask(): W1–W4', { skip: skipWorld }, () => {
   it('W1 watchdogMs 1000 com adapter em hang: advance(999) nada; advance(1) ⇒ error watchdog', async () => {
