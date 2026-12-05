@@ -136,13 +136,20 @@ export async function waitForRequestCount(
   composition: { readonly server: { readonly requests: readonly unknown[] } },
   count: number,
   label: string,
-  deadlineMs = 20_000,
+  options: { readonly deadlineMs?: number; readonly diagnose?: () => string } = {},
 ): Promise<void> {
-  await waitFor(
-    () => composition.server.requests.length >= count,
-    `${label}: ${count} pedidos no mock (capturados ${composition.server.requests.length}) antes do ask`,
-    deadlineMs,
-  )
+  const deadlineMs = options.deadlineMs ?? 20_000
+  try {
+    await waitFor(
+      () => composition.server.requests.length >= count,
+      `${label}: ${count} pedidos no mock (capturados ${composition.server.requests.length}) antes do ask`,
+      deadlineMs,
+    )
+  } catch (error) {
+    const detail = options.diagnose?.() ?? ''
+    const suffix = detail === '' ? '' : ` | ${detail}`
+    assert.fail(`${error instanceof Error ? error.message : String(error)}${suffix}`)
+  }
 }
 
 /** Observador passivo do waterfall `llm/stream` (nível pré-serializador). */

@@ -65,6 +65,14 @@ function firstInjectedOrphanIndex(messages: readonly Message[]): number {
   })
 }
 
+/** Visão estrutural mínima de uma mensagem (Message do histórico ou RequestMessage do pedido). */
+interface PrefixMessageLike {
+  readonly id?: unknown
+  readonly role?: unknown
+  readonly toolCallId?: unknown
+  readonly content?: readonly { readonly type?: unknown; readonly text?: unknown }[]
+}
+
 /** Contexto de falha das asserções da propriedade. */
 interface PropertyFailureContext {
   readonly seed: number
@@ -92,15 +100,15 @@ function assertOrphanAbsent(context: PropertyFailureContext, body: WireBody): vo
  */
 function assertWireRendersKept(
   context: PropertyFailureContext,
-  kept: readonly Message[],
+  kept: readonly PrefixMessageLike[],
   body: WireBody,
 ): void {
   const wireJson = JSON.stringify(body.messages ?? [])
   let cursor = 0
   for (const message of kept) {
     if (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'tool') continue
-    for (const block of message.content) {
-      if (block.type !== 'text' || block.text.length === 0) continue
+    for (const block of message.content ?? []) {
+      if (block.type !== 'text' || typeof block.text !== 'string' || block.text.length === 0) continue
       const needle = JSON.stringify(block.text).slice(1, -1)
       const found = wireJson.indexOf(needle, cursor)
       assert.ok(
@@ -123,13 +131,13 @@ function assertWireRendersKept(
  */
 function assertPrefixBeforeOrphan(
   context: PropertyFailureContext,
-  derived: readonly Message[],
-  kept: readonly Message[],
+  derived: readonly PrefixMessageLike[],
+  kept: readonly PrefixMessageLike[],
   body: WireBody,
 ): 'literal' | 'tail-cut' {
   const orphanIndex = derived.findIndex((message) => {
     if (message.role !== 'tool') return false
-    return String((message as { readonly toolCallId?: unknown }).toolCallId ?? '').startsWith('orphan-call-')
+    return String(message.toolCallId ?? '').startsWith('orphan-call-')
   })
   if (orphanIndex < 0) return 'tail-cut'
   const retainedIds = new Set(kept.map(message => String(message.id)))
@@ -139,8 +147,8 @@ function assertPrefixBeforeOrphan(
   let cursor = 0
   for (const message of before) {
     if (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'tool') continue
-    for (const block of message.content) {
-      if (block.type !== 'text' || block.text.length === 0) continue
+    for (const block of message.content ?? []) {
+      if (block.type !== 'text' || typeof block.text !== 'string' || block.text.length === 0) continue
       const needle = JSON.stringify(block.text).slice(1, -1)
       const found = wireJson.indexOf(needle, cursor)
       assert.ok(

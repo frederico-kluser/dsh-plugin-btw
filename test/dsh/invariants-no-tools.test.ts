@@ -24,7 +24,8 @@ import { snapshotWorld } from '../helpers/diff-session.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
-  assertZeroWrite, countEvents, countWireBlocks, lastWireText, mountCore, waitForRequestCount,
+  assertZeroWrite, countEvents, countWireBlocks, installStreamRecorder, lastWireText, mountCore,
+  waitForRequestCount,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -63,9 +64,13 @@ describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: 
       persistence: false,
     })
     try {
+      const recorder = installStreamRecorder(composition.ctx)
       const parent = await composition.createParent('e1-parent')
       await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
-      await waitForRequestCount(composition, 2, 'turno de ferramenta do pai (E1)')
+      await waitForRequestCount(composition, 2, 'turno de ferramenta do pai (E1)', {
+        diagnose: () => `llm/stream=${recorder.options.length} executions=${composition.observed.toolExecutions.length} status=${parent.status}`,
+      })
+      recorder.dispose()
       assert.deepEqual(executionsBy(composition), ['lookup'], 'o pai executou a ferramenta 1×')
       const executionsBefore = executionsBy(composition)
       const parentCallsBefore = countEvents(parent.session, 'tool/call')
@@ -125,9 +130,13 @@ describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: 
       persistence: false,
     })
     try {
+      const recorder = installStreamRecorder(composition.ctx)
       const parent = await composition.createParent('e2-parent')
       await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
-      await waitForRequestCount(composition, 2, 'turno de ferramenta do pai (E2)')
+      await waitForRequestCount(composition, 2, 'turno de ferramenta do pai (E2)', {
+        diagnose: () => `llm/stream=${recorder.options.length} executions=${composition.observed.toolExecutions.length} status=${parent.status}`,
+      })
+      recorder.dispose()
       const executionsBefore = executionsBy(composition)
       assert.deepEqual(executionsBefore, ['lookup'])
       const parentCallsBefore = countEvents(parent.session, 'tool/call')
