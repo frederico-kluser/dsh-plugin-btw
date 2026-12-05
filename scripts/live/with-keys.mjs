@@ -34,7 +34,7 @@ export const KEY_TARGET = 'DEEPSEEK_API_KEY'
 /** Key absent from the source environment: the CLI exits 4. */
 export class MissingKeyError extends Error {
   /** Contractual exit code (F1-10 PASSO 2). */
-  readonly exitCode = 4
+  exitCode = 4
 
   /**
    * @param {string} keyEnv name of the variable that was expected (never the value).

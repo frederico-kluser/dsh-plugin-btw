@@ -73,13 +73,13 @@ export function officialProjectionOverride(route, tariff = 'offPeak') {
 /** Spend-tracker refusal: the next request must not be dispatched (exit 4). */
 export class SpendCapExceeded extends Error {
   /** Contractual exit code (F1-10 PASSO 2/3). */
-  readonly exitCode = 4
+  exitCode = 4
   /** Already-spent total when the guard tripped (US$). */
-  readonly spentUsd
+  spentUsd
   /** Pessimistic estimate of the refused request (US$). */
-  readonly estimateUsd
+  estimateUsd
   /** Effective cap (US$). */
-  readonly capUsd
+  capUsd
 
   /**
    * @param {string} message actionable line (no secrets).
@@ -126,14 +126,8 @@ export function pessimisticEstimate(input) {
  * cap.
  */
 export class SpendTracker {
-  /** Effective cap (US$), always ≤ {@link MAX_CAP_USD}. */
-  readonly capUsd
-  /** Route the ledger is priced on. */
-  readonly route
-  /** Optional `CostOptions.pricingOverride` for a third-party route. */
-  readonly pricingOverride
   /** @type {SpendCall[]} */
-  readonly #calls = []
+  #calls = []
   #total = 0
   /** The refusal that tripped the guard, if any (the CLI exits 4 with it). */
   tripped = undefined
@@ -152,8 +146,11 @@ export class SpendTracker {
     if (requested > MAX_CAP_USD) {
       throw new Error(`spend: capUsd ${requested} exceeds the hard ceiling US$ ${MAX_CAP_USD} of F1-10 (refused, not clamped silently)`)
     }
+    /** Effective cap (US$), always ≤ {@link MAX_CAP_USD}. */
     this.capUsd = requested
+    /** Route the ledger is priced on. */
     this.route = options.route ?? { model: 'deepseek-flash' }
+    /** Optional `CostOptions.pricingOverride` for a third-party route. */
     this.pricingOverride = options.pricingOverride
   }
 
