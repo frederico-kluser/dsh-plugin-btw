@@ -5,7 +5,7 @@
  * `setTimeout`/`clearTimeout` são injetados em {@link createClearConfirm}; nos
  * testes de cliente os timers manuais da suíte substituem os globais). Os
  * tipos do compositor são **estruturais** (`InputActionsLike`/`InputStateLike`)
- * para o cartão continuar sem importar `@deepseek-ai/*` (critério da F2-04).
+ * para o cartão continuar sem importar pacotes do harness (critério da F2-04).
  *
  * Regras de teclado (ROADMAP F3-03/PASSO 2):
  * - `c`/`x`/`f` só **sem** modificadores, sem `repeat`, e só com `hasRows`;
@@ -87,7 +87,7 @@ export function isEditableTarget(target: unknown): boolean {
  * Resolve uma tecla do cartão em {@link BtwKeyAction}.
  *
  * O cartão chama esta função **apenas** no `onKeyDown` local da raiz
- * `[data-btw-card]` (nunca em `ctx.shortcuts`, que é global): atalhos só valem
+ * `[data-btw-card]` (nunca nos atalhos globais do shell): atalhos só valem
  * com o foco dentro do cartão.
  * @param ev - tecla (estrutural: `KeyboardEvent` do DOM ou fake dos testes).
  * @param ctx - alvo editável, streaming, promoção e existência de linhas.

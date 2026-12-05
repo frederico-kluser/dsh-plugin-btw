@@ -12,9 +12,9 @@
  * métricas, degradação/erro da linha em foco e a11y.
  *
  * O cartão **nunca rouba foco** (sem `.focus()` automático/`autoFocus`), nunca
- * usa `role="dialog"`/`aria-modal` — as camadas modais do DSH bloqueiam os
+ * é uma camada modal — as camadas modais do DSH bloqueiam os
  * comandos de aplicação, inclusive a parada do turno — e os atalhos vivem num
- * `onKeyDown` LOCAL (nunca `ctx.shortcuts` global): só valem com o foco dentro
+ * `onKeyDown` LOCAL (nunca nos atalhos globais do shell): só valem com o foco dentro
  * do cartão e nunca com o alvo editável (exceto `Escape`). O `Esc` sempre faz
  * `preventDefault()` (o `stop-shortcut` global lê `defaultPrevented`) e devolve
  * o foco ao compositor.
