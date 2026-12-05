@@ -31,6 +31,7 @@
 | `build` verde | `CI` success na `main` em `f68a3de` (e em `8fb9355`) |
 | Portas anteriores | **F0-GATE APROVADA** `5704226` · **F1-GATE APROVADA** `6c1eb1d` · **F2-GATE APROVADA** `c03a1a3` · **F3-GATE APROVADA** `53d5162` · **F4-GATE PASS** `9b67a93` |
 | `oss-doctor.sh` | 28 ok · **4 em falta** · 4 avisos — faltas de infraestrutura de publicação/máquina (hooks locais, `allow_rebase_merge=true`, badge 404 de repo privado, política "merge, nunca rebase" nos `AGENTS.md`/`CLAUDE.md`); nenhuma bloqueia o RC (A1/A2/A3 da F5-08) |
+| Tags / PR de release | **0 tags** locais e 0 no `origin` (inalterado); diff `CAND..HEAD` = **só `docs/validation/rc-report.md`**; PR de release **ainda não aberto por desenho** (PASSO 10 só depois da decisão) |
 
 ## 2. K1–K9
 
@@ -80,7 +81,7 @@
 | Instalações (RC) | `rc-tgz`, `rc-link`, `rc-git` → **verdict=PASS** (boot 401, `boot.errors=0`, remoção sem resíduo) | `inst-*.log` |
 | Fumaça do artefato | `node scripts/e2e.mjs --install file:<tgz>` → rc=0 (13/13) | `e2e-install.log` |
 | **K2/K3 reais** (`DSH_E2E_REAL=1 DSH_LIVE_KEY_VAR=OPENROUTER_API_KEY DSH_LIVE_MAX_USD=0.30 pnpm run test:live --report …`) | **rc=0** — `LIVE_RESULT mode=real result=pass exit=0 cost_usd=0.0176 requests=14 scenarios=4 k2_median=0.999`; `k3.pass=true`; `zeroWrite=true` (4/4 cenários: idle, open-turn, follow-up, no-tools) | `rc-live.json` |
-| Docs | `check-docs --strict --external --config` → **0 erros**, 9 avisos externos (links do repositório privado → 404; passam a responder após a A1 da F5-08) | `docs.log` |
+| Docs | `check-docs --strict --external --config` → **0 erros**, 9 avisos externos (links do repositório privado → 404; passam a responder após a A1 da F5-08) — **re-checado em 2026-12-05 12:42 no HEAD final** (`5a024ae`, já com este relatório): mesmos 0 erros / 9 avisos | `docs.log` |
 
 Nenhuma rodada foi "repetida até ficar verde" sem diagnóstico: as duas falhas
 iniciais de segurança estão diagnosticadas e corrigidas na raiz (PR #57, §7); o
