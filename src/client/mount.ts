@@ -17,6 +17,7 @@
 import { BASE_SERVICES, LATE_SERVICES, createWarner, isComplete, probeClient } from './compat.ts'
 import type { BtwBaseService, ClientProbe } from './compat.ts'
 import { BtwCard } from './BtwCard.tsx'
+import { newRequestId } from './ids.ts'
 import { NS, dictionaries } from './locales.ts'
 import { createBtwSource } from './source.ts'
 import { BtwStores } from './store.ts'
@@ -120,25 +121,12 @@ function baseBroken(probe: ClientProbe, name: BtwBaseService): boolean {
 }
 
 /**
- * Gera o `clientRequestId` de fallback (16 bytes aleatórios em hex).
- *
- * NUNCA usa o UUID nativo de `crypto`: ele é indefinido em HTTP de LAN (RC-38),
- * onde o `/btw` também precisa funcionar; `getRandomValues` existe em qualquer
- * contexto seguro ou não.
- * @returns 32 caracteres hex.
+ * Gera o `clientRequestId` de fallback (F2-07): `btw-<UUID v4>` por
+ * `getRandomValues`, que funciona também em HTTP simples de LAN (o UUID nativo
+ * do browser é indefinido fora de contexto seguro — RC-38).
+ * @returns o id da requisição (`btw-…`).
  */
-function fallbackNewId(): string {
-  const bytes = new Uint8Array(16)
-  const api = (globalThis as { crypto?: Crypto }).crypto
-  if (api !== undefined && typeof api.getRandomValues === 'function') {
-    api.getRandomValues(bytes)
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256)
-  }
-  let out = ''
-  for (const byte of bytes) out += byte.toString(16).padStart(2, '0')
-  return out
-}
+const fallbackNewId = (): string => newRequestId()
 
 /**
  * Monta a metade cliente do `/btw`.
