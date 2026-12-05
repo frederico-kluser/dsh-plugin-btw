@@ -160,6 +160,8 @@ export interface OrConfig {
   readonly seed: number
   readonly scale: number
   readonly prefixTokens: number
+  /** Espera entre pedidos do pai para a cache persistir (PASSO 2/RC-22). */
+  readonly buildWaitMs: number
   readonly capUsd: number
   readonly confirmSpend?: number
   readonly only?: Set<string>
@@ -342,7 +344,10 @@ async function buildBase(cfg: OrConfig, nonce: string): Promise<Conversation> {
   let lastRequestFacts: Conversation['lastRequestFacts']
   const seed = seedOf(nonce)
 
+  let sends = 0
   const send = async (phase: string, scenario: string, options: { maxTokens: number; tools?: readonly ToolSpec[]; reasoning?: Record<string, unknown> }): Promise<ChatResult> => {
+    if (sends > 0 && cfg.buildWaitMs > 0) await cfg.sleep(cfg.buildWaitMs)
+    sends += 1
     const { result } = await callWithGuard(cfg, {
       messages,
       model: cfg.model,
@@ -989,6 +994,7 @@ async function main(): Promise<number> {
   let provider = DEFAULT_PROVIDER
   let scale = 1
   let prefixTokens = 50_000
+  let buildWaitMs = 2000
   let capUsd = DEFAULT_CAP_USD
   let only: Set<string> | undefined
   let resume = false
@@ -1009,6 +1015,7 @@ async function main(): Promise<number> {
     else if (arg === '--provider') provider = next()
     else if (arg === '--scale') scale = Number(next())
     else if (arg === '--prefix-tokens') prefixTokens = Number(next())
+    else if (arg === '--build-wait-ms') buildWaitMs = Number(next())
     else if (arg === '--cap-usd') capUsd = Number(next())
     else if (arg === '--seed') seed = Number(next())
     else if (arg === '--only') only = new Set(next().split(',').map(phase => phase.trim().toUpperCase()))
@@ -1036,7 +1043,7 @@ async function main(): Promise<number> {
   const runTag = `${Date.now().toString(36)}-${process.pid.toString(36)}`
   const writer = new RepWriter(join(stateDir, 'results', `live-openrouter-${model.replace(/[^a-z0-9]+/gi, '-')}.jsonl`))
   const cfg: OrConfig = {
-    live, model, provider, stateDir, seed, scale, prefixTokens, capUsd,
+    live, model, provider, stateDir, seed, scale, prefixTokens, buildWaitMs, capUsd,
     ...confirmSpend === undefined ? {} : { confirmSpend },
     ...only === undefined ? {} : { only },
     resume, ledger, writer, pricing, runTag,
@@ -1055,7 +1062,7 @@ async function main(): Promise<number> {
     console.error(`Erro: --live exige --confirm-spend ${capUsd.toFixed(2)} — Solução: confirme o teto com o titular`)
     return 2
   }
-  console.log(`run: route=openrouter-http model=${model} provider=${provider} scale=${scale} prefix=${prefixTokens}`)
+  console.log(`run: route=openrouter-http model=${model} provider=${provider} scale=${scale} prefix=${prefixTokens} buildWait=${buildWaitMs}ms`)
   console.log(`ledger: cap=$${ledger.capUsd.toFixed(2)} spent=$${ledger.spentUsd.toFixed(4)} calls=${ledger.callCount}`)
   console.log(`pricing@${provider}: prompt=${pricing.prompt} completion=${pricing.completion} cacheRead=${pricing.cacheRead}`)
   let plan = planReps(cfg)
