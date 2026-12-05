@@ -34,6 +34,7 @@ import { composeLight } from '../helpers/composition.ts'
 import type { LightComposition } from '../helpers/composition.ts'
 import {
   allAnsweredOpenStep,
+  DEFAULT_TOOLS,
   idleConversation,
   orphanInClosedTurn,
   partialParallelBatch,
@@ -1254,6 +1255,10 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
       await withWorld({ script: [{ blocks: [{ type: 'text', text: 'resposta lateral' }] }], repeatLast: true }, async (comp) => {
         const session = fixture.make(comp.dsh, { store: sessionsOf(comp) })
         comp.agents.registerSession(session)
+        // Um 1.º passo EM VOO real já tem `request/header` logado pelo loop antes
+        // do dispatch (`agent.ts`); o fixture do kit só o grava quando há
+        // `assistant`, então completamos o estado do pai aqui.
+        if (session.requestHeader() === undefined) appendRequestHeader(session, [...DEFAULT_TOOLS])
         const fakeAgent = comp.agents.get(String(session.id))
         assert.ok(fakeAgent !== undefined)
         fakeAgent.setStatus('running')
