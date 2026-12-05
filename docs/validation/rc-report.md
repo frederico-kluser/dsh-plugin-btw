@@ -113,10 +113,28 @@ medido de novo com `allowBusy:false` e load 1,71.
 > - Ao fim: `DEV_ROOT=… scripts/dev-instance.sh stop` e apagar o `rc-dev`
 >   (estado descartável; no relatório ficam só os caminhos).
 
-| Item | Cenário | Resultado |
-|---|---|---|
-| W1–W14 (Web) | ocioso / `bash` lento / Stop+Esc / `/btw` vazio / follow-ups / `c`,`x`,`Esc`, inserir / pergunta com ferramenta / sessão nova / aprovação pendente / claro-escuro-estreito-reload / Markdown malicioso / `f` / duas sessões / plugin desativado | **PENDENTE — aguardando o titular (✅/❌ + observação por item)** |
-| D1–D3 (Desktop) | instalar pelo comando do Desktop (app fechado), reabrir e repetir W1/W2/W3/W6 | **PENDENTE — aguardando o titular** |
+| Item | Cenário (Apêndice D.1) | Suporte automatizado (evidência desta execução) | Resultado (titular) |
+|---|---|---|---|
+| **W1** | agente ocioso; `/btw o que acabamos de fazer?` | `test:e2e:ui` fases `basic`/`hero`; suíte `followup`/`insert` (R2 em 12/12 checks) | **PENDENTE** |
+| **W2** | agente rodando passo lento; `/btw …` | suíte `esc-parent` (`ep1`: `done` ≤ 6 s com o pai rodando, 0 `turn/end` novo); `test:e2e:ui` `parent-running` | **PENDENTE** |
+| **W3** | Stop/`Esc` durante o stream | suíte `esc-parent` (`ep2`: `Esc` com `defaultPrevented`, pai segue) + `test:e2e:ui` `cancel` | **PENDENTE** |
+| **W4** | `/btw` vazio reabre a última | suíte `keys` (`ky2`), `reopen`, `reload-reopen` (`rr4`) | **PENDENTE** |
+| **W5** | follow-ups (thread, `n/20`, prefixo igual) | suíte `followup` (`fu2`–`fu5`: `PROBE last=true earlier=false`, mesmo prefixo de `messageShas`) | **PENDENTE** |
+| **W6** | atalhos `c`/`x`/`Esc`/"Inserir" | suíte `keys` (`ky1`–`ky5`) + `insert` (`in2`–`in4`: 0 envios) | **PENDENTE** |
+| **W7** | pergunta que exige ferramenta | suíte `promote` (`pr1`: `degraded`, marcador `BTW_TOOL_RAN` ausente, 0 `tool/call`) | **PENDENTE** |
+| **W8** | sessão nova (hero/blank) | `test:e2e:ui` fase `hero`; suíte `narrow` (viewport estreito em sessão nova) | **PENDENTE** |
+| **W9** | aprovação pendente + `/btw` | `test:e2e:ui` fase `approval` (cartão cede o foco; aprovar/negar segue) | **PENDENTE** |
+| **W10** | claro/escuro, estreito, *reload* | `test:e2e:ui` fases `light`, `narrow`, `reload` | **PENDENTE** |
+| **W11** | Markdown malicioso na resposta | suíte `xss-corpus`: **126/126** payloads neutralizados no DOM real, 0 requisições externas, 0 diálogos | **PENDENTE** |
+| **W12** | `f` / "Continuar num subagente" | suíte `promote` (`pr3`–`pr6`: 1 filho, `policy never`, `cwd` do pai, delta ⊆ ADR-0010) | **PENDENTE** |
+| **W13** | duas sessões em paralelo | `test:e2e:ui` fase `two-sessions` + `test/security/authz` (isolamento) | **PENDENTE** |
+| **W14** | plugin desativado (`enabled: false`) | `test/client/error-ui.test.ts` + `test/unit/config` (`btw/disabled` localizada, sem request) | **PENDENTE** |
+| **D1** | Desktop: instalar pelo Plugin Manager | **sem automação** (RC-32: perfil `desktop` só é gerido pelo Desktop) | **PENDENTE** |
+| **D2** | Desktop: repetir W1/W2/W3/W6 | **sem automação** | **PENDENTE** |
+| **D3** | Desktop: reabrir o app | **sem automação** | **PENDENTE** |
+
+> O `Suporte automatizado` é **evidência de apoio**, não substitui a marcação do
+> titular: o checklist D.1 exige a inspeção humana (visual/UX e Desktop).
 
 ## 6. Riscos residuais
 
