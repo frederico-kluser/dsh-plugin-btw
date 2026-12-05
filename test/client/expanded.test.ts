@@ -1287,3 +1287,28 @@ test('16: btw-expand só com supported; clique chama expand e aria-expanded refl
   assert.equal(harness.counts.expand, 1, 'clique chama expand 1×')
   await harness.unmount()
 })
+
+/* ------------------------------------------------------------------ */
+/* 17. sem cabeçalho duplicado (a moldura da doca já tem título e x)   */
+/* ------------------------------------------------------------------ */
+
+test('17: o corpo não repete o título da moldura; btw-expanded-close é Recolher, com glifo próprio', async (t) => {
+  const handle = setupDom(t)
+  const harness = await mountBody(handle, view({ state: 'done', question: 'q', text: 'r', openTurn: true }))
+  const root = expandedOf(harness.container)
+  assert.equal(root.getAttribute('aria-label'), translate('btw.expanded.title'), 'o nome da região continua')
+  assert.equal(root.querySelector('.dsh-btw-title'), null, 'sem título visível: a moldura já mostra')
+  assert.equal(root.querySelector('[data-btw-glyph="side"]'), null, 'sem glifo-marca repetido')
+  assert.ok(!(root.textContent ?? '').includes(translate('btw.expanded.title')), 'o título não aparece no texto do corpo')
+  assert.ok((root.textContent ?? '').includes(translate('btw.card.openTurn')), 'o chip de turno aberto fica na barra')
+
+  const collapse = byTestId(harness.container, 'btw-expanded-close')
+  assert.ok(collapse !== null, 'contrato do E2E mantido')
+  assert.equal(collapse.getAttribute('title'), translate('btw.expanded.close'))
+  assert.equal(collapse.textContent, translate('btw.expanded.close'), 'nome acessível = Recolher')
+  assert.ok(collapse.querySelector('[data-btw-glyph="collapse"]') !== null, 'glifo collapse')
+  assert.equal(collapse.querySelector('[data-btw-glyph="close"]'), null, 'nunca um segundo x')
+  await act(async () => { collapse.click() })
+  assert.equal(harness.closeCalls(), 1, 'Recolher fecha a aba 1×')
+  await harness.unmount()
+})

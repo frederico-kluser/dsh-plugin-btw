@@ -40,6 +40,7 @@ do pedido lateral (R3/G6) — a mudança é só do cliente.
 | Revelação progressiva: raciocínio sem *affordance* | Chevron que gira ao abrir o raciocínio | `src/client/BtwCard.tsx`, `src/client/BtwExpanded.tsx` |
 | (achado da 1.ª rodada do depois) o ícone de inserir lembrava "baixar" | Seta entrando num campo de texto fechado, em vez de uma bandeja aberta | `src/client/icons.tsx` |
 | Indicador do compositor sem estilo quando o cartão está oculto | O indicador traz a própria folha de estilo (pílula com ponto pulsante) | `src/client/BtwExpanded.tsx` |
+| (achado na captura do README, depois do merge) o modo expandido repetia o título e o "x" que a moldura da doca do DSH já desenha | O corpo não repete título nem glifo-marca; a barra fica com o chip de turno aberto, o Parar e o `btw-expanded-close` como **Recolher** (setas para dentro, o inverso do Expandir do cartão) — o seletor do E2E continua | `src/client/BtwExpanded.tsx`, `src/client/icons.tsx` |
 
 Acessibilidade (parte 6): os ícones são `aria-hidden` e cada botão tem nome acessível
 (rótulo visível ou texto `.dsh-btw-sr`); foco visível; `prefers-reduced-motion` desliga
