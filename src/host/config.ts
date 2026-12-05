@@ -15,16 +15,16 @@
  *   rejeição de **chave desconhecida** ficam onde sempre estiveram:
  *   `resolveConfig` (o schema deixa as chaves extras passarem de propósito).
  *
- * **Exceção declarada ao ADR-11** (como o `src/index.ts` da F2-01): este arquivo
- * importa o VALOR de `@deepseek-ai/schemastery`. O pacote é EMBUTIDO no bundle
- * do Host — nunca resolvido do DSH em runtime — e a cópia do `vendor/` entra em
- * `THIRD_PARTY_NOTICES.md` na F5-06. O waiver R16 fica na linha do import.
+ * **Código vendorizado** (`vendor/schemastery` + `vendor/cosmokit`, MIT ©
+ * Shigma): cópias VERBATIM do build do checkout, **commitadas** e importadas por
+ * caminho relativo. Assim este módulo NÃO importa valor de `@deepseek-ai/*`
+ * (ADR-11/R16 intactos) e o `build`/`check:lib` do CI rodam **sem** o checkout do
+ * DSH; o bundle de `lib/index.js` continua embutindo o schema e o Loader o
+ * reconhece pelos símbolos globais. A atribuição está em `vendor/README.md` e em
+ * `THIRD_PARTY_NOTICES.md`.
  */
 
-// Exceção DECLARADA da F3-06 ao ADR-11: `src/host/config.ts` está na allowlist
-// do R16 (`scripts/lint-banned-apis.mjs`) porque este VALOR é empacotado no
-// bundle do Host — nunca resolvido do DSH em runtime.
-import z from '@deepseek-ai/schemastery'
+import z from '../../vendor/schemastery/index.mjs'
 import type { Volatile } from '@deepseek-ai/cordis'
 import {
   BTW_CONFIG_RANGES,

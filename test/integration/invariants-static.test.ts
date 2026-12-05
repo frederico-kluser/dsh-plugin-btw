@@ -128,15 +128,6 @@ function sourceFiles(): { readonly host: string[]; readonly shared: string[] } {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('invariantes estáticas de src/host e src/shared', () => {
-  /**
-   * Arquivos que podem importar VALOR de `@deepseek-ai/*`:
-   * - `dsh-compat.ts` — o ÚNICO ponto de contato com os serviços do DSH (ADR-11);
-   * - `config.ts` — exceção DECLARADA da F3-06 ao ADR-11: o valor de
-   *   `@deepseek-ai/schemastery` é EMPACOTADO no Host (nunca resolvido do DSH
-   *   em runtime) e também está na allowlist do R16 do `lint:banned`.
-   */
-  const VALUE_IMPORT_ALLOW = new Set(['src/host/dsh-compat.ts', 'src/host/config.ts'])
-
   it('a varredura encontra os arquivos esperados (não é vacuosa)', () => {
     const files = sourceFiles()
     assert.ok(files.host.length >= 8, `src/host tem ${files.host.length} arquivos .ts`)
@@ -167,7 +158,7 @@ describe('invariantes estáticas de src/host e src/shared', () => {
     const failures: string[] = []
     for (const file of files) {
       const relativePath = relative(ROOT, file)
-      if (VALUE_IMPORT_ALLOW.has(relativePath)) continue
+      if (relativePath === 'src/host/dsh-compat.ts') continue
       const imports = dshValueImports(readFileSync(file, 'utf8'))
       for (const specifier of imports) failures.push(`${relativePath}: import de valor de ${specifier}`)
     }

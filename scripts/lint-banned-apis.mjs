@@ -383,11 +383,8 @@ export const RULES = Object.freeze([
     check: findDshValueImports,
     description: "import/export/import()/require() de VALOR de @deepseek-ai/* (exceto @deepseek-ai/cordis e @deepseek-ai/dsh-typert-protocol[/...]); `import type`/`export type` são limpos, `import { type A } from` conta",
     scope: 'host',
-    // `config.ts` é a exceção DECLARADA do schema Cordis (F3-06): o valor de
-    // `@deepseek-ai/schemastery` é EMPACOTADO no Host (nunca resolvido do DSH em
-    // runtime), como manda o ADR-11 para dependências vendorizadas.
-    allow: Object.freeze(['src/host/config.ts', 'src/host/dsh-compat.ts']),
-    fix: 'tipos por import type; valores só pelo compat (ou o schema empacotado)',
+    allow: Object.freeze(['src/host/dsh-compat.ts']),
+    fix: 'tipos por import type; valores só pelo compat',
     rc: 'N3, ADR-11',
   }),
   Object.freeze({

@@ -60,22 +60,6 @@ export const PLATFORM_MODULES = [
 const INLINE_SAFE = /^@deepseek-ai\/dsh-typert-protocol(?:\/|$)/
 
 /**
- * Pacotes `@deepseek-ai/*` EMPACOTADOS no bundle do Host (F3-06): cópias
- * vendorizadas do checkout (`vendor/`) do schema Cordis e do protocolo de
- * referências voláteis. O Loader os reconhece por *duck-typing*
- * (`Symbol.for('schemastery')` / `Symbol.for('cosmokit.volatile.write')`), então
- * uma cópia embutida funciona; ambos são MIT (© Shigma) e entram em
- * `THIRD_PARTY_NOTICES.md` na F5-06. O resto de `@deepseek-ai/*` continua
- * EXTERNO (peers do runtime do DSH).
- */
-export const BUNDLED_DSH = ['@deepseek-ai/schemastery', '@deepseek-ai/cosmokit'] as const
-
-/** `true` para um pacote empacotado ou seus subpaths (`<nome>/…`). */
-function isBundledDsh(specifier: string): boolean {
-  return BUNDLED_DSH.some(name => specifier === name || specifier.startsWith(`${name}/`))
-}
-
-/**
  * Baixa decoradores *standard* (`@Remote`) dos módulos TypeScript antes do
  * bundle — a MESMA transformação de `decoratorPlugin()` do
  * `@deepseek-ai/dsh-typert-generator/tsdown` (receita do spike F0-07). Fica
@@ -133,10 +117,8 @@ const host: UserConfig = {
   outExtensions: () => ({ js: '.js' }),
   plugins: HOST_PLUGINS,
   deps: {
-    // Exceção DECLARADA ao ADR-11 só para os pacotes de {@link BUNDLED_DSH}.
-    neverBundle: [/^node:/, /^@deepseek-ai\/(?!schemastery(?:\/|$)|cosmokit(?:\/|$))/],
-    alwaysBundle: (specifier: string) => isBundledDsh(specifier)
-      || !(specifier.startsWith('node:') || specifier.startsWith('@deepseek-ai/')),
+    neverBundle: [/^node:/, /^@deepseek-ai\//],
+    alwaysBundle: (specifier: string) => !(specifier.startsWith('node:') || specifier.startsWith('@deepseek-ai/')),
   },
 }
 
