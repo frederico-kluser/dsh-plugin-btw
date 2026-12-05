@@ -141,11 +141,22 @@ describe('engines.dsh — piso calculado', () => {
 })
 
 describe('engines.dsh — includePrerelease importa', () => {
-  it('^0.2.3 recusa 0.2.3-alpha.3; com includePrerelease aceita', () => {
-    assert.equal(semver.satisfies('0.2.3-alpha.3', '^0.2.3'), false, 'sem includePrerelease o prerelease não casa')
-    assert.equal(semver.satisfies('0.2.3-alpha.3', '^0.2.3', OPTS), true, 'com includePrerelease casa (semântica do DSH)')
-    // A faixa decidida deve aceitar as tags com prerelease justamente por incluir o sufixo.
+  it('^0.2.3 × 0.2.3-alpha.3: o sufixo de prerelease do piso é obrigatório', () => {
+    // `^0.2.3` = >=0.2.3 <0.3.0: o alpha.3 é MENOR que 0.2.3, então não casa.
+    assert.equal(semver.satisfies('0.2.3-alpha.3', '^0.2.3'), false, '^0.2.3 não aceita o prerelease alpha.3')
+    assert.equal(semver.satisfies('0.2.3-alpha.3', '^0.2.3', OPTS), false, 'includePrerelease não muda a ORDEM: alpha.3 < 0.2.3')
+    // É por isso que o piso é copiado COM o sufixo (dsh-version/ADR-11):
+    assert.equal(semver.satisfies('0.2.3-alpha.3', '^0.2.3-alpha.3'), true, 'o comparador com sufixo casa o prerelease do mesmo tuple')
+  })
+
+  it('includePrerelease permite prereleases de OUTROS tuples dentro da faixa (semântica do DSH)', () => {
+    const rangeText = range()
     for (const entry of supported) assert.equal(accepts(entry.version), true)
+    if (rangeText.includes('-')) {
+      const otherTuple = '0.2.9-alpha.1'
+      assert.equal(semver.satisfies(otherTuple, rangeText), false, 'sem includePrerelease, prerelease fora do tuple do piso não casa')
+      assert.equal(semver.satisfies(otherTuple, rangeText, OPTS), true, 'com includePrerelease (DSH), prereleases dentro do range casam')
+    }
   })
 })
 
