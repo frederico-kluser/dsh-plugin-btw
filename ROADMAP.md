@@ -53,11 +53,22 @@
 | **4.º** | [F5-08](#f5-08) publicação | — | só após o RC aprovado; cada ação externa exige aprovação | **HITL em cada passo** |
 | **5.º** | [F5-09](#f5-09) pós-release | — | só após a publicação | **HITL** |
 
+**WIP verificado no `origin` em 2026-12-05:** `test/f5-02-browser-suite` = `dc84ce3730…`, `feat/f5-07-packaging` = `1549e5bf37…` (worktrees limpas, **0 stash**, `main` = `2d9b390`). Nada ficou apenas na máquina antiga.
+
 ```bash
-# primeira coisa ao retomar (Acer; ver §Z.4 para o ambiente completo)
+# MÁQUINA NOVA — clone e recrie as worktrees das branches WIP a partir do origin
+git clone https://github.com/frederik-kluser/dsh-plugin-btw.git ~/Projects/dsh-plugin-btw
+cd ~/Projects/dsh-plugin-btw
+git fetch origin
+# prove que os WIP estão no origin (deve imprimir os 2 SHAs acima):
+git ls-remote --heads origin refs/heads/test/f5-02-browser-suite refs/heads/feat/f5-07-packaging
+# recrie os worktrees de trabalho:
+git worktree add ../dsh-plugin-btw.worktrees/f5-02 test/f5-02-browser-suite
+git worktree add ../dsh-plugin-btw.worktrees/f5-07 feat/f5-07-packaging
+pnpm install --frozen-lockfile && pnpm run setup:dev   # em cada worktree, com DSH_CHECKOUT correto
+
+# MESMA máquina (Acer): só atualizar
 cd /home/ondokai/Projects/dsh-plugin-btw && git switch main && git pull --ff-only
-cd /home/ondokai/Projects/dsh-plugin-btw.worktrees/f5-02 && git status   # branch @ dc84ce3
-cd /home/ondokai/Projects/dsh-plugin-btw.worktrees/f5-07 && git status   # branch @ 1549e5b
 ```
 
 ### Z.1 O que foi feito (evidência)
