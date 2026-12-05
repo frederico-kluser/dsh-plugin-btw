@@ -114,7 +114,9 @@ test('M1: caminho feliz monta Remote, dicionários, fonte e slot do dock', async
   assert.equal(registration.options['order'], 30)
   assert.equal(registration.options['locale'], 'dsh-btw')
   assert.equal(typeof registration.options['inject'], 'function')
-  assert.equal(typeof registration.component, 'function')
+  // O cartão da F2-04 é `React.memo(...)`: um objeto com `$$typeof` de memo.
+  assert.equal(typeof registration.component, 'object')
+  assert.equal((registration.component as { $$typeof: symbol }).$$typeof, Symbol.for('react.memo'))
 
   assert.deepEqual(fake.warnings, [])
   assert.deepEqual(states, ['ok'])
