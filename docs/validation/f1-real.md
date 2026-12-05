@@ -1,13 +1,13 @@
 # F1-10 — Validação real do núcleo no Mac — cache pelo serviço, custo e K2
 
-> Relatório **medido com a API real** (rota registrada abaixo) gerado por `scripts/live/f1-real.mjs` em **2026-12-05T02:27:16.463Z**.
+> Relatório **medido com a API real** (rota registrada abaixo) gerado por `scripts/live/f1-real.mjs` em **2026-12-05T04:44:36.140Z**.
 
 ## Ambiente e configuração
 
 | Item | Valor |
 |---|---|
-| Data (ISO-8601 UTC) | 2026-12-05T02:27:16.463Z |
-| Commit do plugin | `713a705ed3e1070704a54105085fd38af746d5e4` |
+| Data (ISO-8601 UTC) | 2026-12-05T04:44:36.140Z |
+| Commit do plugin | `e9e9a1721a6791d46130084b7cd6a539883cae63` |
 | Versão do DSH | `dsh-v0.2.3-alpha.3` |
 | Checkout | `/Volumes/Ext2TB/Projects/deepseek-harness` |
 | Modelo | `deepseek/deepseek-v4.1-flash` |
@@ -55,7 +55,7 @@ Titular, por instrução ao lead do Agent Teams em **2026-12-04T23:05:44-03:00**
 
 | Cenário | tentativas | medidas | warmup | mediana hit | p10 | mín | máx | cacheRead mediano | custo mediano |
 |---|---|---|---|---|---|---|---|---|---|
-| idle | 10 | 10 | 0 | 99.98% | 99.98% | 99.98% | 99.98% | 60992 | $0.001099 |
+| idle | 10 | 10 | 0 | 99.88% | 99.88% | 99.88% | 99.98% | 60928 | $0.001101 |
 | open-turn | 5 | 5 | 0 | 99.92% | 99.92% | 99.92% | 99.92% | 61056 | $0.001102 |
 | follow-up | 5 | 5 | 0 | 99.91% | 99.91% | 99.91% | 99.99% | 60992 | $0.001102 |
 
@@ -66,13 +66,13 @@ Titular, por instrução ao lead do Agent Teams em **2026-12-04T23:05:44-03:00**
 | idle | 1 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
 | idle | 2 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
 | idle | 3 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 4 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 5 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 6 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 7 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 8 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 9 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
-| idle | 10 | 10 | 60992 | 0 | 2 | 99.98% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.29× | false | — | ✅ |
+| idle | 4 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
+| idle | 5 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
+| idle | 6 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
+| idle | 7 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
+| idle | 8 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
+| idle | 9 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
+| idle | 10 | 74 | 60928 | 0 | 2 | 99.88% | $0.001101 | $0.000221 | $0.009151 | 0.883× | 46.91× | false | — | ✅ |
 | follow-up | 1 | 9 | 60992 | 0 | 2 | 99.99% | $0.001099 | $0.000221 | $0.009151 | 0.841× | 49.33× | false | — | ✅ |
 | follow-up | 2 | 57 | 60992 | 0 | 2 | 99.91% | $0.001102 | $0.000228 | $0.009159 | 0.846× | 47.52× | false | — | ✅ |
 | follow-up | 3 | 57 | 60992 | 0 | 2 | 99.91% | $0.001102 | $0.000228 | $0.009159 | 0.846× | 47.52× | false | — | ✅ |
@@ -89,10 +89,10 @@ Titular, por instrução ao lead do Agent Teams em **2026-12-04T23:05:44-03:00**
 | # | Asserção | Resultado | Evidência |
 |---|---|---|---|
 | (i) | `cacheReadTokens > 0` em ≥ 1 das primeiras 3 tentativas `idle` | PASS | tentativas: 60992, 60992, 60992 tokens |
-| (ii) | mediana do hit-rate por cenário ≥ K2 = 0.9 (valor aceito no F0-GATE) | PASS | idle: 99.98% (n=10/10) · open-turn: 99.92% (n=5/5) · follow-up: 99.91% (n=5/4) |
+| (ii) | mediana do hit-rate por cenário ≥ K2 = 0.9 (valor aceito no F0-GATE) | PASS | idle: 99.88% (n=10/10) · open-turn: 99.92% (n=5/5) · follow-up: 99.91% (n=5/4) |
 | (iii) | cada tentativa `cacheRead ≥ precedingInput − 256` (violações isoladas = aviso; mediana violar = FAIL) | PASS | precedingInput=60753; mediana cacheRead=60992; violações=0 |
 | (iv) | zero-write em TODAS as perguntas (R2/K4 ao vivo) | PASS | 20/20 perguntas sem mutação |
-| (v) | K3 na mediana (tabela oficial §3.6): medido ≤ 1,2× preservado e quebrado ≥ 10× medido | PASS | medido 1.8568e-4 × preservado 2.2081e-4 = 0.841×; quebrado/medido = 49.29×; rota (preço próprio): FAIL (2.79×) |
+| (v) | K3 na mediana (tabela oficial §3.6): medido ≤ 1,2× preservado e quebrado ≥ 10× medido | PASS | medido 1.9273e-4 × preservado 2.2081e-4 = 0.873×; quebrado/medido = 47.48×; rota (preço próprio): FAIL (2.79×) |
 | (vi) | retry ≤ 2 por pergunta e só para erro de provedor (nunca mascarando asserção) | PASS | nenhum retry nesta execução |
 | (vii) | prefixo do pedido lateral idêntico ao do pai e ao da 1.ª pergunta do follow-up | PASS | serviço: pai×lateral=true · follow-up=true; fio: pai×lateral=true · follow-up=true · system@0=true · pin=24/24 |
 | (viii) | open-turn: todas as tentativas com `accepted.openTurn===true`; pai conclui e a resposta contém o valor da ferramenta | PASS | openTurn=true · pai concluiu=true · resposta contém o valor=true |
@@ -106,15 +106,15 @@ Titular, por instrução ao lead do Agent Teams em **2026-12-04T23:05:44-03:00**
 
 | Base de preço | mediana preservado | mediana quebrado | mediana medida | vs preservado | quebrado/medido | PASS |
 |---|---|---|---|---|---|---|
-| Tabela oficial §3.6 (projeção) | $0.000221 | $0.009151 | $0.000186 | 0.841× | 49.29× | PASS |
-| Preço efetivo da rota | $0.001107 | $0.003069 | $0.001099 | 0.993× | 2.79× | FAIL |
+| Tabela oficial §3.6 (projeção) | $0.000221 | $0.009151 | $0.000193 | 0.873× | 47.48× | PASS |
+| Preço efetivo da rota | $0.001107 | $0.003069 | $0.001101 | 0.995× | 2.79× | FAIL |
 
 ## Custo
 
 | Item | Valor |
 |---|---|
 | Requisições medidas (pai + lateral) | **24** |
-| Gasto estimado | **$0.026476** |
+| Gasto estimado | **$0.026491** |
 | Teto | US$ 0.50 (guarda a 90 % = US$ 0.45) |
 | Guarda disparou | não |
 | Fonte do custo | tabela de preços da rota (OpenRouter/Wafer efetivo do F0-09: miss US$ 0,0503/M · hit US$ 0,018/M · out US$ 0,48/M (a rota não tem tarifa de pico)); o adaptador não expõe `usage.cost` |
@@ -142,11 +142,11 @@ quando a chave oficial voltar, a F5-03 deve repetir este protocolo na API oficia
 
 ## Conclusão
 
-**PASS**: K2 medido pelo serviço (mediana de todas as tentativas medidas) = **99.98%**; K2 alvo (F0-GATE) = **90%**.
-- `idle`: mediana 99.98% com n=10/10 ⇒ PASS.
+**PASS**: K2 medido pelo serviço (mediana de todas as tentativas medidas) = **99.91%**; K2 alvo (F0-GATE) = **90%**.
+- `idle`: mediana 99.88% com n=10/10 ⇒ PASS.
 - `open-turn`: mediana 99.92% com n=5/5 ⇒ PASS.
 - `follow-up`: mediana 99.91% com n=5/4 ⇒ PASS.
-K3 pela tabela oficial §3.6 (projeção sobre o usage medido): PASS (medido 0.841× preservado; quebrado/medido 49.29×).
+K3 pela tabela oficial §3.6 (projeção sobre o usage medido): PASS (medido 0.873× preservado; quebrado/medido 47.48×).
 Zero-write: PASS (20/20 perguntas).
 Ressalvas do protocolo: cache é *best-effort* (RC-22) — a 1.ª pergunta pode falhar o cache e seria marcada `warmup`; `--wait-ms` = 0 s segue o F0-09 (imediato já ≥ K2); a tolerância de 256 tokens absorve o sufixo não cacheado; `retry` ≤ 2 só para erro de provedor. A janela de pico do §3.6 não se aplica a esta rota (preço da OpenRouter é único), mas o flag `peak` é registrado para a tabela oficial.
 Esse resultado é medido na rota OpenRouter (desvio autorizado) e registrado como **K2_OPEN**; a medição oficial DeepSeek continua pendente (chave oficial 401) e deve ser refeita pela F5-03 quando houver chave válida.
@@ -160,8 +160,8 @@ Esse resultado é medido na rota OpenRouter (desvio autorizado) e registrado com
 
 <!-- f1-real:summary:start -->
 {
-  "date": "2026-12-05T02:27:16.463Z",
-  "commit": "713a705ed3e1070704a54105085fd38af746d5e4",
+  "date": "2026-12-05T04:44:36.140Z",
+  "commit": "e9e9a1721a6791d46130084b7cd6a539883cae63",
   "dshVersion": "dsh-v0.2.3-alpha.3",
   "model": "deepseek/deepseek-v4.1-flash",
   "effort": "inherit",
@@ -169,7 +169,7 @@ Esse resultado é medido na rota OpenRouter (desvio autorizado) e registrado com
   "peak": false,
   "k2": {
     "target": 0.9,
-    "median": 0.999836,
+    "median": 0.999066,
     "pass": true
   },
   "k3": {
@@ -178,7 +178,7 @@ Esse resultado é medido na rota OpenRouter (desvio autorizado) e registrado com
     "routePass": false
   },
   "zeroWrite": true,
-  "spendUsd": 0.026476,
+  "spendUsd": 0.026491,
   "requests": 24,
   "mode": "live",
   "route": "openrouter",
