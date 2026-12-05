@@ -1,16 +1,29 @@
 /**
- * METADE CLIENT do `dsh-btw-sidecar` (esqueleto da F0-04).
+ * METADE CLIENT do `dsh-btw-sidecar` (F2-02).
  *
  * O cliente do DSH carrega este artefato (`lib/client.cjs`) como fábrica CJS e
- * chama `apply(ctx)`. Nada de produto aqui ainda: a F2-02 troca o log por
- * montagem real (fonte `/btw`, cartão no dock).
+ * chama `apply(ctx)`. A montagem de duas camadas (ADR-11 / molde
+ * `mountModsBand`): o `inject` de módulo exige só os serviços-base
+ * (`remote`, `slots`, `locale`); dentro dele um segundo `ctx.inject` espera os
+ * serviços tardios (`remote.btw`, `sessions`, `inputTriggers`) e registra a UI,
+ * sem bloquear o boot quando eles ainda não existem.
+ *
+ * A contribuição Remote vem do artefato gerado (`dsh-btw-sidecar/remote`) e é
+ * EMBUTIDA no bundle pelo tsdown (Plano A): o shell só responde os
+ * `PLATFORM_MODULES`, nunca `@deepseek-ai/*` avulsos.
  */
-import type { Context } from '@deepseek-ai/cordis'
 
-/** Serviços Cordis requeridos (vazio no esqueleto). */
-export const inject: string[] = []
+import remote from 'dsh-btw-sidecar/remote'
+import { mountBtw } from './mount.ts'
 
-/** Aplicação do cliente (inerte até a F2-02). */
-export function apply(_ctx: Context): void {
-  console.info('[dsh-btw] ativo (esqueleto do cliente)')
+/** Serviços-base do molde `mountModsBand` (`remote` não é catalogado, mas sempre existe). */
+export const inject = ['remote', 'slots', 'locale']
+
+/**
+ * Aplicação do cliente: monta o Remote `btw` e registra a UI.
+ * @param ctx - contexto do cliente (o DSH chama `apply(ctx)` no boot).
+ * @returns o disposer idempotente da montagem.
+ */
+export async function apply(ctx: unknown): Promise<() => Promise<void>> {
+  return await mountBtw(ctx, remote)
 }

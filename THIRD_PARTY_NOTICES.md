@@ -1,6 +1,6 @@
 # THIRD_PARTY_NOTICES — dsh-plugin-btw
 
-**Nenhum código de terceiros incluído até o momento.**
+Código de terceiros incluído: o runtime do protocolo Typert do DSH (ver Registro).
 
 Este arquivo registra todo código de terceiros reutilizado no repositório e as licenças
 correspondentes. Ele é atualizado **na mesma alteração** que introduz o reuso — nunca depois.
@@ -23,7 +23,7 @@ Reuso previsto no ROADMAP (ex.: testes inspirados em `MichengAI/dsh-btw`) segue 
 
 | Projeto | Licença | Copyright | Uso neste repositório | Alterações |
 |---|---|---|---|---|
-| — | — | — | Nenhum código de terceiros incluído até o momento | — |
+| `@deepseek-ai/dsh-typert-protocol` (DeepSeek Harness, `packages/typert/protocol`) | MIT | Copyright (c) 2026 DeepSeek | `lib/typert.remote-info.js`, copiado **sem alterações** do build do checkout (`lib/types/remote-info.js`) pelo `scripts/gen-typert.mjs` e **inlinado** no `lib/client.cjs`; texto da licença em [`third_party/licenses/dsh-typert-protocol/LICENSE`](third_party/licenses/dsh-typert-protocol/LICENSE) | Nenhuma (cópia verbatim). Atualizado por `pnpm run gen:typert` quando o checkout do DSH muda; `check:typert` compara byte-a-byte. |
 
 ## Licença deste projeto
 

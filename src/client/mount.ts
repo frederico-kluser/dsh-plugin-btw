@@ -1,0 +1,351 @@
+/**
+ * Montagem da UI do `/btw` no cliente (F2-02, PASSO 6).
+ *
+ * Duas camadas, como o molde `mountModsBand` do DSH:
+ * 1. `apply`/`mountBtw` exige os serviços-base (`remote`, `slots`, `locale`),
+ *    monta a contribuição Remote (`ctx.remote.$mount`) e só então cria o
+ *    segundo `ctx.inject`;
+ * 2. o `ctx.inject` tardio espera `remote.btw`, `sessions` e `inputTriggers`
+ *    sem bloquear o boot (o `await` do fiber resolve mesmo PENDING) e roda
+ *    `registerUi`, que é **tudo-ou-nada** com uma lista de desfazer explícita.
+ *
+ * Qualquer falha degrada com **no máximo UMA linha** `[dsh-btw] …` (nunca com
+ * a pergunta nem dados de sessão) e **sem lançar**: o shell do DSH nunca cai
+ * por causa do plugin.
+ */
+
+import { BASE_SERVICES, LATE_SERVICES, createWarner, isComplete, probeClient } from './compat.ts'
+import type { BtwBaseService, ClientProbe } from './compat.ts'
+import { BtwCard } from './BtwCard.tsx'
+import { NS, dictionaries } from './locales.ts'
+import { createBtwSource } from './source.ts'
+import { BtwStores } from './store.ts'
+import type { BtwObservable, BtwRemoteApi, BtwTimers, BtwView } from './store.ts'
+
+/** Face que o slot entrega ao cartão via `inject.hooks` (a F2-05 amplia). */
+export interface BtwInjected {
+  readonly hooks: { readonly btw: BtwObservable<BtwView> }
+  cancel(): void
+  hide(): void
+}
+
+/** Opções de montagem (injetáveis para teste; todas opcionais em produção). */
+export interface MountOptions {
+  newId?: () => string
+  ackTimeoutMs?: number
+  warn?: (line: string) => void
+  waitMs?: number
+  timers?: BtwTimers
+  onState?: (state: 'ok' | 'waiting' | 'degraded', detail: string) => void
+}
+
+/** Chave do slot do compositor (declarado pelo `ui-conversation`). */
+const SLOT_KEY = 'conversation.input.dock'
+/** Id estável da célula do plugin no dock (prefixo `dsh-btw`). */
+const SLOT_ID = 'dsh-btw'
+/** Nome estável da fonte `/btw` (duplicata lança no DSH). */
+const SOURCE_NAME = 'dsh-btw'
+/** Ordem no dock (depois das entradas nativas; o spike F0-10 fixou 30). */
+const SLOT_ORDER = 30
+/** Espera padrão pelo segundo `inject` antes do aviso de serviço tardio. */
+const DEFAULT_WAIT_MS = 15_000
+/** Teto de caracteres da pergunta (ADR-14; a fonte F2-03 aplica). */
+const MAX_QUESTION_CHARS = 8000
+
+/** Temporizador padrão do cliente (browser/jsdom; os testes injetam outro). */
+const DEFAULT_TIMERS: BtwTimers = {
+  set(fn: () => void, ms: number): () => void {
+    const handle = setTimeout(fn, ms)
+    return () => { clearTimeout(handle) }
+  },
+}
+
+/** Contexto Cordis mínimo que a montagem usa (sem tipos do DSH, ADR-11). */
+interface MountContext {
+  get(name: string): unknown
+  effect?(body: () => () => void, label?: string): () => void
+  inject?(deps: readonly string[], callback: (scope: unknown) => void): UiFiber
+}
+
+/** Fiber devolvido por `ctx.inject` (thenable + disposer). */
+interface UiFiber extends PromiseLike<unknown> {
+  dispose(): Promise<void> | void
+}
+
+/** `true` para objeto (funções inclusive). */
+function isObjectLike(value: unknown): value is Record<string, unknown> {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function'
+}
+
+/** Nome da classe do erro, sem mensagem/stack (diagnóstico de 1 linha). */
+function errorNameOf(error: unknown): string {
+  if (error instanceof Error && error.name !== '') return error.name
+  return 'Error'
+}
+
+/** Lê o namespace `remote.btw`, sem lançar quando o getter do Cordis recusa. */
+function btwNamespaceOf(ctx: unknown): BtwRemoteApi | undefined {
+  if (!isObjectLike(ctx)) return undefined
+  let candidate: unknown
+  try {
+    candidate = (ctx as { readonly remote?: { readonly btw?: unknown } }).remote?.btw
+  } catch {
+    candidate = undefined
+  }
+  if (candidate === undefined) {
+    try {
+      const get = (ctx as { get?: unknown }).get
+      candidate = typeof get === 'function' ? (get as (name: string) => unknown).call(ctx, 'remote.btw') : undefined
+    } catch {
+      candidate = undefined
+    }
+  }
+  if (!isObjectLike(candidate)) return undefined
+  const api = candidate as Partial<BtwRemoteApi>
+  if (typeof api.start !== 'function' || typeof api.watch !== 'function' || typeof api.cancel !== 'function'
+    || typeof api.clear !== 'function') return undefined
+  return candidate as unknown as BtwRemoteApi
+}
+
+/** `true` quando o `sessions.list` tem a forma observável esperada. */
+function isUsableList(value: unknown): value is { getSnapshot(): { readonly ids: readonly string[]; readonly phase: string }; subscribe(l: () => void): () => void } {
+  if (!isObjectLike(value)) return false
+  const record = value as Record<string, unknown>
+  return typeof record['getSnapshot'] === 'function' && typeof record['subscribe'] === 'function'
+}
+
+/** `true` quando o serviço-base está entre os nomes quebrados do probe. */
+function baseBroken(probe: ClientProbe, name: BtwBaseService): boolean {
+  return probe.services[name] === undefined
+}
+
+/**
+ * Gera o `clientRequestId` de fallback (16 bytes aleatórios em hex).
+ *
+ * NUNCA usa o UUID nativo de `crypto`: ele é indefinido em HTTP de LAN (RC-38),
+ * onde o `/btw` também precisa funcionar; `getRandomValues` existe em qualquer
+ * contexto seguro ou não.
+ * @returns 32 caracteres hex.
+ */
+function fallbackNewId(): string {
+  const bytes = new Uint8Array(16)
+  const api = (globalThis as { crypto?: Crypto }).crypto
+  if (api !== undefined && typeof api.getRandomValues === 'function') {
+    api.getRandomValues(bytes)
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256)
+  }
+  let out = ''
+  for (const byte of bytes) out += byte.toString(16).padStart(2, '0')
+  return out
+}
+
+/**
+ * Monta a metade cliente do `/btw`.
+ * @param ctx - contexto do cliente (Cordis real ou falso nos testes).
+ * @param contribution - contribuição Typert (`dsh-btw-sidecar/remote`).
+ * @param options - ids, tempos, timers, avisos e observador de estado.
+ * @returns disposer idempotente (nunca lança).
+ */
+export async function mountBtw(ctx: unknown, contribution: unknown, options: MountOptions = {}): Promise<() => Promise<void>> {
+  const warn = createWarner(options.warn ?? ((line) => { console.warn(line) }))
+  const onState = options.onState
+  const timers = options.timers ?? DEFAULT_TIMERS
+  let disposed = false
+  const emptyDisposer = async (): Promise<void> => {}
+
+  const probe = probeClient(ctx)
+  const broken = BASE_SERVICES.filter((name) => baseBroken(probe, name))
+  if (broken.length > 0) {
+    warn(`serviço do DSH ausente ou com forma inesperada: ${broken.join(', ')} — /btw desativado`)
+    onState?.('degraded', `serviços-base ausentes: ${broken.join(', ')}`)
+    return emptyDisposer
+  }
+  const context = ctx as Partial<MountContext>
+  const injectLate = context.inject
+  if (typeof injectLate !== 'function') {
+    warn('contexto do cliente sem inject() — /btw desativado')
+    onState?.('degraded', 'ctx.inject ausente')
+    return emptyDisposer
+  }
+
+  let disposeRemote: (() => Promise<void>) | undefined
+  try {
+    const remote = probe.services.remote
+    if (remote === undefined) throw new Error('remote ausente')
+    disposeRemote = await remote.$mount(contribution)
+  } catch (error) {
+    warn(`não foi possível montar o Remote: ${errorNameOf(error)}`)
+    onState?.('degraded', 'falha ao montar o Remote')
+    return emptyDisposer
+  }
+
+  /** `registerUi` roda uma única vez (o fiber tardio não recarrega a UI). */
+  let registered = false
+  const cancelWait = timers.set(() => {
+    if (registered || disposed) return
+    const late = probeClient(ctx)
+    const pending = [...late.missing, ...late.malformed].filter((name) =>
+      LATE_SERVICES.some((base) => name === base || name.startsWith(`${base}.`)))
+    const detail = pending.length > 0 ? pending.join(', ') : LATE_SERVICES.join(', ')
+    warn(`serviços do DSH ainda ausentes: ${detail} — /btw aguardando`)
+    onState?.('waiting', detail)
+  }, options.waitMs ?? DEFAULT_WAIT_MS)
+
+  /**
+   * Registro tudo-ou-nada: ou os quatro passos entram, ou a lista `undo` é
+   * drenada em ordem inversa e o plugin degrada com um aviso.
+   */
+  const registerUi = (scope: unknown): void => {
+    const undo: (() => void)[] = []
+    const drain = (): void => {
+      while (undo.length > 0) {
+        const dispose = undo.pop()
+        if (dispose === undefined) continue
+        try {
+          dispose()
+        } catch {
+          /* drenagem tolerante: um passo quebrado não impede os outros */
+        }
+      }
+    }
+    try {
+      const scopeContext = scope as Partial<MountContext>
+      const effect = scopeContext.effect
+      if (typeof effect !== 'function') throw new Error('effect ausente')
+      // O efeito-mestre é o PRIMEIRO registro; desmontar o fiber drena `undo`.
+      effect.call(scope, () => () => { drain() }, 'dsh-btw: ui')
+      const current = probeClient(scope)
+      const brokenLate = [...current.missing, ...current.malformed]
+      if (brokenLate.length > 0) throw new Error(`compat: ${brokenLate.join(',')}`)
+      if (!isComplete(current)) throw new Error('serviços incompletos')
+      const services = current.services
+
+      // 1. Dicionários (duplicata `(ns, locale)` lança; ids de slot iguais substituem).
+      undo.push(services.locale.register(NS, dictionaries))
+      const t = services.locale.bind(NS)
+      if (typeof t !== 'function') throw new Error('bind inválido')
+
+      // 2. Stores por sessão + Remote `btw` montado.
+      const btw = btwNamespaceOf(scope)
+      if (btw === undefined) throw new Error('remote.btw ausente')
+      const stores = new BtwStores({
+        remote: btw,
+        newId: options.newId ?? fallbackNewId,
+        t,
+        ...(options.ackTimeoutMs === undefined ? {} : { ackTimeoutMs: options.ackTimeoutMs }),
+        timers,
+        warn: (line) => { warn(line) },
+      })
+      undo.push(() => { stores.disposeAll() })
+
+      // 3. Fonte `/btw` (duplicata de nome lança).
+      const sessions = services.sessions
+      const subagentAddress = sessions.subagentAddress
+      const isSubagent = (id: string): boolean => {
+        if (typeof subagentAddress !== 'function') return false
+        try {
+          return subagentAddress.call(sessions, id) !== undefined
+        } catch {
+          return false
+        }
+      }
+      undo.push(services.inputTriggers.registerSource(createBtwSource({
+        stores,
+        t,
+        isSubagent,
+        maxQuestionChars: MAX_QUESTION_CHARS,
+      })))
+
+      // 4. Faces memoizadas por sessão + slot do dock (id `dsh-btw`).
+      const faces = new Map<string, BtwInjected>()
+      const faceOf = (sessionId: string): BtwInjected => {
+        const cached = faces.get(sessionId)
+        if (cached !== undefined) return cached
+        const store = stores.of(sessionId)
+        const face: BtwInjected = {
+          hooks: { btw: store.view },
+          cancel: () => { store.cancel() },
+          hide: () => { store.hide() },
+        }
+        faces.set(sessionId, face)
+        return face
+      }
+      const list = sessions.list
+      if (isUsableList(list)) {
+        const readyList = list
+        const sync = (): void => {
+          const snapshot = readyList.getSnapshot()
+          if (snapshot.phase !== 'ready') return
+          const removed = stores.sweep(new Set(snapshot.ids))
+          for (const sessionId of removed) faces.delete(sessionId)
+        }
+        undo.push(readyList.subscribe(sync))
+        sync()
+      }
+      undo.push(services.slots.inject(SLOT_KEY, () => services.slots.register({
+        name: SLOT_KEY,
+        id: SLOT_ID,
+        order: SLOT_ORDER,
+        locale: NS,
+        inject: (sessionId: string): BtwInjected => faceOf(sessionId),
+      }, BtwCard)))
+      onState?.('ok', 'montado')
+    } catch (error) {
+      drain()
+      warn(`não foi possível montar a UI: ${errorNameOf(error)}`)
+      onState?.('degraded', 'falha ao montar a UI')
+    }
+  }
+
+  let ui: UiFiber
+  try {
+    ui = injectLate.call(ctx, ['remote.btw', ...LATE_SERVICES, 'slots', 'locale'], (scope) => {
+      registered = true
+      cancelWait()
+      registerUi(scope)
+    })
+  } catch (error) {
+    warn(`não foi possível registrar a UI: ${errorNameOf(error)}`)
+    onState?.('degraded', 'falha no inject tardio')
+    const mounted = disposeRemote
+    disposeRemote = undefined
+    if (mounted !== undefined) {
+      try {
+        await mounted()
+      } catch {
+        /* desmonte best-effort */
+      }
+    }
+    return emptyDisposer
+  }
+  try {
+    await ui
+  } catch {
+    /* o fiber já reporta o erro próprio; a montagem continua com o que entrou */
+  }
+
+  return async (): Promise<void> => {
+    if (disposed) return
+    disposed = true
+    try {
+      await ui.dispose()
+    } catch {
+      /* disposer do fiber é idempotente */
+    }
+    try {
+      cancelWait()
+    } catch {
+      /* temporizador já disparado/cancelado */
+    }
+    const mounted = disposeRemote
+    disposeRemote = undefined
+    if (mounted !== undefined) {
+      try {
+        await mounted()
+      } catch {
+        /* desmonte best-effort do Remote */
+      }
+    }
+  }
+}

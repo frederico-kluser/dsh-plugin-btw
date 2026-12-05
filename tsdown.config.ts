@@ -15,9 +15,28 @@
  */
 import ts from 'typescript'
 import type { UserConfig } from 'tsdown'
+import { fileURLToPath } from 'node:url'
 
 /** Id do pacote na tabela de módulos do cliente (nome do pacote). */
 const PLUGIN_ID = 'dsh-btw-sidecar'
+
+/**
+ * Artefato Remote gerado pelo `gen:typert` (Plano A do ADR-02), embutido no
+ * bundle do cliente por auto-referência (`import remote from
+ * 'dsh-btw-sidecar/remote'`). O alias resolve a auto-referência do pacote de
+ * forma determinística no rolldown, sem depender da resolução de `exports` do
+ * Node: o `gen:typert` roda ANTES do tsdown no `build`.
+ */
+const REMOTE_CLIENT_ARTIFACT = fileURLToPath(new URL('./lib/typert.remote-client.js', import.meta.url))
+
+/**
+ * Runtime do protocolo copiado do checkout pelo `gen:typert` (arquivo
+ * autocontido, sem imports). O bundle do cliente INLINE esse runtime (o shell
+ * não serve `@deepseek-ai/*` como módulo de plataforma); apontar o alias para o
+ * arquivo commitado faz o build ser determinístico TAMBÉM no CI, que roda o
+ * `check:lib` sem o checkout do DSH.
+ */
+const REMOTE_INFO_ARTIFACT = fileURLToPath(new URL('./lib/typert.remote-info.js', import.meta.url))
 
 /**
  * Tabela REAL de módulos da plataforma do shell
@@ -115,6 +134,10 @@ const client: UserConfig = {
     banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(PLUGIN_ID)}, factory: (require) => {`,
     intro: 'var module = { exports: {} }; var exports = module.exports;',
     footer: 'return module.exports; } });',
+    // Sem comentários no artefato: o Remote gerado (embutido) traz o banner do
+    // gerador do DSH; o `test/unit/client-bundle.test.ts` proíbe qualquer
+    // string `@deepseek-ai/*` fora da tabela de módulos da plataforma.
+    comments: false,
   },
   deps: {
     neverBundle: [...PLATFORM_MODULES],
@@ -129,6 +152,12 @@ const client: UserConfig = {
   inputOptions: {
     resolve: {
       conditionNames: ['production', 'browser', 'import', 'module', 'default'],
+      alias: {
+        // Auto-referência do pacote → artefato Remote gerado (inlinado).
+        'dsh-btw-sidecar/remote': REMOTE_CLIENT_ARTIFACT,
+        // Runtime do protocolo → cópia commitada do checkout (inlinada).
+        '@deepseek-ai/dsh-typert-protocol/remote-info': REMOTE_INFO_ARTIFACT,
+      },
     },
   },
   plugins: [
