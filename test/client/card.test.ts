@@ -22,7 +22,7 @@ import type { BtwKey } from '../../src/client/locales.ts'
 import { INITIAL_VIEW } from '../../src/client/store.ts'
 import type { BtwView } from '../../src/client/store.ts'
 import { BTW_STATES } from '../../src/shared/wire.ts'
-import type { BtwUsage } from '../../src/shared/wire.ts'
+import type { BtwState, BtwUsage } from '../../src/shared/wire.ts'
 import type { BtwCardProps } from '../../src/client/BtwCard.tsx'
 
 /** Forma do módulo do cartão carregado da árvore transpilada. */
@@ -236,7 +236,7 @@ async function keyDown(
   target: EventTarget,
   init: { readonly key: string; readonly isComposing?: boolean },
 ): Promise<Event> {
-  const event = new dom.window.KeyboardEvent('keydown', {
+  const event = new KeyboardEvent('keydown', {
     key: init.key,
     bubbles: true,
     cancelable: true,
@@ -352,7 +352,8 @@ test('C5: Esc com preventDefault, cancel/hide por estado e isComposing/outras te
   assert.equal(harness.counts.hide, 1, 'Esc em done oculta')
   assert.equal(harness.counts.cancel, 1)
 
-  for (const state of ['idle', 'error']) {
+  const hidingStates: readonly BtwState[] = ['idle', 'error']
+  for (const state of hidingStates) {
     await harness.update(view({ state }))
     await keyDown(dom, cardOf(harness.container), { key: 'Escape' })
   }
@@ -665,7 +666,7 @@ test('C14: auto-rolagem cola no fim só quando já estava no fim', async (t) => 
   Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 60 })
   body.scrollTop = 40
   await act(async () => {
-    body.dispatchEvent(new dom.window.Event('scroll'))
+    body.dispatchEvent(new Event('scroll'))
   })
 
   height = 200
@@ -674,7 +675,7 @@ test('C14: auto-rolagem cola no fim só quando já estava no fim', async (t) => 
 
   body.scrollTop = 0
   await act(async () => {
-    body.dispatchEvent(new dom.window.Event('scroll'))
+    body.dispatchEvent(new Event('scroll'))
   })
   height = 300
   await harness.update(view({ state: 'streaming', question: 'q', text: 'inicial e mais conteúdo ainda maior' }))
