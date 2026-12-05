@@ -157,3 +157,29 @@ Every contribution counts and every contributor is credited:
 - Significant, sustained contributions are recognised with maintainer/commit bit invitations.
 
 Thank you for helping make dsh-plugin-btw better!
+
+## Development workflow
+
+This section is specific to `dsh-plugin-btw`; the generic guidance above still applies.
+
+- **Edit and execute in the documented places.** The project contract separates editing from
+  execution: the maintainer edits in the working copy and runs builds/tests in the validation
+  environment. The canonical way to run any command for a branch is
+  `scripts/remote/mac.sh -b <branch> -- pnpm run check` (the helper pushes the branch, creates/refreshes
+  the branch worktree and propagates the exit code). When the owner directs local execution, use the
+  same commands with `DSH_CHECKOUT=<built DSH checkout>` and an isolated `DSH_HOME`. The full workflow
+  — worktrees, per-command contract, test layers and quality gates — is in
+  [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+- **Run the gate before the pull request.** `DSH_CHECKOUT=<checkout> pnpm run check:all` plus the
+  documentation linter `node docs/tools/check-docs.mjs --config` must pass. Heavy suites (browser E2E,
+  performance, security audit, real model) are separate commands, documented in
+  [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+- **Conventional Commits, one focused change.** The commit type drives the version and the changelog;
+  the pull request title becomes the squash commit. Branch names follow `<type>/<slug>` and `main` is
+  protected. See [`docs/RELEASING.md`](docs/RELEASING.md) for the version/changelog flow.
+- **Pull requests are squash-merged** after the required checks pass; the branch is deleted. Never
+  force-push shared history, never bypass a failing gate, and never commit a secret or a URL with a
+  token.
+- **Security.** Vulnerabilities are **never** reported as public issues: follow the private process in
+  [`SECURITY.md`](SECURITY.md). The security model, findings and accepted risks are documented in
+  [`docs/SECURITY-REVIEW.md`](docs/SECURITY-REVIEW.md).

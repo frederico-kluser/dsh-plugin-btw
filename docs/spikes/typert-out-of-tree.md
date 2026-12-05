@@ -17,9 +17,9 @@
 | Plano B (SRC + descritor manual) | **PASS** — sobe; `strictRegistered=false`; M2 íntegro; `parity.test.mjs` 7/7 (`# fail 0`, 4 negativos detectados); consumidor `tsc --noEmit` = 0 |
 | Plano escolhido | **A** (o Plano B fica como degradação de emergência, não como padrão) |
 | Transporte `(a)` × `(b)` | **`(b)`**: regra do PASSO 6 satisfeita nas duas instâncias (ACK p95 (b) ≤ (a) + 25 ms; (a) termina em erro após a queda 5/5; (b)+`$stream` retoma sem duplicatas; buffers liberados ≤ 1 s) |
-| Q12 — Typert fora do monorepo é viável? | **Sim** (A e B), com o seam documentado em [Plano A](#plano-a). |
+| Q12 — Typert fora do monorepo é viável? | **Sim** (A e B), com o seam documentado em [Plano A](#plano-a--mini-workspace--gerador-do-dsh). |
 | Q13 — o Gateway aborta o `signal` ao concluir? | **Não.** `signal.aborted` = `false` em +0/+100/+1000 ms após término NORMAL de `ask`, `spikeWatch` e `spikeUnary`, nos dois planos. |
-| Q14 — recurso `session` sai do parâmetro `sessionId`? | **Sim** (confirmado): com `sessionId: string` de topo o Gateway resolve o recurso; o lookup `agent: Agent` também **não passa no gerador** fora do monorepo (mensagem verbatim no [M9](#m9)). |
+| Q14 — recurso `session` sai do parâmetro `sessionId`? | **Sim** (confirmado): com `sessionId: string` de topo o Gateway resolve o recurso; o lookup `agent: Agent` também **não passa no gerador** fora do monorepo (mensagem verbatim no [M9](#m9--sessionid-string-×-lookup-agent)). |
 
 ## Método
 
@@ -154,7 +154,7 @@ Empacotados em `out/a/pkg/lib/` (não versionado): `lib/index.js` (Host ESM,
 
 - Na instância: `strictRegistered = false` em 10/10 endpoints (SRC), e as
   medições M1–M10 fecham iguais às do Plano A exceto o M8 (o fio não tem codec:
-  tipos errados passam — ver [M8](#m8)).
+  tipos errados passam — ver [M8](#m8--validação-a-×-b)).
 
 ## Plano C — sem Typert (análise, não exercitado)
 

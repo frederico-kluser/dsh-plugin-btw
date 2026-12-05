@@ -233,7 +233,7 @@ mesmos `id` do corpus. O que já está provado: o renderizador recebe Markdown p
 
 ```bash
 # offline (10 suítes; exige checkout buildado do DSH)
-DSH_CHECKOUT=/home/ondokai/Projects/deepseek-harness pnpm run test:security
+DSH_CHECKOUT=<checkout-do-DSH> pnpm run test:security
 
 # corpus (um "id" por payload)
 grep -c '"id":' test/fixtures/security/xss.json test/fixtures/security/markdown-images.json test/fixtures/security/prompt-injection.json
@@ -246,5 +246,5 @@ grep -cE "eval\(|new Function|dangerouslySetInnerHTML|document.write" lib/client
 grep -cE "fetch\(|node:http|node:https|node:net|child_process" lib/index.js
 
 # estática completa do projeto
-DSH_CHECKOUT=/home/ondokai/Projects/deepseek-harness pnpm run check:all
+DSH_CHECKOUT=<checkout-do-DSH> pnpm run check:all
 ```
