@@ -131,9 +131,15 @@ describe('promote-errors: mapeamento real de falhas e recusas', { skip }, () => 
   })
 
   it('(h) subagent-session, exchange-not-found e status().promotion', async () => {
+    // O filho fica PENDURADO de propósito: um filho local é descartado quando a
+    // ativação assenta, e a sessão de subagente precisa estar viva para o teste.
     const composition = await createPromoteComposition({
-      script: [text('parent reply'), text('side answer'), text('child done')],
-      repeatLast: true,
+      script: [
+        text('parent reply'),
+        text('side answer'),
+        { blocks: [{ type: 'text', text: 'child hanging' }], hang: true },
+      ],
+      config: { promotion: { delivery: 'caller' } },
     })
     try {
       const parent = await composition.createParent('errors-parent')
@@ -143,10 +149,9 @@ describe('promote-errors: mapeamento real de falhas e recusas', { skip }, () => 
       // Troca inexistente NESTA sessão.
       const missing = await rejectionOf(composition.promote(String(parent.id), 'exchange-that-does-not-exist'))
       assert.equal(isRefusal(missing, 'btw/invalid-request', 'exchange-not-found'), true)
-      // Sessão de subagente como `sessionId`.
+      // Sessão de subagente como `sessionId` (filho vivo).
       const receipt = await composition.promote(String(parent.id), exchange.id)
-      await composition.waitForSubagentEnd(receipt.childId)
-      assert.notEqual(composition.agentOf(receipt.childId), undefined)
+      assert.notEqual(composition.agentOf(receipt.childId), undefined, 'o filho pendurado segue vivo')
       assert.equal((await composition.status(receipt.childId)).promotion, 'unavailable')
       const subagentSession = await rejectionOf(composition.promote(receipt.childId, exchange.id))
       assert.equal(isRefusal(subagentSession, 'btw/subagent-unsupported', 'subagent-session'), true)

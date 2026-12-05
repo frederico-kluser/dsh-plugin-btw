@@ -104,13 +104,14 @@ describe('promote-running-parent: D-06 — pai running vira snapshot textual', {
       await sending
       await composition.waitForSubagentEnd(receipt.childId)
 
-      const child = composition.agentOf(receipt.childId)
-      assert.notEqual(child, undefined)
-      if (child === undefined) return
-      assert.equal(child.session.header.isSeeded, true)
-      const inherited = (child.session as unknown as { readonly inheritedEventCount?: unknown }).inheritedEventCount
+      const childSession = composition.sessionOf(receipt.childId)
+      assert.notEqual(childSession, undefined)
+      if (childSession === undefined) return
+      const childHeader = (childSession as { readonly header: { readonly isSeeded?: boolean } }).header
+      assert.equal(childHeader.isSeeded, true)
+      const inherited = (childSession as { readonly inheritedEventCount?: unknown }).inheritedEventCount
       assert.equal(inherited, completedPrefix.length, 'a semente vai só até o último turn/end')
-      const childEvents = composition.eventsOf(child.session)
+      const childEvents = composition.eventsOf(childSession)
       const seed = childEvents.slice(0, completedPrefix.length)
       assert.equal(String(seed.at(-1)?.type), 'turn/end', 'a semente termina num turno concluído')
       const inProgressStart = composition.eventsOf(parent.session)
@@ -174,13 +175,14 @@ describe('promote-running-parent: D-06 — pai running vira snapshot textual', {
       await sending
       await composition.waitForSubagentEnd(receipt.childId)
 
-      const child = composition.agentOf(receipt.childId)
-      assert.notEqual(child, undefined)
-      if (child === undefined) return
-      assert.equal(child.session.header.isSeeded, false, 'sem turno concluído não há semente')
-      const inherited = (child.session as unknown as { readonly inheritedEventCount?: unknown }).inheritedEventCount
+      const childSession = composition.sessionOf(receipt.childId)
+      assert.notEqual(childSession, undefined)
+      if (childSession === undefined) return
+      const childHeader = (childSession as { readonly header: { readonly isSeeded?: boolean } }).header
+      assert.equal(childHeader.isSeeded, false, 'sem turno concluído não há semente')
+      const inherited = (childSession as { readonly inheritedEventCount?: unknown }).inheritedEventCount
       assert.equal(inherited, 0)
-      const promptText = composition.eventsOf(child.session)
+      const promptText = composition.eventsOf(childSession)
         .filter(event => event.type === 'user/message')
         .map(userMessageText)
         .join('\n')

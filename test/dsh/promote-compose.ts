@@ -92,6 +92,13 @@ export interface PromoteComposition {
   createParent(id?: string): Promise<Agent>
   /** Agente VIVO por id de sessão (`ctx.agents.get`), se ainda existir. */
   agentOf(sessionId: string): Agent | undefined
+  /**
+   * Sessão capturada do filho promovido. Um filho local é DESCARTADO quando a
+   * ativação assenta naturalmente (`ctx.agents.get` passa a `undefined`), então
+   * a referência da `Session` é capturada no `subagent/start`/`session/event`;
+   * ela continua legível (log/cabeçalho) depois do dispose.
+   */
+  sessionOf(sessionId: string): unknown | undefined
   /** Capacidade ocupada/limite da árvore do agente (`ctx.subagents.capacityOf`). */
   capacityOf(agent: Agent): { readonly running: number, readonly limit: number }
   /** Enfileira uma mensagem do usuário e espera o turno assentar. */
@@ -301,6 +308,8 @@ export async function createPromoteComposition(options: PromoteComposeOptions): 
   })
   let adapterRegistered: (() => void) | undefined
   const logs: string[] = []
+  /** Referências de `Session` capturadas antes do dispose natural do filho. */
+  const sessions = new Map<string, unknown>()
   const logWaiters: Waiter<string>[] = []
   const settledChildren = new Map<string, Record<string, unknown>>()
   const endWaiters: Waiter<Record<string, unknown>>[] = []
@@ -324,6 +333,7 @@ export async function createPromoteComposition(options: PromoteComposeOptions): 
 
   const onSessionEvent = (session: unknown, event: unknown): void => {
     const sessionId = String((session as { readonly id?: unknown } | undefined)?.id ?? '')
+    if (sessionId !== '' && session !== undefined) sessions.set(sessionId, session)
     const captured: PromoteSessionEvent = {
       type: String((event as { readonly type?: unknown } | undefined)?.type ?? ''),
       seq: (event as { readonly seq?: unknown } | undefined)?.seq,
@@ -348,6 +358,14 @@ export async function createPromoteComposition(options: PromoteComposeOptions): 
       endWaiters.splice(endWaiters.indexOf(waiter), 1)
       waiter.resolve(record)
     }
+  }
+
+  const onSubagentStart = (payload: unknown): void => {
+    const record = (typeof payload === 'object' && payload !== null ? payload : {}) as Record<string, unknown>
+    const id = String(record['id'] ?? '')
+    if (id === '') return
+    const agent = surface.agents.get(id) as { readonly session?: unknown } | undefined
+    if (agent?.session !== undefined) sessions.set(id, agent.session)
   }
 
   const surface = ctx as unknown as {
@@ -424,6 +442,7 @@ export async function createPromoteComposition(options: PromoteComposeOptions): 
     // Observadores de diagnóstico/eventos (antes de qualquer turno).
     ctx.logger.exporter({ export: onLog })
     surface.on('session/event', onSessionEvent)
+    surface.on('subagent/start', onSubagentStart)
     surface.on('subagent/end', onSubagentEnd)
     adapterRegistered = scripted.register(ctx, ['mock'])
 
@@ -468,6 +487,11 @@ export async function createPromoteComposition(options: PromoteComposeOptions): 
       },
       agentOf(sessionId: string): Agent | undefined {
         return surface.agents.get(sessionId) as Agent | undefined
+      },
+      sessionOf(sessionId: string): unknown | undefined {
+        const captured = sessions.get(sessionId)
+        if (captured !== undefined) return captured
+        return (surface.agents.get(sessionId) as { readonly session?: unknown } | undefined)?.session
       },
       capacityOf(agent: Agent): { readonly running: number, readonly limit: number } {
         return (ctx as unknown as {

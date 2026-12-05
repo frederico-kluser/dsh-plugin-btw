@@ -22,6 +22,14 @@ import type { PromoteSessionEvent } from './promote-compose.ts'
 
 const skip = promoteSkip()
 
+/** Cabeçalho da sessão do filho (subconjunto lido pelo teste). */
+interface ChildHeader {
+  readonly origin?: string
+  readonly delegationDepth?: number
+  readonly parentSession?: unknown
+  readonly isSeeded?: boolean
+}
+
 /** Denial textual do sandbox em modo `read-only` (modelo do DSH). */
 const READ_ONLY_DENIAL = '[sandbox: file access denied under read-only mode]'
 /** Texto do DSH para a tentativa de escalonamento rejeitada pelo pino `never`. */
@@ -85,17 +93,16 @@ describe('promote-permissions: R8 — promoção nunca amplia permissões', { sk
       const exchange = await composition.ask(String(parent.id), 'posso escrever no repo?')
       const receipt = await composition.promote(String(parent.id), exchange.id)
       await composition.waitForSubagentEnd(receipt.childId)
-      const child = composition.agentOf(receipt.childId)
-      assert.notEqual(child, undefined, 'o filho promovido tem de existir no ctx.agents')
-      if (child === undefined) return
-
-      const header = child.session.header
+      const childSession = composition.sessionOf(receipt.childId)
+      assert.notEqual(childSession, undefined, 'a sessão do filho promovido tem de ser capturada')
+      if (childSession === undefined) return
+      const header = (childSession as { readonly header: ChildHeader }).header
       assert.equal(header.origin, 'subagent')
       assert.equal(header.delegationDepth, 1)
       assert.equal(header.parentSession, parent.session.id)
       assert.equal(header.isSeeded, true, 'o pai tinha turno concluído ⇒ a semente do fork existe')
 
-      const events = composition.eventsOf(child.session)
+      const events = composition.eventsOf(childSession)
       const approval = events.find(event => event.type === 'approval/policy' && dataOf(event)['source'] === 'delegation')
       assert.notEqual(approval, undefined, 'o log do filho tem approval/policy de delegação')
       assert.equal(dataOf(approval)['policy'], 'never')
@@ -103,8 +110,8 @@ describe('promote-permissions: R8 — promoção nunca amplia permissões', { sk
       const sandbox = events.find(event => event.type === 'sandbox/mode' && dataOf(event)['source'] === 'delegation')
       assert.notEqual(sandbox, undefined, 'o log do filho herda o sandbox/mode do pai')
       assert.equal(dataOf(sandbox)['mode'], 'read-only')
-      assert.equal(composition.approvalOverrideOf(child.session), 'never')
-      assert.equal(composition.sandboxOverrideOf(child.session), 'read-only')
+      assert.equal(composition.approvalOverrideOf(childSession), 'never')
+      assert.equal(composition.sandboxOverrideOf(childSession), 'read-only')
     } finally {
       await composition.close()
     }
@@ -135,14 +142,14 @@ describe('promote-permissions: R8 — promoção nunca amplia permissões', { sk
       const exchange = await composition.ask(String(parent.id), 'escreva o arquivo')
       const receipt = await composition.promote(String(parent.id), exchange.id)
       await composition.waitForSubagentEnd(receipt.childId)
-      const child = composition.agentOf(receipt.childId)
-      assert.notEqual(child, undefined)
-      if (child === undefined) return
+      const childSession = composition.sessionOf(receipt.childId)
+      assert.notEqual(childSession, undefined)
+      if (childSession === undefined) return
 
       await assert.rejects(readFile(blocked, 'utf8'), isEnoent, 'o arquivo NÃO pode existir')
-      const results = toolResults(composition.eventsOf(child.session))
+      const results = toolResults(composition.eventsOf(childSession))
       assert.equal(results.some(value => value.includes(READ_ONLY_DENIAL)), true, results.join('\n'))
-      assert.equal(composition.sandboxOverrideOf(child.session), 'read-only')
+      assert.equal(composition.sandboxOverrideOf(childSession), 'read-only')
     } finally {
       await composition.close()
     }
@@ -178,13 +185,13 @@ describe('promote-permissions: R8 — promoção nunca amplia permissões', { sk
         const exchange = await composition.ask(String(parent.id), 'tente escrever com permissão extra')
         const receipt = await composition.promote(String(parent.id), exchange.id)
         await composition.waitForSubagentEnd(receipt.childId)
-        const child = composition.agentOf(receipt.childId)
-        assert.notEqual(child, undefined)
-        if (child === undefined) return
+        const childSession = composition.sessionOf(receipt.childId)
+        assert.notEqual(childSession, undefined)
+        if (childSession === undefined) return
 
         await assert.rejects(readFile(blocked, 'utf8'), isEnoent, 'o arquivo NÃO pode existir')
         assert.equal(consulted, false, 'o pino approval/policy never resolve ANTES de qualquer answerer')
-        const childEvents = composition.eventsOf(child.session)
+        const childEvents = composition.eventsOf(childSession)
         const results = toolResults(childEvents)
         const text = results.join('\n')
         assert.equal(text.includes(ESCALATION_DENIAL), true, text)

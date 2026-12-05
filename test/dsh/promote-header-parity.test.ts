@@ -46,9 +46,9 @@ describe('promote-header-parity: RC-12 — mesmo header do pai', { skip }, () =>
       const exchange = await composition.ask(String(parent.id), 'veja o estado')
       const receipt = await composition.promote(String(parent.id), exchange.id)
       await composition.waitForSubagentEnd(receipt.childId)
-      const child = composition.agentOf(receipt.childId)
-      assert.notEqual(child, undefined)
-      if (child === undefined) return
+      const childSession = composition.sessionOf(receipt.childId)
+      assert.notEqual(childSession, undefined)
+      if (childSession === undefined) return
 
       // Paridade campo a campo (config + adapterDefaults + tools na ordem).
       const sessionModule = composition.dsh.session as unknown as {
@@ -56,7 +56,7 @@ describe('promote-header-parity: RC-12 — mesmo header do pai', { skip }, () =>
         canonicalHeader(header: unknown): unknown
       }
       const parentHeader = parent.session.requestHeader()
-      const childHeader = child.session.requestHeader()
+      const childHeader = (childSession as { requestHeader(): unknown }).requestHeader()
       assert.notEqual(parentHeader, undefined, 'o pai já fez um pedido')
       assert.notEqual(childHeader, undefined, 'o filho já fez o 1.º pedido')
       const equal = sessionModule.headerEquals(parentHeader, childHeader)
@@ -71,9 +71,9 @@ describe('promote-header-parity: RC-12 — mesmo header do pai', { skip }, () =>
       assert.equal(equal, true)
 
       // Eventos do filho DEPOIS da semente.
-      const inherited = (child.session as unknown as { readonly inheritedEventCount?: unknown }).inheritedEventCount
+      const inherited = (childSession as { readonly inheritedEventCount?: unknown }).inheritedEventCount
       const seedLength = typeof inherited === 'number' ? inherited : 0
-      const childOwn = composition.eventsOf(child.session).slice(seedLength)
+      const childOwn = composition.eventsOf(childSession).slice(seedLength)
       const headers = childOwn.filter(event => event.type === 'request/header')
       assert.equal(headers.length > 0, true, 'o filho precisa registrar request/header')
       assert.equal(dataOf(headers[0])['reason'], 'resume', 'a 1.ª requisição de um fork semeado é resume')
