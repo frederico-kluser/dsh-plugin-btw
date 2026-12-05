@@ -39,7 +39,7 @@ function gatedTool(name: string, started: Signal, gate: Gate): ToolFixtureOption
   return {
     name,
     description: `Tool ${name} that runs until the test releases its gate.`,
-    parameters: { ms: { type: 'number', description: 'milliseconds' } },
+    parameters: { ms: { type: 'string', description: 'milliseconds' } },
     async execute() {
       started.signal()
       await gate.until
@@ -53,7 +53,7 @@ function instantTool(name: string): ToolFixtureOptions {
   return {
     name,
     description: `Tool ${name} that resolves immediately.`,
-    parameters: { ms: { type: 'number', description: 'milliseconds' } },
+    parameters: { ms: { type: 'string', description: 'milliseconds' } },
     async execute() {
       return [{ type: 'text', text: `${name} done` }]
     },

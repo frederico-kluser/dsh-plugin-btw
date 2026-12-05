@@ -50,7 +50,7 @@ function gatedTool(name: string, started: Signal, gate: Gate): ToolFixtureOption
   return {
     name,
     description: `Tool ${name} that runs until the test releases its gate.`,
-    parameters: { ms: { type: 'number', description: 'milliseconds' } },
+    parameters: { ms: { type: 'string', description: 'milliseconds' } },
     async execute() {
       started.signal()
       await gate.until
@@ -64,7 +64,7 @@ function instantTool(name: string): ToolFixtureOptions {
   return {
     name,
     description: `Tool ${name} that resolves immediately.`,
-    parameters: { ms: { type: 'number', description: 'milliseconds' } },
+    parameters: { ms: { type: 'string', description: 'milliseconds' } },
     async execute() {
       return [{ type: 'text', text: `${name} done` }]
     },
@@ -200,7 +200,7 @@ describe('C2 lote paralelo parcial real', { skip: skipWorld }, () => {
         {
           name: 'fast',
           description: 'Resolves immediately.',
-          parameters: { ms: { type: 'number', description: 'ms' } },
+          parameters: { ms: { type: 'string', description: 'ms' } },
           async execute() {
             fastStarted.signal()
             return [{ type: 'text' as const, text: 'fast done' }]
@@ -250,7 +250,7 @@ describe('C2 lote paralelo parcial real', { skip: skipWorld }, () => {
       assert.equal(wirePairingOk(lateralBody.messages).ok, true, JSON.stringify(wirePairingOk(lateralBody.messages)))
       assert.match(lastWireText(lateralBody), /e agora\?/)
       assert.equal('tool_choice' in lateralBody, false)
-      t.diagnostic(`C2 tools=${JSON.stringify((lateralBody.tools ?? []).map(tool => (tool as { name: string }).name))}`)
+      t.diagnostic(`C2 tools=${JSON.stringify(((lateralBody.tools ?? []) as readonly { name: string }[]).map(tool => tool.name))}`)
 
       slowGate.release()
       slow2Gate.release()

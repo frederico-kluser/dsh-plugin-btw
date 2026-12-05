@@ -16,7 +16,7 @@
  */
 
 import assert from 'node:assert/strict'
-import type { BtwChunk } from '../../src/shared/wire.ts'
+import type { BtwChunk } from '../../../src/shared/wire.ts'
 
 /** Handle do gerador devolvido por `BtwCore.ask()`. */
 export type BtwStream = AsyncGenerator<BtwChunk, void, void>
