@@ -1,0 +1,535 @@
+{
+  "state": {
+    "summary": {
+      "mode": "live",
+      "route": "openrouter-http",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "provider": "Wafer",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "scale": 1,
+      "prefixTokens": 50000,
+      "seed": 20261205,
+      "runTag": "mx9nqlby-nf4",
+      "finishedAt": "2026-12-05T01:06:22.894Z",
+      "exitCode": 0,
+      "ledger": {
+        "capUsd": 2,
+        "spentUsd": 1.15653355,
+        "calls": 1408
+      },
+      "records": 113,
+      "invalidReps": 7,
+      "pricing": {
+        "prompt": 5.03e-8,
+        "completion": 4.8e-7,
+        "cacheRead": 1.8e-8
+      },
+      "resultsFile": "/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/cache/results/live-openrouter-deepseek-deepseek-v4-1-flash.jsonl",
+      "deviation": "rota OpenRouter autorizada pelo titular; usage/custo vêm da resposta HTTP (não do adaptador DSH)"
+    }
+  },
+  "decision": {
+    "a0": {
+      "omit": {
+        "n": 10,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0.9963084855776437,
+        "p10": 0.9955987251479739,
+        "min": 0.9955987251479739,
+        "max": 0.9976180040779771,
+        "mean": 0.9964554444242602,
+        "best3": 0.9983714170868989,
+        "cost": 0.030660573400000002,
+        "ttfbMedian": 700.5629790000003,
+        "values": [
+          0.9963369963369964,
+          0.9962602274237333,
+          0.9962799748182911,
+          0.9970173072173566,
+          0.9960805205677538,
+          0.9959759702488795,
+          0.9970407987934096,
+          0.9963459196102314,
+          0.9955987251479739,
+          0.9976180040779771
+        ]
+      },
+      "passExcl": {
+        "n": 10,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0.9964541002663792,
+        "p10": 0.9950959893556358,
+        "min": 0.9950959893556358,
+        "max": 0.9976427648087598,
+        "mean": 0.9964972181588223,
+        "best3": 0.9978064910072444,
+        "cost": 0.0290446456,
+        "ttfbMedian": 701.5886039999896,
+        "values": [
+          0.9956365016125972,
+          0.9975609756097561,
+          0.9972759310410515,
+          0.9959949650989816,
+          0.9976427648087598,
+          0.9971931030532165,
+          0.9968466316292404,
+          0.995663750475466,
+          0.9950959893556358,
+          0.9960615689035179
+        ]
+      },
+      "firstOmit": {
+        "n": 10,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0.9963084855776437,
+        "p10": 0.9955987251479739,
+        "min": 0.9955987251479739,
+        "max": 0.9976180040779771,
+        "mean": 0.9964554444242602,
+        "best3": 0.9983714170868989,
+        "cost": 0.030660573400000002,
+        "ttfbMedian": 700.5629790000003,
+        "values": [
+          0.9963369963369964,
+          0.9962602274237333,
+          0.9962799748182911,
+          0.9970173072173566,
+          0.9960805205677538,
+          0.9959759702488795,
+          0.9970407987934096,
+          0.9963459196102314,
+          0.9955987251479739,
+          0.9976180040779771
+        ]
+      },
+      "firstPass": {
+        "n": 10,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0.9964541002663792,
+        "p10": 0.9950959893556358,
+        "min": 0.9950959893556358,
+        "max": 0.9976427648087598,
+        "mean": 0.9964972181588223,
+        "best3": 0.9978064910072444,
+        "cost": 0.0290446456,
+        "ttfbMedian": 701.5886039999896,
+        "values": [
+          0.9956365016125972,
+          0.9975609756097561,
+          0.9972759310410515,
+          0.9959949650989816,
+          0.9976427648087598,
+          0.9971931030532165,
+          0.9968466316292404,
+          0.995663750475466,
+          0.9950959893556358,
+          0.9960615689035179
+        ]
+      }
+    },
+    "a5": {
+      "n": 5,
+      "invalid": 0,
+      "invalidReasons": [],
+      "median": 0.9973615777385494,
+      "p10": 0.9971740624761323,
+      "min": 0.9971740624761323,
+      "max": 0.9977782419627428,
+      "mean": 0.997388349780379,
+      "best3": 0.9973615777385494,
+      "cost": 0.0048991137999999995,
+      "ttfbMedian": 709.7866669999203,
+      "values": [
+        0.9977782419627428,
+        0.9973615777385494,
+        0.9971740624761323,
+        0.997237937405947,
+        0.9973899293185239
+      ]
+    },
+    "a30": {
+      "n": 5,
+      "invalid": 0,
+      "invalidReasons": [],
+      "median": 0.9964304701146807,
+      "p10": 0.9962137147665124,
+      "min": 0.9962137147665124,
+      "max": 0.9969266011262766,
+      "mean": 0.9965319809101596,
+      "best3": 0.9964304701146807,
+      "cost": 0.004878604999999999,
+      "ttfbMedian": 688.1824590000324,
+      "values": [
+        0.9963179884388652,
+        0.9962137147665124,
+        0.9964304701146807,
+        0.9969266011262766,
+        0.9967711301044634
+      ]
+    },
+    "toolsOmitted": {
+      "n": 5,
+      "invalid": 0,
+      "invalidReasons": [],
+      "median": 0,
+      "p10": 0,
+      "min": 0,
+      "max": 0,
+      "mean": 0,
+      "best3": 0,
+      "cost": 0.013327027100000001,
+      "ttfbMedian": 1173.6169169999193,
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "q5": {
+      "delta": 0.00014561468873541816,
+      "decision": "D1 (omitir sessionId)",
+      "threshold": 0.05
+    },
+    "adr06": {
+      "decision": "D0 (anexar/fundir)",
+      "poolDelta": -0.00015669086125502663,
+      "anyBadScenario": false,
+      "scenarios": {
+        "b-live": {
+          "n": 7,
+          "d0Median": 0.9491255674316821,
+          "d1Median": 0.9909457505896675,
+          "deltaMedian": 0.04202043182828319,
+          "scriptOk": 7,
+          "tailKinds": [
+            "user"
+          ],
+          "cost": 0.0152938306,
+          "ttfbMedian": 714.6216039999854
+        },
+        "c": {
+          "n": 7,
+          "d0Median": 0.9971359835032649,
+          "d1Median": 0.9957773804542169,
+          "deltaMedian": -0.0002664714012567959,
+          "scriptOk": 7,
+          "tailKinds": [
+            "assistant-open"
+          ],
+          "cost": 0.015465409000000003,
+          "ttfbMedian": 667.3067499998724
+        },
+        "d": {
+          "n": 0,
+          "d0Median": null,
+          "d1Median": null,
+          "deltaMedian": null,
+          "scriptOk": 0,
+          "tailKinds": [],
+          "cost": 0,
+          "ttfbMedian": null
+        },
+        "e": {
+          "n": 7,
+          "d0Median": 0.994661144149108,
+          "d1Median": 0.994504453287853,
+          "deltaMedian": 0.00024539019117597594,
+          "scriptOk": 7,
+          "tailKinds": [
+            "tool-result"
+          ],
+          "cost": 0.0139837357,
+          "ttfbMedian": 824.0848749999423
+        },
+        "b-hold": {
+          "n": 7,
+          "d0Median": 0.9489234123739438,
+          "d1Median": 0.9909113333206838,
+          "deltaMedian": 0.041977041506156554,
+          "scriptOk": 7,
+          "tailKinds": [
+            "user"
+          ],
+          "cost": 0.014984516699999999,
+          "ttfbMedian": 715.6569999998901
+        }
+      },
+      "framing": "d0"
+    },
+    "adr03": {
+      "decision": "✅ confirmado",
+      "confirmed": true,
+      "a0Median": 0.9963084855776437,
+      "toolsOmittedMedian": 0,
+      "r3AtRisk": false
+    },
+    "adr05": {
+      "decision": "abortar no 1.º tool-call-delta (sem `none`)",
+      "noneCalls": 10,
+      "noneToolAttempts": 0,
+      "noneMedian": 0.5001051147137491,
+      "a0Median": 0.9963084855776437
+    },
+    "f4": {
+      "n": 20,
+      "toolAttemptRate": 0,
+      "medianOutputChars": 93.5,
+      "pt": {
+        "n": 10,
+        "toolAttemptRate": 0,
+        "medianOutputChars": 86,
+        "medianOutputTokens": 89.5,
+        "finishes": [
+          "stop"
+        ]
+      },
+      "en": {
+        "n": 10,
+        "toolAttemptRate": 0,
+        "medianOutputChars": 99.5,
+        "medianOutputTokens": 91,
+        "finishes": [
+          "stop"
+        ]
+      },
+      "noneAttempts": 0
+    },
+    "maxTokens": {
+      "chosen": 1024,
+      "recommended": 1536,
+      "needs16384": false,
+      "ladder": [
+        {
+          "maxTokens": 1024,
+          "n": 5,
+          "stops": 5,
+          "stopRate": 1,
+          "medianOutput": 67,
+          "medianReasoning": 39
+        },
+        {
+          "maxTokens": 2048,
+          "n": 5,
+          "stops": 5,
+          "stopRate": 1,
+          "medianOutput": 77,
+          "medianReasoning": 57
+        },
+        {
+          "maxTokens": 4096,
+          "n": 5,
+          "stops": 5,
+          "stopRate": 1,
+          "medianOutput": 48,
+          "medianReasoning": 21
+        },
+        {
+          "maxTokens": 8192,
+          "n": 5,
+          "stops": 5,
+          "stopRate": 1,
+          "medianOutput": 79,
+          "medianReasoning": 56
+        }
+      ]
+    },
+    "effort": {
+      "inherited": 0.9963084855776437,
+      "low": 0,
+      "off": 0,
+      "lowAggregate": {
+        "n": 5,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0,
+        "p10": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "best3": 0,
+        "cost": 0.013279809699999999,
+        "ttfbMedian": 1249.2135830000043,
+        "values": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "offAggregate": {
+        "n": 5,
+        "invalid": 0,
+        "invalidReasons": [],
+        "median": 0,
+        "p10": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "best3": 0,
+        "cost": 0.0132332482,
+        "ttfbMedian": 1250.7222919999622,
+        "values": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "q6": {
+      "nLateral": 5,
+      "nControl": 5,
+      "medianLateral": 0.9984779299847792,
+      "medianControl": 0.9986837336182064,
+      "delta": -0.00020580363342714847,
+      "cacheReadLateral": 52352,
+      "cacheReadControl": 52352
+    },
+    "k2": {
+      "k2": 0.9,
+      "k2capped": true,
+      "basis": 0.9983714170868989,
+      "p10": 0.9955987251479739,
+      "waitMs": 0,
+      "waitCandidates": [
+        {
+          "delayMs": 0,
+          "median": 0.9963084855776437
+        },
+        {
+          "delayMs": 5000,
+          "median": 0.9973615777385494
+        },
+        {
+          "delayMs": 30000,
+          "median": 0.9964304701146807
+        }
+      ]
+    },
+    "k2Open": {
+      "k2": 0.9,
+      "k2capped": true,
+      "basis": 0.9971359835032649,
+      "guaranteed": true,
+      "framing": "d0"
+    },
+    "controls": {
+      "c0": {
+        "pass": true,
+        "attempts": 2,
+        "hitRates": [
+          0.9997326509567277
+        ]
+      },
+      "c1": {
+        "firstCacheRead": 0,
+        "pass": true
+      },
+      "c2": {
+        "identical": true,
+        "systemEqual": true,
+        "toolsEqual": true,
+        "commonMessages": 16,
+        "parentMessages": 16,
+        "lateralMessages": 18,
+        "expectedLastMessage": 18,
+        "reasons": []
+      },
+      "c3": {
+        "measured": true,
+        "inputPlusReadFirst": 52366,
+        "inputPlusReadSecond": 52366,
+        "delta": 0,
+        "cacheReadIncreasing": true,
+        "cacheReadNonDecreasing": true,
+        "firstHitRate": 0.997288316846809,
+        "cacheWriteZero": true,
+        "reasoningTokensAbsent": false
+      }
+    },
+    "q11": [
+      {
+        "model": "deepseek/deepseek-v4.1-flash",
+        "accepted": true,
+        "finishKind": "stop",
+        "usage": {
+          "inputTokens": 26,
+          "outputTokens": 3,
+          "cacheReadTokens": 128,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 1
+        },
+        "usd": 0.0000050518
+      },
+      {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "accepted": true,
+        "finishKind": "stop",
+        "usage": {
+          "inputTokens": 154,
+          "outputTokens": 3,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 1
+        },
+        "usd": 0.000007044
+      },
+      {
+        "model": "deepseek/deepseek-v4-pro",
+        "accepted": false,
+        "finishKind": "error",
+        "error": "HTTP OpenRouter answered HTTP 404",
+        "usd": 0
+      }
+    ],
+    "invalid": [
+      {
+        "repId": "f2-d-1",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      },
+      {
+        "repId": "f2-d-2",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      },
+      {
+        "repId": "f2-d-3",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      },
+      {
+        "repId": "f2-d-4",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      },
+      {
+        "repId": "f2-d-5",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      },
+      {
+        "repId": "f2-d-6",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      },
+      {
+        "repId": "f2-d-7",
+        "phase": "F2",
+        "reason": "HTTP OpenRouter answered HTTP 400"
+      }
+    ],
+    "counts": {
+      "records": 113,
+      "valid": 106
+    }
+  }
+}

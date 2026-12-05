@@ -1,11 +1,12 @@
 {
   "generatedBy": "spikes/cache/fixtures.ts",
   "phase": "q11",
-  "model": "deepseek-flash",
-  "mode": "mock",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "mode": "live",
+  "route": "openrouter-http",
+  "provider": "Wafer",
   "prefixTokens": 50000,
-  "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
-  "generatedAt": "2026-12-04T23:44:06.411Z",
+  "generatedAt": "2026-12-05T01:07:28.267Z",
   "records": [
     {
       "repId": "q11",
@@ -13,37 +14,39 @@
       "valid": true,
       "candidates": [
         {
-          "model": "deepseek-flash",
+          "model": "deepseek/deepseek-v4.1-flash",
           "accepted": true,
           "finishKind": "stop",
           "usage": {
-            "inputTokens": 3,
-            "outputTokens": 2
+            "inputTokens": 26,
+            "outputTokens": 3,
+            "cacheReadTokens": 128,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
           },
-          "usd": 0.0000016499999999999999
+          "usd": 0.0000050518
         },
         {
-          "model": "deepseek-v4-flash",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
           "accepted": true,
           "finishKind": "stop",
           "usage": {
-            "inputTokens": 3,
-            "outputTokens": 2
+            "inputTokens": 154,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
           },
-          "usd": 0.0000016499999999999999
+          "usd": 0.000007044
         },
         {
-          "model": "deepseek-v4-pro",
-          "accepted": true,
-          "finishKind": "stop",
-          "usage": {
-            "inputTokens": 3,
-            "outputTokens": 2
-          },
-          "usd": 0.0000016499999999999999
+          "model": "deepseek/deepseek-v4-pro",
+          "accepted": false,
+          "finishKind": "error",
+          "usd": 0
         }
       ],
-      "durationMs": 186
+      "durationMs": 1252
     }
   ]
 }

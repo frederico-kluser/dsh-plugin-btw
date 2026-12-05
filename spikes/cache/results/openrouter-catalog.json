@@ -1,0 +1,341 @@
+{
+  "fetchedAt": "2026-12-04T23:59:55.119Z",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "basePricing": {
+    "prompt": 5.03e-8,
+    "completion": 4.8e-7,
+    "cacheRead": 1.8e-8
+  },
+  "endpoints": [
+    {
+      "provider": "Baidu",
+      "model": "Baidu | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 5.01e-8,
+        "completion": 2.004e-7,
+        "cacheRead": 1.002e-9
+      }
+    },
+    {
+      "provider": "Wafer",
+      "model": "Wafer | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 5.03e-8,
+        "completion": 4.8e-7,
+        "cacheRead": 1.8e-8
+      }
+    },
+    {
+      "provider": "Alibaba",
+      "model": "Alibaba | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1000000,
+      "pricing": {
+        "prompt": 9e-8,
+        "completion": 3.6e-7,
+        "cacheRead": 1.8e-9
+      }
+    },
+    {
+      "provider": "InferenceNet",
+      "model": "InferenceNet | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1040000,
+      "pricing": {
+        "prompt": 1.03e-7,
+        "completion": 6e-7,
+        "cacheRead": 8e-9
+      }
+    },
+    {
+      "provider": "InferenceNet",
+      "model": "InferenceNet | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1040000,
+      "pricing": {
+        "prompt": 1.03e-7,
+        "completion": 6e-7,
+        "cacheRead": 8e-9
+      }
+    },
+    {
+      "provider": "DeepInfra",
+      "model": "DeepInfra | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.12e-7,
+        "completion": 3.36e-7,
+        "cacheRead": 3.36e-9
+      }
+    },
+    {
+      "provider": "River",
+      "model": "River | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.2e-7,
+        "completion": 4.8e-7,
+        "cacheRead": 2.4e-9
+      }
+    },
+    {
+      "provider": "Relace",
+      "model": "Relace | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.2e-7,
+        "completion": 5e-7,
+        "cacheRead": 3e-9
+      }
+    },
+    {
+      "provider": "Reka",
+      "model": "Reka | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.2e-7,
+        "completion": 6.4e-7,
+        "cacheRead": 8e-9
+      }
+    },
+    {
+      "provider": "CoreWeave",
+      "model": "CoreWeave | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.3e-7,
+        "completion": 5.9e-7,
+        "cacheRead": 2e-9
+      }
+    },
+    {
+      "provider": "DeepInfra",
+      "model": "DeepInfra | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.4e-7,
+        "completion": 4.2e-7,
+        "cacheRead": 4.2e-9
+      }
+    },
+    {
+      "provider": "Fireworks",
+      "model": "Fireworks | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.5e-7,
+        "completion": 6e-7,
+        "cacheRead": 3e-9
+      }
+    },
+    {
+      "provider": "Wafer",
+      "model": "Wafer | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.9e-7,
+        "completion": 6.5e-7,
+        "cacheRead": 1.2e-8
+      }
+    },
+    {
+      "provider": "Cohere",
+      "model": "Cohere | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 1.95e-7,
+        "completion": 6.6e-7,
+        "cacheRead": 3e-9
+      }
+    },
+    {
+      "provider": "Ionstream",
+      "model": "Ionstream | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 2e-7,
+        "completion": 7e-7,
+        "cacheRead": 1e-8
+      }
+    },
+    {
+      "provider": "DeepInfra",
+      "model": "DeepInfra | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 2.1e-7,
+        "completion": 6.3e-7,
+        "cacheRead": 6.3e-9
+      }
+    },
+    {
+      "provider": "Crusoe",
+      "model": "Crusoe | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 2.117e-7,
+        "completion": 8.76e-7,
+        "cacheRead": 5.11e-9
+      }
+    },
+    {
+      "provider": "Mancer 2",
+      "model": "Mancer 2 | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 2.125e-7,
+        "completion": 7.5e-7,
+        "cacheRead": 7.5e-8
+      }
+    },
+    {
+      "provider": "DigitalOcean",
+      "model": "DigitalOcean | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 2.25e-7,
+        "completion": 9e-7,
+        "cacheRead": 4.5e-9
+      }
+    },
+    {
+      "provider": "Makora",
+      "model": "Makora | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 2.6e-7,
+        "completion": 0.00000117,
+        "cacheRead": 5.8e-9
+      }
+    },
+    {
+      "provider": "Featherless",
+      "model": "Featherless | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 262144,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 3e-8
+      }
+    },
+    {
+      "provider": "Google",
+      "model": "Google | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 3e-8
+      }
+    },
+    {
+      "provider": "BaseTen",
+      "model": "BaseTen | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 7e-9
+      }
+    },
+    {
+      "provider": "Together",
+      "model": "Together | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 6e-9
+      }
+    },
+    {
+      "provider": "SiliconFlow",
+      "model": "SiliconFlow | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 6e-9
+      }
+    },
+    {
+      "provider": "Modal",
+      "model": "Modal | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 3e-8
+      }
+    },
+    {
+      "provider": "BaseTen",
+      "model": "BaseTen | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 7e-9
+      }
+    },
+    {
+      "provider": "Parasail",
+      "model": "Parasail | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 6e-9
+      }
+    },
+    {
+      "provider": "Fireworks",
+      "model": "Fireworks | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 6e-9
+      }
+    },
+    {
+      "provider": "Venice",
+      "model": "Venice | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1000000,
+      "pricing": {
+        "prompt": 3e-7,
+        "completion": 0.0000012,
+        "cacheRead": 7.5e-9
+      }
+    },
+    {
+      "provider": "Together",
+      "model": "Together | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 3.75e-7,
+        "completion": 0.0000015,
+        "cacheRead": 7.5e-9
+      }
+    },
+    {
+      "provider": "Parasail",
+      "model": "Parasail | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 4.5e-7,
+        "completion": 0.0000018,
+        "cacheRead": 9e-9
+      }
+    },
+    {
+      "provider": "Fireworks",
+      "model": "Fireworks | deepseek/deepseek-v4.1-flash-20260910",
+      "contextLength": 1048576,
+      "pricing": {
+        "prompt": 4.5e-7,
+        "completion": 0.0000018,
+        "cacheRead": 9e-9
+      }
+    }
+  ]
+}
