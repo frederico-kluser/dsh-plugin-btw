@@ -121,7 +121,7 @@ test('cada fase da suíte exporta default run(h) e meta.name = nome do arquivo',
 test('groups.txt lista cada fase exatamente uma vez e cobre as 12 fases', () => {
   const groups = readGroups()
   const listed = groups.flatMap((group) => group.phases)
-  assert.deepEqual([...listed].sort(), EXPECTED_PHASES, 'groups.txt ⇔ fases oficiais da F5-02')
+  assert.deepEqual([...listed].sort(), [...EXPECTED_PHASES].sort(), 'groups.txt ⇔ fases oficiais da F5-02')
   assert.equal(new Set(listed).size, listed.length, 'groups.txt sem fase duplicada')
   assert.deepEqual([...phaseFiles()].sort(), [...EXPECTED_PHASES].sort(), 'scripts/e2e/suite/phases/ tem exatamente as fases oficiais')
 })
