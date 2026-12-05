@@ -533,7 +533,7 @@ status_cmd() {
   fda=denied
   ls "$EXT_ROOT" >/dev/null 2>&1 && fda=ok
   git_state=denied
-  if [ -d "$REPO/.git" ] && git -C "$REPO" ls-remote origin HEAD >/dev/null 2>&1; then
+  if [ -e "$REPO/.git" ] && git -C "$REPO" ls-remote origin HEAD >/dev/null 2>&1; then
     git_state=ok
   fi
   eval "key_value=\${$KEYVAR:-}"

@@ -209,7 +209,7 @@ else
   printf 'plist=absent\n'
 fi
 if [ -f "$HOME/.ssh/dsh-btw-nightly_ed25519" ]; then printf 'key=present\n'; else printf 'key=absent\n'; fi
-if [ -d "/Volumes/Ext2TB/State/dsh-plugin-btw/live/repo/.git" ]; then printf 'clone=present\n'; else printf 'clone=absent\n'; fi
+if [ -e "/Volumes/Ext2TB/State/dsh-plugin-btw/live/repo/.git" ]; then printf 'clone=present\n'; else printf 'clone=absent\n'; fi
 if [ -d "/Volumes/Ext2TB/State/dsh-plugin-btw/live/disabled" ]; then printf 'paused=yes\n'; fi
 PROBE
 }
@@ -251,7 +251,7 @@ do_probe() {
     printf '%s\n' "$out" >&2
     die "não consegui falar com $HOST por SSH (BatchMode)" "confira o alias SSH 'macmini' e a chave do Acer (scripts/remote/preflight.sh)" 3
   fi
-  printf '%s\n' "$out" | parse_probe
+  parse_probe <<<"$out"
   [ -n "$PROBE_USER" ] && [ -n "$PROBE_HOME" ] || die "o probe do Mac não devolveu user/home" "verifique o SSH e rode --plan de novo" 3
   PROBE_OFFSET=$(tz_offset_minutes "$PROBE_TZ") || die "fuso do Mac inesperado: '$PROBE_TZ'" "confira 'date +%z' no Mac" 3
   if [ "$PROBE_USER" != "minim1" ] && [ "${ALLOW_ANY_USER:-0}" != "1" ]; then
@@ -429,7 +429,7 @@ for d in "$LIVE/bin" "$LIVE/reports" "$LIVE/logs" "$LIVE/alerts" "$LAUNCHD_DIR";
 done
 
 hdr "2. Clone dedicado e ref"
-if [ -d "$REPO/.git" ]; then
+if [ -e "$REPO/.git" ]; then
   ok "clone dedicado $REPO"
 else
   mkdir -p "$LIVE"
@@ -511,7 +511,12 @@ else
 fi
 LOADED=0
 sudo launchctl print "system/$LABEL" >/dev/null 2>&1 && LOADED=1
-if [ "$LOADED" = 1 ] && [ "$CHANGED_PLIST" = 0 ]; then
+PAUSED=0
+[ -f "$LIVE/disabled" ] && PAUSED=1
+if [ "$PAUSED" = 1 ] && [ "$LOADED" = 0 ]; then
+  ok "serviço PAUSADO (marcador $LIVE/disabled): agendamento continua desligado"
+  printf '  ATENÇÃO: ative só com --enable (HITL nº 2 de gasto recorrente)\n'
+elif [ "$LOADED" = 1 ] && [ "$CHANGED_PLIST" = 0 ]; then
   ok "job já carregado; nada a fazer (idempotente)"
 else
   if [ "$(lock_recent)" = 1 ]; then
@@ -526,12 +531,15 @@ else
   else
     err "launchctl bootstrap falhou (ver: sudo launchctl print system/$LABEL)"
   fi
+  rm -f "$LIVE/disabled"
+  PAUSED=0
 fi
-rm -f "$LIVE/disabled"
-STATE_LINE=$(sudo launchctl print "system/$LABEL" 2>/dev/null | awk -F'= ' '/^\tstate =/{print $2; exit}')
-[ "$STATE_LINE" = "not running" ] && ok "state=not running (agendado para $JOBMODE em hora local)" || warn "state=${STATE_LINE:-desconhecido}"
-NEXT=$(sudo launchctl print "system/$LABEL" 2>/dev/null | sed -n 's/.*[Nn]ext run time = //p' | head -n 1)
-[ -n "$NEXT" ] && printf '  próxima execução (launchd): %s\n' "$NEXT"
+if [ "$PAUSED" = 0 ]; then
+  STATE_LINE=$(sudo launchctl print "system/$LABEL" 2>/dev/null | awk -F'= ' '/^\tstate =/{print $2; exit}')
+  [ "$STATE_LINE" = "not running" ] && ok "state=not running (agendado para $JOBMODE em hora local)" || warn "state=${STATE_LINE:-desconhecido}"
+  NEXT=$(sudo launchctl print "system/$LABEL" 2>/dev/null | sed -n 's/.*[Nn]ext run time = //p' | head -n 1)
+  [ -n "$NEXT" ] && printf '  próxima execução (launchd): %s\n' "$NEXT"
+fi
 
 hdr "Resumo"
 if [ "$FAIL" = 0 ]; then ok "serviço instalado (HITL nº 1). O AGENDAMENTO só gasta com o HITL nº 2 (gasto recorrente)."; else err "há itens ERR acima"; fi
@@ -593,7 +601,7 @@ node_field() { # $1 = line key (node=, fda=, …) of stdin text $2
 hdr "1. Estado e clone"
 ls "$EXT" >/dev/null 2>&1 && ok "$EXT acessível (TCC/FDA)" || err "sem acesso a $EXT na sessão SSH (interruptor do Remote Login?)"
 [ -d "$LIVE" ] && ok "$LIVE" || err "$LIVE ausente (rode --apply)"
-[ -d "$REPO/.git" ] && ok "clone dedicado $REPO" || err "clone dedicado ausente $REPO"
+[ -e "$REPO/.git" ] && ok "clone dedicado $REPO" || err "clone dedicado ausente $REPO"
 if [ -f "$LIVE/ref" ]; then
   R=$(cat "$LIVE/ref")
   if [ "$R" = "main" ]; then ok "ref instalada: main"; else warn "ref instalada: $R (≠ main — validação pré-merge provisória; reaplique --apply sem --ref após o merge)"; fi
@@ -601,7 +609,7 @@ else
   err "arquivo $LIVE/ref ausente"
   R=${REF:-main}
 fi
-if [ -d "$REPO/.git" ]; then
+if [ -e "$REPO/.git" ]; then
   if git -C "$REPO" ls-remote --heads origin "$R" 2>/dev/null | grep -q .; then
     ok "origin/$R existe no remoto"
     HEAD_SHA=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || printf 'none')
@@ -796,10 +804,13 @@ do_run_now() {
   if [ -z "$now" ] || [ "$now" = "$before" ]; then
     die "nenhum relatório novo em 900 s" "verifique sudo launchctl print system/$LABEL e $LIVE/logs" 1
   fi
-  local ts out
+  local ts prefix out
   ts=${now%.json}
-  case "$ts" in dry-*) ts=${ts#dry-} ;; esac
-  out=$("${SSH_BASE[@]}" "$HOST" "cat $LIVE/logs/$ts.out 2>/dev/null" 2>/dev/null || true)
+  prefix=''
+  case "$ts" in
+    dry-*) prefix=dry-; ts=${ts#dry-} ;;
+  esac
+  out=$("${SSH_BASE[@]}" "$HOST" "cat $LIVE/logs/$prefix$ts.out 2>/dev/null" 2>/dev/null || true)
   hdr "resultado"
   printf '%s\n' "$out" | grep -E '^LIVE_RESULT ' | tail -n 1 || true
   printf 'report=%s/%s\n' "$LIVE/reports" "$now"
