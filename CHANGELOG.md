@@ -18,6 +18,23 @@ ADRs) é a entrega inicial.
 <!--
   [Unreleased]: https://github.com/frederico-kluser/dsh-plugin-btw/compare/v0.1.0...HEAD
 -->
+## [0.2.0] - 2026-12-05
+
+### Features
+- **client:** redesign the side-question card to match the DSH dock (#61) ([1269ffa](https://github.com/frederico-kluser/dsh-plugin-btw/commit/1269ffa))
+
+### Bug Fixes
+- **client:** shorten the expanded tab title (#64) ([91d5052](https://github.com/frederico-kluser/dsh-plugin-btw/commit/91d5052))
+- **client:** keep the card still under the pointer so clicks land (#63) ([e2af918](https://github.com/frederico-kluser/dsh-plugin-btw/commit/e2af918))
+- **client:** stop repeating the dock frame's title in the expanded view (#62) ([a8fd392](https://github.com/frederico-kluser/dsh-plugin-btw/commit/a8fd392))
+
+### Documentation
+- **readme:** add the demo GIF, highlights and a screenshot walkthrough (#65) ([d401261](https://github.com/frederico-kluser/dsh-plugin-btw/commit/d401261))
+- **f5-09:** add post-release monitoring, upstream drafts and repros (#60) ([f765e27](https://github.com/frederico-kluser/dsh-plugin-btw/commit/f765e27))
+
+### Tests
+- **f4-04:** add dsh-v0.2.3-alpha.4 to the compatibility matrix (#66) ([0dfa1b0](https://github.com/frederico-kluser/dsh-plugin-btw/commit/0dfa1b0))
+
 ## [0.1.0] - 2026-12-05
 
 ### Features
