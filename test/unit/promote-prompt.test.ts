@@ -231,7 +231,7 @@ describe('promote-prompt: funções puras do E.3', () => {
     assert.equal(count('</side-exchange>'), 1)
     assert.equal(count('<main-turn-snapshot>'), 1)
     assert.equal(count('</main-turn-snapshot>'), 1)
-    assert.equal(count('<exchange'), 1, 'a troca injetada não pode fabricar um <exchange>')
+    assert.equal(count('<exchange'), 0, 'a troca injetada não pode fabricar um <exchange>')
     assert.ok(task.includes('&lt;/q>') && task.includes('&lt;exchange'))
   })
 
