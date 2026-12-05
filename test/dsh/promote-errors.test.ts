@@ -160,7 +160,7 @@ describe('promote-errors: mapeamento real de falhas e recusas', { skip }, () => 
     }
   })
 
-  it('(j) filho que falha: nenhum unhandledRejection e 1 warn', async () => {
+  it('(j) filho que falha: nenhum unhandledRejection e 1 linha de conclusão', async () => {
     const unhandled: unknown[] = []
     const onUnhandled = (reason: unknown): void => { unhandled.push(reason) }
     process.on('unhandledRejection', onUnhandled)
@@ -178,14 +178,25 @@ describe('promote-errors: mapeamento real de falhas e recusas', { skip }, () => 
       await composition.send(parent, 'primeira pergunta')
       const exchange = await composition.ask(String(parent.id), 'o filho vai falhar')
       const receipt = await composition.promote(String(parent.id), exchange.id)
-      await composition.waitForSubagentEnd(receipt.childId)
-      const warn = await composition.waitForLog(line => line.startsWith('[dsh-btw]') && line.includes('failed'), 30_000)
-      assert.equal(warn.includes(`promotion child ${receipt.childId} failed`), true, warn)
-      assert.equal(warn.includes('child model failure'), false, 'o warn não pode vazar conteúdo do filho')
+      const ended = await composition.waitForSubagentEnd(receipt.childId)
+      assert.equal(ended['stopReason'], 'error', 'o turno do filho termina em erro')
+      // Neste DSH a falha do TURNO é capturada como `stopReason: 'error'` (o
+      // `activation.result` RESOLVE); o handler de rejeição → warn só dispara
+      // em falha de captura/teardown e está coberto no unit test com uma
+      // ativação que rejeita. Aqui a prova é: NENHUM unhandledRejection e UMA
+      // linha de conclusão do promoter, com o stopReason e sem conteúdo.
+      const line = await composition.waitForLog(
+        value => value.startsWith('[dsh-btw]') && value.includes('promotion child'),
+        30_000,
+      )
+      assert.equal(line.includes(`promotion child ${receipt.childId} finished: error`), true, line)
+      assert.equal(line.includes('child model failure'), false, 'a linha não pode vazar conteúdo do filho')
       await tick()
-      assert.deepEqual(unhandled, [], 'falha de captura do filho não pode virar unhandledRejection')
-      const promoterWarns = composition.logs.filter(line => line.startsWith('[dsh-btw]') && line.includes('promotion child'))
-      assert.equal(promoterWarns.length, 1, promoterWarns.join('\n'))
+      assert.deepEqual(unhandled, [], 'falha do filho não pode virar unhandledRejection')
+      const promoterLines = composition.logs.filter(value => value.startsWith('[dsh-btw]') && value.includes('promotion child'))
+      assert.equal(promoterLines.length, 1, promoterLines.join('\n'))
+      const warns = composition.logs.filter(value => value.startsWith('[dsh-btw]') && value.includes('failed'))
+      assert.deepEqual(warns, [], 'captura que RESOLVE não produz warn (só a rejeição)')
     } finally {
       await composition.close()
       process.off('unhandledRejection', onUnhandled)

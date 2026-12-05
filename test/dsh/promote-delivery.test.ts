@@ -32,6 +32,11 @@ function sourceKind(event: PromoteSessionEvent): unknown {
   return typeof source === 'object' && source !== null ? (source as { readonly kind?: unknown }).kind : undefined
 }
 
+/** Nº de `request/header` da sessão — mede as requisições REAIS do pai. */
+function headerCount(composition: Awaited<ReturnType<typeof createPromoteComposition>>, session: unknown): number {
+  return composition.eventsOf(session).filter(event => event.type === 'request/header').length
+}
+
 /** Espera um `user/message` do pai com o `source.kind` pedido (determinístico). */
 async function waitForParentSource(
   composition: Awaited<ReturnType<typeof createPromoteComposition>>,
@@ -67,14 +72,14 @@ describe('promote-delivery: D-06 (parent × caller)', { skip }, () => {
       await composition.send(parent, 'primeira pergunta')
       assert.equal((await composition.status(String(parent.id))).promotionDelivery, 'parent')
       const exchange = await composition.ask(String(parent.id), 'resuma o estado')
-      const before = composition.adapter.calls.length
+      const before = headerCount(composition, parent.session)
       const receipt = await composition.promote(String(parent.id), exchange.id)
       await composition.waitForSubagentEnd(receipt.childId)
       const settled = await waitForParentSource(composition, String(parent.id), 'subagent-settled')
       assert.equal(sourceKind(settled), 'subagent-settled')
       await (parent as unknown as { whenIdle(): Promise<void> }).whenIdle()
       await tick()
-      const extra = composition.adapter.calls.length - before
+      const extra = headerCount(composition, parent.session) - before
       t.diagnostic(`delivery=parent requisições extras do pai = ${extra}`)
       assert.equal(extra, 1, `'parent' tem de acordar o pai exatamente 1 vez (extra=${extra})`)
       const parentEvents = composition.eventsOf(parent.session)
@@ -98,12 +103,12 @@ describe('promote-delivery: D-06 (parent × caller)', { skip }, () => {
       await composition.send(parent, 'primeira pergunta')
       assert.equal((await composition.status(String(parent.id))).promotionDelivery, 'caller')
       const exchange = await composition.ask(String(parent.id), 'resuma o estado')
-      const before = composition.adapter.calls.length
+      const before = headerCount(composition, parent.session)
       const receipt = await composition.promote(String(parent.id), exchange.id)
       await composition.waitForSubagentEnd(receipt.childId)
       await (parent as unknown as { whenIdle(): Promise<void> }).whenIdle()
       await tick()
-      const extra = composition.adapter.calls.length - before
+      const extra = headerCount(composition, parent.session) - before
       t.diagnostic(`delivery=caller requisições extras do pai = ${extra}`)
       assert.equal(extra, 0, `'caller' NÃO pode acordar o pai (extra=${extra})`)
       const parentEvents = composition.eventsOf(parent.session)
