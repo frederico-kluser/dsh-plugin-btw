@@ -617,34 +617,47 @@ async function runE6(page) {
   await lib.waitFor(async () => (await page.locator(overlay).count()) === 0, 3000)
 
   // P2: troca de sessão sem vazar estado (key = sessionId).
+  //
+  // A sidebar-right MANTÉM o corpo visitado montado através da troca de sessão
+  // (documentado em `openContent`); o que o P2 exige é: (a) o painel VISÍVEL na
+  // sessão B mostra B (sem texto/estado de A) e (b) o corpo de A não é
+  // destruído pela troca. Por isso "visível" é medido por `getClientRects()`,
+  // nunca pelo primeiro nó do DOM (o corpo retido de A vem antes).
   const sessionA = await lib.sessionIdOf(page)
   const created = await lib.newSession(page)
   const sessionB = created.sessionId ?? (await lib.sessionIdOf(page))
   gate('E6 P2 sessão nova criada para o teste de vazamento', created.via !== 'none' && sessionB !== sessionA, JSON.stringify(created))
   const cardInB = await lib.waitFor(async () => (await page.locator('[data-btw-card]').count()) === 1, 10000)
-  if (sessionB !== null && cardInB) {
+  if (sessionB !== null && sessionB !== sessionA && cardInB) {
     await page.locator('[data-btw-card] [data-testid="btw-expand"]').click()
-    await lib.waitFor(async () => (await page.locator(surface).count()) === 1, 6000)
-    const leak = await page.evaluate((questionOfA) => {
-      const expanded = document.querySelector('[data-btw-expanded][data-btw-surface="sidebar-float"]')
-      const text = expanded?.innerText ?? ''
-      return { sessionAttr: expanded?.getAttribute('data-btw-session') ?? null, leaksA: questionOfA === '' ? false : text.includes(questionOfA), text: text.slice(0, 160) }
-    }, questionA)
-    gate('E6 P2(A) abre no B sem vazar o estado de A (key=sessionId)', leak.sessionAttr === sessionB && !leak.leaksA, JSON.stringify(leak))
-    const backToA = await lib.clickSession(page, sessionA)
-    const survived = backToA
-      ? await lib.waitFor(async () => {
-        const state = await page.evaluate(() => {
-          const expanded = document.querySelector('[data-btw-expanded][data-btw-surface="sidebar-float"]')
-          return { present: expanded !== null, sessionAttr: expanded?.getAttribute('data-btw-session') ?? null }
-        })
-        return state.present && state.sessionAttr === sessionA
-      }, 8000)
-      : false
-    gate('E6 P2(A) o float de A sobrevive à volta da troca de sessão', backToA && survived, `backToA=${backToA} survived=${survived}`)
-    record('E6 P2', { sessionA, sessionB, leak, backToA, survived })
+    // Espera o painel da sessão B ficar VISÍVEL com os params de B.
+    const panels = await lib.waitFor(async () => {
+      return page.evaluate((expected) => {
+        const all = [...document.querySelectorAll('[data-btw-expanded][data-btw-surface="sidebar-float"]')]
+        const visible = all.filter((node) => node.getClientRects().length > 0)
+        return visible.length === 1 && visible[0].getAttribute('data-btw-session') === expected
+      }, sessionB)
+    }, 10000, 150)
+    const panelsState = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('[data-btw-expanded][data-btw-surface="sidebar-float"]')]
+      return all.map((node) => ({
+        session: node.getAttribute('data-btw-session'),
+        visible: node.getClientRects().length > 0,
+        text: (node.innerText ?? '').slice(0, 160),
+      }))
+    })
+    const visibleB = panelsState.find((panel) => panel.visible === true) ?? null
+    const retainedA = panelsState.some((panel) => panel.session === sessionA)
+    const leaksA = visibleB === null || visibleB.session !== sessionB || (questionA !== '' && visibleB.text.includes(questionA))
+    gate(
+      'E6 P2(A) o painel visível na sessão B é o de B (key=sessionId, sem vazamento)',
+      panels && visibleB !== null && !leaksA,
+      JSON.stringify({ panelsState, questionA }),
+    )
+    gate('E6 P2(A) o corpo de A sobrevive à troca de sessão (retido montado)', retainedA, JSON.stringify(panelsState.map((panel) => ({ session: panel.session, visible: panel.visible }))))
+    record('E6 P2', { sessionA, sessionB, created, panelsState, retainedA, visibleB, leaksA })
   } else {
-    gate('E6 P2(A) sessão nova criada para o teste de vazamento', false, `sessionB=${sessionB} cardInB=${cardInB}`)
+    gate('E6 P2(A) sessão nova criada para o teste de vazamento', false, JSON.stringify({ created, sessionB, sessionA, cardInB }))
   }
 
   // P3: reload — A fecha (efêmero), B some (estado em memória).
@@ -693,6 +706,9 @@ async function runE13(page) {
             : !(rect.bottom <= composerRect.top || rect.top >= composerRect.bottom || rect.right <= composerRect.left || rect.left >= composerRect.right),
       }
     })
+  // `conversation.composer.dock` só existe em `variant === 'composer'` (não no
+  // hero): garante a fase conversa com um turno-pai curto antes do E13.
+  await lib.primeParent(page)
   await lib.clearDraft(page)
   await lib.insertLine(page, '/btw __slow')
   await page.keyboard.press('Enter')
