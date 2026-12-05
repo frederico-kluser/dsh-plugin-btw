@@ -149,6 +149,10 @@ function assertCellInvariants(
 ): void {
   const { composition, parent, chunks, recorder } = run
   const requests = composition.server.requests
+  t.diagnostic(
+    `A trace=${requests.map(request => request.behavior).join('→')}`
+    + ` chunks=${chunks.map(chunk => chunk.kind).join(',')}`,
+  )
   assert.equal(requests.length, 4, `esperava 4 pedidos (3 do pai + lateral), capturei ${requests.length}`)
   assertGrammar(chunks)
   const accepted = asAccepted(chunks)
