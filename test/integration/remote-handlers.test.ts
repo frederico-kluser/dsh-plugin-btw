@@ -492,11 +492,14 @@ it('(13) promote: stub, exchangeId inválido, recibo da porta e falha sem vazar 
   const without = harness()
   assert.equal((await rejection(without.api.promote('S1', 'ex-1'))).code, 'btw/disabled')
   const withPort = harness({ promote: { promote: async () => ({ childId: 'child-1', name: 'btw' }) } })
+  // F2-07: o `promote` só delega para uma troca DESTA sessão (`ownsExchange`).
+  withPort.thread.ring.set('S1', [{ id: 'ex-1', question: 'q', answer: 'a', at: '2026-12-04T00:00:00.000Z', openTurn: false }])
   assert.deepEqual(await withPort.api.promote('S1', 'ex-1'), { childId: 'child-1', name: 'btw' })
   for (const bad of ['', 'a'.repeat(129)]) {
     assert.equal((await rejection(withPort.api.promote('S1', bad))).code, 'btw/invalid-request')
   }
   const failing = harness({ promote: { promote: async () => { throw new Error('boom sk-SECRET') } } })
+  failing.thread.ring.set('S1', [{ id: 'ex-1', question: 'q', answer: 'a', at: '2026-12-04T00:00:00.000Z', openTurn: false }])
   const error = await rejection(failing.api.promote('S1', 'ex-1'))
   assert.equal(error.code, 'btw/internal')
   assert.equal(String(error.message).includes('boom'), false)

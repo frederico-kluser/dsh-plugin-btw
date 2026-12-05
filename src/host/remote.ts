@@ -41,6 +41,7 @@ import { BTW_NAMESPACE } from '../shared/wire.ts'
 import { DEFAULT_BTW_CONFIG } from '../shared/config.ts'
 import type { BtwErrorChunk, BtwErrorDetails } from '../shared/errors.ts'
 import { BtwError, errorChunk } from '../shared/errors.ts'
+import { ownsExchange } from './authz.ts'
 
 /** Teto (em chars) do id de sessão aceito no fio. */
 const SESSION_ID_MAX = 200
@@ -488,6 +489,18 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
     }
     const port = deps.promote
     if (port === undefined) return reject('btw/disabled', PROMOTION_DISABLED_MESSAGE, false, 'promotion-disabled')
+    // F2-07/N5: o id precisa ser de uma troca DESTA sessão. O `thread` é o
+    // único registro de propriedade no Host; quando ele TEM trocas, um id
+    // ausente é positivamente de outra sessão e a recusa é fechada aqui (nada
+    // alheio chega à porta). Com o fio VAZIO não há dado de propriedade a
+    // consultar: a porta de promoção (F3-04) é a dona da precedência das
+    // recusas (parent-not-live, subagent-session, exchange-not-found) e é ela
+    // que valida o id em `findExchange(sessionId, exchangeId)` — preemptá-la
+    // mascararia as recusas de domínio do próprio Host.
+    const knownExchanges = deps.thread?.list(sessionId) ?? []
+    if (knownExchanges.length > 0 && !ownsExchange(knownExchanges, exchangeId)) {
+      return reject('btw/invalid-request', UNKNOWN_EXCHANGE_MESSAGE, false, 'exchange-not-found')
+    }
     try {
       return await port.promote(sessionId, exchangeId)
     } catch (error) {
