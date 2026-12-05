@@ -755,6 +755,7 @@ test('10: Esc local cancela/fecha com preventDefault, fora do corpo não é cons
   const { dom } = handle
   let windowKeydown = 0
   let documentKeydown = 0
+  const windowKeydownStacks: string[] = []
   type AddListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => void
   const originalWindowAdd = dom.window.addEventListener
   const originalDocumentAdd = dom.document.addEventListener
@@ -763,7 +764,10 @@ test('10: Esc local cancela/fecha com preventDefault, fora do corpo não é cons
   const windowRecord = dom.window as unknown as Record<string, unknown>
   const documentRecord = dom.document as unknown as Record<string, unknown>
   windowRecord['addEventListener'] = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => {
-    if (type === 'keydown') windowKeydown += 1
+    if (type === 'keydown') {
+      windowKeydown += 1
+      windowKeydownStacks.push(new Error('keydown em window').stack ?? '')
+    }
     windowAdd(type, listener, options)
   }) satisfies AddListener
   documentRecord['addEventListener'] = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => {
@@ -796,7 +800,7 @@ test('10: Esc local cancela/fecha com preventDefault, fora do corpo não é cons
   const enterFora = await keyDown(sibling, { key: 'Enter' })
   assert.equal(enterFora.defaultPrevented, false, 'Enter nunca é tratado')
 
-  assert.equal(windowKeydown, 0, 'nenhum listener keydown em window')
+  assert.equal(windowKeydown, 0, `nenhum listener keydown em window${windowKeydownStacks.join('\n')}`)
   assert.equal(documentKeydown, 0, 'nenhum listener keydown em document')
   await harness.unmount()
   assert.equal(windowKeydown, 0, 'desmonte também não registra listener global')
