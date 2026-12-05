@@ -1,0 +1,17 @@
+# Lista ORDENADA das fases do E2E de browser do /btw (F2-08).
+#
+# Uma fase por linha; `#` comenta. A suíte `scripts/e2e/run-ui-suite.sh` lê este
+# arquivo quando `PHASES` não vem do ambiente e roda CADA fase numa instância
+# limpa (`E2E_ROOT=$RUN/<fase>`), depois junta os relatórios em `summary.json`.
+# A F2-09 acrescenta as fases avançadas no fim desta lista; `phases/` ⇔ este
+# arquivo é travado por `test/e2e/phases-contract.test.ts`.
+#
+# Todas as fases atuais exigem um servidor limpo por execução (a F5-02 agrupa
+# fases por servidor; as dependências de instância estão no cabeçalho de cada
+# `phases/<nome>.mjs`).
+basic
+reopen
+cancel
+parent-running
+hero
+approval

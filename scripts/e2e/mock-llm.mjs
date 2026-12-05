@@ -367,7 +367,12 @@ function logRequest(n, options, purpose, group, sentinel, messages, lastUserText
     messageCount: messages.length,
     messageShas: messages.map((message) => sha12(JSON.stringify(message))),
     lastRole: last?.role ?? null,
+    // Head e cauda do último user message (≤ 200 cada): o sufixo do `/btw`
+    // começa com o framing fixo `<side-question-context>` (Apêndice E.1), então
+    // a PERGUNTA do teste pode ficar fora dos primeiros 200 caracteres — o
+    // oráculo do fio (b5) confere o token nas duas pontas.
     lastUserText: collapse(lastUserText).slice(0, 200),
+    lastUserTextTail: collapse(lastUserText).slice(-200),
     sentinel,
   })
 }

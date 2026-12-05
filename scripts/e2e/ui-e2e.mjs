@@ -21,8 +21,13 @@
  *   E2E_COLOR_SCHEME default 'dark'.
  *
  * Contrato exportado (consumido por F2-08, F4-04, F5-02, F5-05 — não renomeie):
- *   PHASES = { smoke, discover }      (F2-08 ACRESCENTA chaves)
+ *   PHASES = { smoke, discover }      (objeto MUTÁVEL: os spikes F0-07/F0-10
+ *                                     registram chaves nele; a F2-08 acrescenta o
+ *                                     carregador `scripts/e2e/phases/<nome>.mjs`)
  *   start(options?) ⇒ { browser, context, page }
+ *   track(page)                       liga pageerror/console/response de uma página
+ *                                     EXTRA aos coletores que finish() lê
+ *   newPage(options?) ⇒ { context, page }  = lib/btw-page.newBtwPage + track()
  *   check(name, ok, detail='')        PASS|FAIL, guarda ≤ 400 caracteres
  *   shot(name)                        <OUT_DIR>/<fase>-<name>.png
  *   trace(step)                       linha TRACE + entrada na timeline da página
@@ -33,6 +38,18 @@
  *   finish()                          grava <fase>.report.json e sai 0/1
  *   crash(err, where='')              grava <fase>.crash.json + png e sai 1
  *
+ * F2-08 — fases em arquivo: `PHASE=<nome>` carrega DINAMICAMENTE
+ * `scripts/e2e/phases/<nome>.mjs` (se `PHASES[nome]` ainda não foi registrado).
+ * Cada arquivo exporta `meta = { name, budgetMs }` (watchdog padrão 90 000 ms) e
+ * `run(h)`; o runner aplica o watchdog (crash com diagnóstico), monta o handle
+ * `h = { browser, context, page, env, check, shot, trace, readMockLog, waitForMock,
+ * track, newPage }` com `env = { DSH_URL, E2E_ROOT, E2E_WS, E2E_SESSIONS_DIR,
+ * E2E_MOCK_LOG, OUT_DIR, DSH_CHECKOUT }` e chama `finish()` no fim. A lista
+ * ORDENADA das fases da suíte vive em `scripts/e2e/phases.txt` e o runner da
+ * suíte é `scripts/e2e/run-ui-suite.sh` (uma instância limpa por fase).
+ * Cabeçalho das fases: todas as fases atuais exigem um servidor limpo por
+ * execução (a F5-02 agrupa fases por servidor; ver `phases.txt`).
+ *
  * `finish()` sai 1 se algum check falhou OU houve pageErrors/bootWarnings; console
  * errors são reportados, não reprovam. Aviso do Mac: com o Chrome do SISTEMA o
  * `page.close()`/`context.close()` derrubam o Chrome inteiro — prefira o Chromium
@@ -41,6 +58,10 @@
  */
 import { chromium } from 'playwright-core'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// O leitor do log do mock vive na lib da F2-08 (btw-mock.mjs) e é reexportado
+// aqui para o contrato da F0-06 não mudar: a lib não pode importar este runner
+// (o CLI tem top-level await — uma importação de volta fecharia um ciclo morto).
+import { readMockLog } from './lib/btw-mock.mjs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -141,27 +162,8 @@ export async function trace(step) {
   }
 }
 
-/** Linhas JSON válidas do log do provider falso (linhas inválidas ignoradas). */
-export function readMockLog() {
-  const path = process.env.E2E_MOCK_LOG
-  if (path === undefined || path === '') return []
-  let raw
-  try {
-    raw = readFileSync(path, 'utf8')
-  } catch {
-    return []
-  }
-  const events = []
-  for (const line of raw.split('\n')) {
-    if (line === '') continue
-    try {
-      events.push(JSON.parse(line))
-    } catch {
-      /* linha parcial (append em andamento) é ignorada */
-    }
-  }
-  return events
-}
+/** Linhas JSON válidas do log do provider falso (contrato F0-06; leitor em `btw-mock.mjs`). */
+export { readMockLog }
 
 /** Polling de 100 ms até `pred(log)` devolver algo verdadeiro; senão Erro/Solução. */
 export async function waitForMock(pred, ms = 15000) {
@@ -203,6 +205,64 @@ export function composer(targetPage) {
   return targetPage.locator(COMPOSER_SELECTOR).first()
 }
 
+/**
+ * Liga os coletores do runner a uma página (a principal e as EXTRA das fases).
+ *
+ * `pageerror`/`console`/`response` alimentam os arrays que `finish()` e
+ * `crash()` gravam no relatório; `bootWarnings` reprova a fase.
+ * @param {import('playwright-core').Page} targetPage - página a acompanhar.
+ */
+function attachCollectors(targetPage) {
+  targetPage.on('pageerror', (error) => {
+    pageErrors.push(sanitize(error.stack ?? error).slice(0, 400))
+  })
+  targetPage.on('console', (message) => {
+    const text = sanitize(message.text())
+    consoleMessages.push(`console.${message.type()}: ${text}`)
+    if (message.type() === 'error') consoleErrors.push(text.slice(0, 400))
+    if (BOOT_WARNING_RE.test(text)) bootWarnings.push(text.slice(0, 400))
+  })
+  targetPage.on('response', (response) => {
+    if (response.status() < 400) return
+    try {
+      failedResponses.push(`${response.request().method()} ${new URL(response.url()).pathname}`)
+    } catch {
+      /* URL sintética: sem pathname legível */
+    }
+  })
+}
+
+/**
+ * Liga uma página EXTRA aos coletores que o `finish()` lê (`h.track(page)`).
+ * @param {import('playwright-core').Page} targetPage - página da fase.
+ * @returns {import('playwright-core').Page} a mesma página (para encadear).
+ */
+export function track(targetPage) {
+  attachCollectors(targetPage)
+  return targetPage
+}
+
+/**
+ * Cria um contexto+página com as opções do E2E de browser (`h.newPage`).
+ *
+ * Usa o `newBtwPage` da lib da F2-08 (viewport 1440×900, `locale: 'en-US'`,
+ * painel da sessão desafixado, `colorScheme` opcional) e liga a página aos
+ * coletores do runner com {@link track}. Precisa de `start()` já executado (o
+ * browser é dele).
+ * @param {{ colorScheme?: 'dark' | 'light' | 'no-preference' }} [options] - tema.
+ * @returns {Promise<{ context: import('playwright-core').BrowserContext,
+ *   page: import('playwright-core').Page }>} o contexto e a página.
+ */
+export async function newPage(options = {}) {
+  if (!started) await start()
+  // Import dinâmico: a lib da F2-08 importa `readMockLog` deste módulo (sem ciclo
+  // estático — este arquivo é o "host" do runner, a lib é a camada de cima).
+  const { newBtwPage } = await import('./lib/btw-page.mjs')
+  const { context: extraContext, page: extraPage } = await newBtwPage(browser, options)
+  track(extraPage)
+  return { context: extraContext, page: extraPage }
+}
+
 /** Sobe o browser e instala os coletores + a timeline da página. */
 export async function start(options = {}) {
   if (started) return { browser, context, page }
@@ -238,24 +298,7 @@ export async function start(options = {}) {
     colorScheme: process.env.E2E_COLOR_SCHEME ?? 'dark',
   })
   page = await context.newPage()
-
-  page.on('pageerror', (error) => {
-    pageErrors.push(sanitize(error.stack ?? error).slice(0, 400))
-  })
-  page.on('console', (message) => {
-    const text = sanitize(message.text())
-    consoleMessages.push(`console.${message.type()}: ${text}`)
-    if (message.type() === 'error') consoleErrors.push(text.slice(0, 400))
-    if (BOOT_WARNING_RE.test(text)) bootWarnings.push(text.slice(0, 400))
-  })
-  page.on('response', (response) => {
-    if (response.status() < 400) return
-    try {
-      failedResponses.push(`${response.request().method()} ${new URL(response.url()).pathname}`)
-    } catch {
-      /* URL sintética: sem pathname legível */
-    }
-  })
+  track(page)
 
   // Timeline própria do teste: o compositor e um diálogo entrando/saindo é a única
   // diferença entre "o produto fechou" e "o script errou" num crash.
@@ -390,10 +433,10 @@ async function waitComposer(ms = 30000) {
 
 // --- fases -------------------------------------------------------------------
 /**
- * smoke: a página responde/responde 200, a shell renderiza, o cliente-esqueleto da
- * F0-04 loga `[dsh-btw] ativo`, o log do servidor não tem erro do plugin e o
- * tripwire (pageErrors/bootWarnings) está limpo. O check STUB-ONLY é removido pela
- * F2-02/F2-08.
+ * smoke: a página responde (HTTP < 400), a shell renderiza, o cliente REAL da F2-02
+ * NÃO emite aviso `[dsh-btw]` no console (o check `STUB-ONLY` do cliente-esqueleto
+ * da F0-04 foi removido na F2-08), o log do servidor não tem erro do plugin e o
+ * tripwire (pageErrors/bootWarnings) está limpo.
  */
 async function runSmoke() {
   const bound = await start()
@@ -404,12 +447,17 @@ async function runSmoke() {
 
   const rendered = await waitShell()
   check('a shell renderiza', rendered, rendered ? 'body com texto' : 'body vazio após 60 s')
+  // Espera de observação (não é check): o plugin monta com o compositor, e um
+  // aviso de degradação só pode ser julgado depois disso.
+  await waitComposer()
 
-  const stub = await waitFor(() => consoleMessages.some((line) => line.includes('[dsh-btw] ativo')), 15000)
+  // O cliente real degrada com `console.warn('[dsh-btw] …')` (createWarner); um
+  // boot saudável não emite nenhum aviso do plugin.
+  const warnings = consoleMessages.filter((line) => line.includes('[dsh-btw]'))
   check(
-    'STUB-ONLY (F2-02/F2-08 removem): cliente do plugin ativo',
-    stub,
-    stub ? 'console: [dsh-btw] ativo' : 'console sem [dsh-btw] ativo em 15 s',
+    'nenhum aviso [dsh-btw] no console depois que a shell renderiza',
+    warnings.length === 0,
+    warnings.length === 0 ? '0 avisos do plugin' : warnings.slice(0, 3).join(' | ').slice(0, 200),
   )
 
   const serverErrors = serverLogCount(/dsh-btw.*(error|fail|cannot)|Full diagnostics/i)
@@ -489,6 +537,79 @@ async function runDiscover() {
 }
 
 // --- CLI ---------------------------------------------------------------------
+/**
+ * Resolve a fase: registro no `PHASES` (smoke/discover/spikes) ou IMPORT
+ * DINÂMICO de `scripts/e2e/phases/<nome>.mjs` (fases da F2-08+).
+ * @param {string} phase - nome da fase (`PHASE`).
+ * @returns {Promise<{ run: (h?: object) => Promise<void>, meta: { name: string, budgetMs?: number } }>}
+ */
+async function resolvePhase(phase) {
+  const registered = PHASES[phase]
+  if (registered !== undefined) return { run: registered, meta: { name: phase } }
+  let module
+  try {
+    module = await import(new URL(`./phases/${phase}.mjs`, import.meta.url))
+  } catch (error) {
+    die(
+      `fase desconhecida: ${phase} (${sanitize(error?.message ?? error).slice(0, 120)})`,
+      `use PHASE com uma destas: ${Object.keys(PHASES).join(' | ')} ou um arquivo de scripts/e2e/phases/`,
+      2,
+    )
+  }
+  if (typeof module.default !== 'function') {
+    die(`fase ${phase} sem export default função`, `scripts/e2e/phases/${phase}.mjs exporta meta e default run(h)`, 2)
+  }
+  // Os spikes registram a chave antes de start(): manter o objeto mutável.
+  PHASES[phase] = module.default
+  return { run: module.default, meta: module.meta ?? { name: phase } }
+}
+
+/**
+ * Executa uma fase com o handle do contrato (`h`) e o watchdog de `meta.budgetMs`.
+ * @param {{ run: (h: object) => Promise<void>, meta: { name: string, budgetMs?: number } }} resolved -
+ *   fase resolvida + meta.
+ * @returns {Promise<void>} resolve com o relatório gravado; erro ⇒ `crash()`.
+ */
+async function runPhase(resolved) {
+  const bound = await start()
+  const env = {
+    DSH_URL: process.env.DSH_URL ?? '',
+    E2E_ROOT: process.env.E2E_ROOT ?? '',
+    E2E_WS: process.env.E2E_WS ?? '',
+    E2E_SESSIONS_DIR: process.env.E2E_SESSIONS_DIR ?? '',
+    E2E_MOCK_LOG: process.env.E2E_MOCK_LOG ?? '',
+    OUT_DIR: process.env.OUT_DIR ?? '',
+    DSH_CHECKOUT: process.env.DSH_CHECKOUT ?? '',
+  }
+  const h = {
+    browser: bound.browser,
+    context: bound.context,
+    page: bound.page,
+    env,
+    check,
+    shot,
+    trace,
+    readMockLog,
+    waitForMock,
+    track,
+    newPage,
+  }
+  const budgetMs = typeof resolved.meta.budgetMs === 'number' && resolved.meta.budgetMs > 0 ? resolved.meta.budgetMs : 90000
+  let watchdog
+  const timeout = new Promise((_, reject) => {
+    watchdog = setTimeout(
+      () => reject(new Error(`watchdog de ${budgetMs} ms estourado na fase ${resolved.meta.name}`)),
+      budgetMs,
+    )
+  })
+  try {
+    await Promise.race([resolved.run(h), timeout])
+  } finally {
+    clearTimeout(watchdog)
+  }
+  await finish()
+}
+
 async function main() {
   process.on('unhandledRejection', (error) => {
     void crash(error, 'unhandledRejection')
@@ -500,12 +621,9 @@ async function main() {
     die('DSH_URL ausente', 'rode via scripts/e2e/with-server.sh node scripts/e2e/ui-e2e.mjs', 2)
   }
   const phase = process.env.PHASE ?? 'smoke'
-  const run = PHASES[phase]
-  if (run === undefined) {
-    die(`fase desconhecida: ${phase}`, `use PHASE com uma destas: ${Object.keys(PHASES).join(' | ')}`, 2)
-  }
+  const resolved = await resolvePhase(phase)
   try {
-    await run()
+    await runPhase(resolved)
   } catch (error) {
     await crash(error, `fase ${phase}`)
   }
