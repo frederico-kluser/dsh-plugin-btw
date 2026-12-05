@@ -57,7 +57,7 @@
 
 ```bash
 # MÁQUINA NOVA — clone e recrie as worktrees das branches WIP a partir do origin
-git clone git@github.com:frederik-kluser/dsh-plugin-btw.git ~/Projects/dsh-plugin-btw
+git clone https://github.com/frederik-kluser/dsh-plugin-btw.git ~/Projects/dsh-plugin-btw
 cd ~/Projects/dsh-plugin-btw
 git fetch origin
 # prove que os WIP estão no origin (deve imprimir os 2 SHAs acima):
