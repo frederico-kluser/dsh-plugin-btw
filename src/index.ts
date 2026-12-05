@@ -28,11 +28,13 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import { createBtwRemoteApi } from './host/remote.ts'
 import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
 import { BtwCore } from './host/service.ts'
+import { analyzeConfig, BtwConfigSchema, createConfigReader } from './host/config.ts'
+import type { BtwPluginConfig } from './host/config.ts'
 import { getHomeDir, observeAgentDisposed } from './host/dsh-compat.ts'
 import { createPrivateJsonlPort } from './host/persistence.ts'
 import { createThreadStore } from './host/store.ts'
 import type { BtwThreadStore } from './host/store.ts'
-import { resolveConfig } from './shared/config.ts'
+import type { BtwConfig, DeepPartial } from './shared/config.ts'
 import type {
   BtwAskRequest,
   BtwChunk,
@@ -97,6 +99,20 @@ function logInfoLine(ctx: Context, line: string): void {
   logLine(ctx, line)
 }
 
+/** Linha de ERRO: `ctx.logger.error` (fallback para o canal de aviso). */
+function logErrorLine(ctx: Context, line: string): void {
+  try {
+    const logger = (ctx as unknown as { readonly logger?: { readonly error?: (text: string) => void } }).logger
+    if (logger !== undefined && typeof logger.error === 'function') {
+      logger.error(line)
+      return
+    }
+  } catch {
+    /* diagnóstico nunca derruba o fluxo */
+  }
+  logLine(ctx, line)
+}
+
 /** Extrai `agent.session.id` do payload de `agent/disposed` (nunca lança). */
 function disposedSessionId(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) return undefined
@@ -120,6 +136,12 @@ function disposedSessionId(payload: unknown): string | undefined {
  * binding `typertRemote` que `TypertRemoteService` publica sozinho.
  */
 export class BtwSidecarService extends TypertRemoteService {
+  /**
+   * Schema Cordis da config (F3-06, Plano A): defaults/faixas do §5.4 vêm de
+   * `src/shared/config.ts`; campos voláteis são aplicados sem remontar o plugin.
+   */
+  static Config = BtwConfigSchema
+
   static inject = ['llm', 'agents']
 
   private readonly api: BtwRemoteApi
@@ -132,24 +154,30 @@ export class BtwSidecarService extends TypertRemoteService {
    * Monta o serviço, o núcleo (ou o seam) e a API Remote; registra a limpeza
    * na fibra do Cordis.
    * @param ctx - contexto Cordis do plugin.
-   * @param config - config parcial do `/btw` (o mesmo tipo de `BtwCore`).
+   * @param config - config validada pelo schema (F3-06); um parcial plano
+   *   também é aceito (testes/construção direta, como na F2-01).
    * @param seams - substituições de teste/decomposição (F2-06/F3-01/F3-04).
    */
   constructor(
     ctx: Context,
-    config?: Parameters<typeof resolveConfig>[0],
+    config?: BtwPluginConfig | DeepPartial<BtwConfig>,
     seams: BtwServiceSeams = {},
   ) {
     super(ctx, 'btw', { namespace: 'btw' })
     this.ctxOfPlugin = ctx
-    // F3-01: ponto ÚNICO de leitura da config (a F3-06 troca pelo leitor
-    // reativo). O store e o núcleo compartilham a MESMA instância do fio.
-    const resolved = resolveConfig(config)
-    const getConfig = (): typeof resolved => resolved
+    // F3-06: leitor reativo — cada uso lê o snapshot válido (voláteis valem na
+    // próxima operação). A 1.ª leitura LANÇA `BtwConfigError` se a config for
+    // inválida: só ESTE plugin falha o load, com mensagem acionável.
+    const getConfig = createConfigReader(config, {
+      onInvalid: (error) => { logErrorLine(this.ctxOfPlugin, error.message) },
+      onChange: (keys) => { logInfoLine(this.ctxOfPlugin, `[dsh-btw] config updated: ${keys.join(', ')}`) },
+    })
+    const initial = getConfig()
+    for (const warning of analyzeConfig(initial).warnings) logLine(this.ctxOfPlugin, warning)
     // F3-02 (ADR-09): a persistência é OPT-IN — a porta private-jsonl só é
     // criada no modo explícito; `memory`/`none` nem carregam o módulo no fluxo
     // (e ele nunca é o padrão). `homeDir` é o real do processo (F1-01).
-    const persistence = resolved.persistence === 'private-jsonl'
+    const persistence = initial.persistence === 'private-jsonl'
       ? createPrivateJsonlPort({
           homeDir: getHomeDir(ctx),
           getConfig,
@@ -163,7 +191,8 @@ export class BtwSidecarService extends TypertRemoteService {
       ...(persistence === undefined ? {} : { persistence }),
     })
     this.thread = store
-    this.core = seams.core ?? new BtwCore(ctx, config, {
+    this.core = seams.core ?? new BtwCore(ctx, undefined, {
+      getConfig,
       thread: store,
       onExchangeDone: (sessionId, exchange) => { store.commit(sessionId, exchange) },
     })
