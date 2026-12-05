@@ -208,7 +208,7 @@ describe('f1-real · with-keys (allowlist de ambiente)', () => {
 describe('f1-real · CLI parsing', () => {
   test('--scale multiplica n-idle/n-open/n-follow', async () => {
     const { parseArgs } = await import('../../scripts/live/f1-real.mjs')
-    const options = parseArgs(['--scale', '2', '--dry-run'])
+    const options = parseArgs(['--scale', '2', '--dry-run']) as { nIdle: number; nOpen: number; nFollow: number; scale: number }
     assert.equal(options.nIdle, 20)
     assert.equal(options.nOpen, 10)
     assert.equal(options.nFollow, 8)
@@ -218,7 +218,9 @@ describe('f1-real · CLI parsing', () => {
 
   test('defaults do protocolo F1-10 (K2 0.90, cap 0.50, wait-ms 0, prefix 50000)', async () => {
     const { parseArgs } = await import('../../scripts/live/f1-real.mjs')
-    const options = parseArgs([])
+    const options = parseArgs([]) as {
+      k2: number; capUsd: number; waitMs: number; prefixTokens: number; maxAttempts: number; scenarios: string[]
+    }
     assert.equal(options.k2, 0.9)
     assert.equal(options.capUsd, 0.5)
     assert.equal(options.waitMs, 0)
