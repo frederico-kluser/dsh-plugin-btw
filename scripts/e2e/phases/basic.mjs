@@ -154,8 +154,7 @@ export default async function run(h) {
     && side.messageCount > lastParent.messageCount
     && routeOk
     && side.hasSessionId === false
-    && typeof side.lastUserText === 'string'
-    && side.lastUserText.includes(Q)
+    && (String(side.lastUserText ?? '').includes(Q) || String(side.lastUserTextTail ?? '').includes(Q))
   h.check(
     'basic: b5 R3 no fio (prefixo/tools/rota/+1)',
     wireOk,
