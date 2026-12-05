@@ -35,8 +35,8 @@
       "channel": "alpha",
       "node": "^24.22.3 || >=26.13.1",
       "required": true,
-      "supported": null,
-      "clientSupported": null
+      "supported": true,
+      "clientSupported": false
     },
     {
       "tag": "dsh-v0.2.3-alpha.3",

@@ -44,17 +44,39 @@ Legenda: ✅ passou · ❌ falhou · ⛔ bloqueado (ambiente) · ➖ pulado · �
 
 ## 3. Decisão do `engines.dsh`
 
-> Preenchido após a 1ª rodada medida. A regra é a do ROADMAP F4-04 passo 9: o
-> piso é a **menor versão do train com S1–S4 verdes** tal que todas as
-> intermediárias até o baseline também estejam Host-verdes; teto `<0.3.0-0`
-> (exclui todo `0.3.0-*`, como o ADR-11). O piso é copiado **com o sufixo de
-> prerelease**; a comparação usa `semver.satisfies(…, { includePrerelease: true })`
-> (`packages/boot/app-boot/src/plugin-compatibility.ts` no checkout).
->
-> A decisão pendente é visível pelo exit **2** de `test:compat`; depois de
-> gravada em `matrix.json` + `package.json` (e de `test/unit/package-manifest.test.ts`
-> atualizado), o runner sai 0 quando todas as tags `supported:true` estão verdes
-> em S1–S4 e as `clientSupported:true` em S5.
+**Decidido: `>=0.2.3-alpha.2 <0.3.0-0`** (em `package.json` e no `matrix.json`).
+
+A regra do ROADMAP F4-04 passo 9 foi aplicada com a matriz medida:
+
+- **Piso = `0.2.3-alpha.2`** — menor versão do *train* com **S1–S4 verdes** tal que
+  todas as versões entre ela e o baseline (`alpha.3`) também estejam
+  Host-verdes. O par adjacente `alpha.2` + `alpha.3` fecha o **K7-Host**.
+  `alpha.1` está **abaixo do piso** e não é interpolada (não testada): a matriz a
+  mantém `supported:null` com a nota “só entraria se o piso fosse `rc.5`”.
+- **Teto `<0.3.0-0`** — exclui todo `0.3.0-*` (mesmo critério do ADR-11).
+- **Piso copiado com o sufixo de prerelease** (`0.2.3-alpha.2`, nunca `0.2.3`):
+  `^0.2.3` não aceitaria o prerelease (`0.2.3-alpha.2 < 0.2.3`) e a comparação do
+  DSH usa `semver.satisfies(…, { includePrerelease: true })`
+  (`packages/boot/app-boot/src/plugin-compatibility.ts` no checkout).
+- **Cliente Web só no `alpha.3`**: `clientSupported:true` apenas no baseline.
+  `alpha.2` (e `rc.5`, se medido) fica **Host-only** — a UI Web só existe a partir
+  do `alpha.3`; abaixo disso `/btw …` digitado no compositor vai ao modelo como
+  mensagem comum e o `/btw` só está disponível via `ctx.btw`/headless.
+- **`rc.5` (npm `latest`) fora do range** pela exceção do passo 9: o Host pode
+  até ser verde, mas o cliente é React 18/`ui-slots` sem `dsh.client`; incluir o
+  canal `latest` prometeria uma UI que não funciona. Usuários do npm `latest`
+  precisam de `npm i -g @deepseek-ai/dsh@alpha`.
+- **Prova executável**: `test/compat/host-compatibility-range.test.ts` (aceita
+  `alpha.2`/`alpha.3`/`0.2.3`/`0.2.9`, recusa `< 0.2.3-alpha.2`, `rc.5`,
+  `0.3.0-*` e `1.0.0`, e cruza com o `evaluatePluginCompatibility` real). Sem a
+  decisão gravada, `test:compat` sai **2** (pendente); com ela, sai **0** quando
+  as tags `supported:true` estão verdes em S1–S4 e as `clientSupported:true` em S5.
+
+> **Pendência do titular (registrada):** o padrão aplicado foi “piso = `alpha.2`
+> Host-only”. A alternativa oferecida é subir o piso para `alpha.3` (a 1ª tag com
+> cliente verde), para o manifesto nunca admitir uma versão sem a UI Web —
+> custo: perde-se o Host no `alpha.2` e o K7 de duas versões adjacentes fica sem
+> o par natural.
 
 ## 4. O que quebra e por quê (evidência no DSH do tag)
 
