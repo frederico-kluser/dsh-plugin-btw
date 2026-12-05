@@ -11,7 +11,6 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { act, createElement, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import reactDomClient from 'react-dom/client'
 import { BtwStores, buildRows } from '../../src/client/store.ts'
 import type { BtwObservable, BtwRemoteResult, BtwStoreDeps, BtwView, ThreadedBtwStore } from '../../src/client/store.ts'
 import { en } from '../../src/client/locales.ts'
@@ -33,6 +32,20 @@ interface CardModule {
 /** Forma do módulo de estilos carregado da árvore transpilada. */
 interface StylesModule {
   readonly CARD_CSS: string
+}
+
+/** Módulo do react-dom carregado DEPOIS do jsdom (o React lê `canUseDOM` no import). */
+let reactDomModule: Promise<typeof import('react-dom/client')> | undefined
+
+/**
+ * Carrega `react-dom/client` com o jsdom já instalado: importado no topo do
+ * arquivo, o React veria `canUseDOM=false` e o plugin de `change` cairia no
+ * polyfill de `propertychange` (nenhum `input` dispararia `onChange`).
+ * @returns o módulo pronto para `createRoot`.
+ */
+async function loadReactDom(): Promise<typeof import('react-dom/client')> {
+  if (reactDomModule === undefined) reactDomModule = import('react-dom/client')
+  return reactDomModule
 }
 
 /** Tradutor de teste sobre o dicionário inglês. */
@@ -205,10 +218,11 @@ type CardOverrides = Partial<Pick<BtwCardProps, 'promote' | 'inputActions' | 'in
  */
 async function mountCard(dom: InstalledDom, store: ThreadedBtwStore, overrides: CardOverrides = {}): Promise<CardHarness> {
   const card = await loadClient<CardModule>('src/client/BtwCard.tsx')
+  const { createRoot } = await loadReactDom()
   const counts: HarnessCounts = { cancel: 0, hide: 0, follow: 0, clear: 0, promote: 0, focusAt: 0 }
   const container = dom.document.createElement('div')
   dom.document.body.append(container)
-  const root = reactDomClient.createRoot(container)
+  const root = createRoot(container)
   const props: BtwCardProps = {
     sessionId: store.sessionId,
     useBtw: makeUseBtw(store.view),
