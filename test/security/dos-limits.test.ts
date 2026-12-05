@@ -13,8 +13,11 @@
  *   geradores terminam e os contadores voltam à linha de base;
  * - resposta de 10 MiB em chunks de 1 KiB ⇒ ≤ 262.144 bytes encaminhados, abort
  *   cedo (≤ 258 deltas) e `degraded: 'max-tokens'`;
- * - fluxo infinito / *stall* antes do 1.º chunk ⇒ watchdog em 600.000 ms (relógio
- *   falso) aborta, libera o *slot* e a próxima `ask` funciona;
+ * - fluxo mudo / *stall* antes do 1.º chunk ⇒ o teto de silêncio do 1.º chunk
+ *   (`resilience.firstChunkTimeoutMs`, 180.000 ms) aborta SEM retry, libera o
+ *   *slot* e a próxima `ask` funciona (F4-02); o fluxo que emite o 1.º chunk e
+ *   trava ⇒ o watchdog de duração total (`limits.watchdogMs`, 600.000 ms)
+ *   aborta e libera o *slot* (F1-08) — os dois níveis, ambos no relógio falso;
  * - teto de memória do armazém (60 sessões × 20 trocas de 256 KiB) e do
  *   `InflightTracker` (100 MiB, 1.000 sessões) dentro dos tetos.
  */
@@ -225,7 +228,7 @@ describe('S6: limites DoS', { skip: skipWorld }, () => {
     }
   })
 
-  it('S6-5 watchdog 600.000 ms (relógio falso): fluxo infinito aborta, libera o slot e a próxima ask funciona', async () => {
+  it('S6-5 teto do 1.º chunk (silêncio do provedor, relógio falso): fluxo mudo aborta, libera o slot e a próxima ask funciona', async () => {
     let call = 0
     const composition = await composeLight({ script: [{ blocks: [{ type: 'text', text: 'ok' }] }], repeatLast: true })
     try {
@@ -234,7 +237,7 @@ describe('S6: limites DoS', { skip: skipWorld }, () => {
       const streamSide: NonNullable<BtwCoreDeps['streamSide']> = async function* (prepared, options) {
         call += 1
         if (call === 1) {
-          // Fluxo "infinito": nunca emite chunk e só termina no abort do watchdog.
+          // Fluxo "infinito": nunca emite chunk e só termina no abort do teto do 1.º chunk.
           await new Promise<void>((resolve) => {
             if (options.signal?.aborted === true) { resolve(); return }
             options.signal?.addEventListener('abort', () => { resolve() }, { once: true })
@@ -244,14 +247,46 @@ describe('S6: limites DoS', { skip: skipWorld }, () => {
         yield* prepared.stream(options)
       }
       const core = new BtwCore(composition.ctx, {}, { scheduler: clock, random: () => 0.5, streamSide })
+      const firstChunkMs = DEFAULT_BTW_CONFIG.resilience.firstChunkTimeoutMs
+      assert.equal(firstChunkMs, 180_000, 'default do teto de silêncio do 1.º chunk (F4-02)')
       const pending = drain(core.ask(session.id, 'q'))
-      await clock.untilPending(1)
+      // Espera o timer ESPECÍFICO do teto (o `watchdog` de 600 s também está pendente).
+      await waitFor(() => clock.timers().some(timer => timer.ms === firstChunkMs), 'teto do 1.º chunk armado')
+      await clock.advance(firstChunkMs)
+      const chunks = await pending
+      const error = asError(chunks)
+      assert.equal(error.code, 'btw/provider')
+      assert.match(error.message, /primeiro trecho/u, 'o teto do 1.º chunk responde ANTES do watchdog total')
+      assert.ok(error.message.length <= 300)
+      await waitFor(() => core.activeCount() === 0, 'slot liberado após o teto do 1.º chunk')
+      assert.equal(clock.pending(), 0, 'todos os timers foram desarmados (inclusive o watchdog)')
+      // A próxima ask volta a funcionar (o slot não ficou preso).
+      const next = await drain(core.ask(session.id, 'q'))
+      assert.equal(asDone(next).exchange.answer, 'ok')
+    } finally {
+      await composition.close()
+    }
+  })
+
+  it('S6-5b watchdog de duração total (relógio falso): fluxo que emite o 1.º chunk e trava aborta em 600.000 ms', async () => {
+    const composition = await composeLight({
+      script: [
+        { hang: true, blocks: [{ type: 'text', text: 'parcial' }] },
+        { blocks: [{ type: 'text', text: 'ok' }] },
+      ],
+    })
+    try {
+      const session = idleSession(composition)
+      const clock = new FakeClock()
+      const core = new BtwCore(composition.ctx, {}, { scheduler: clock, random: () => 0.5 })
       assert.equal(WATCHDOG_MS, 600_000)
+      const pending = drain(core.ask(session.id, 'q'))
+      await waitFor(() => clock.timers().some(timer => timer.ms === WATCHDOG_MS), 'watchdog de duração total armado')
       await clock.advance(WATCHDOG_MS)
       const chunks = await pending
       const error = asError(chunks)
       assert.equal(error.code, 'btw/provider')
-      assert.match(error.message, /watchdog/u)
+      assert.match(error.message, /watchdog/u, 'teto absoluto de 600 s')
       assert.ok(error.message.length <= 300)
       await waitFor(() => core.activeCount() === 0, 'slot liberado após o watchdog')
       assert.equal(clock.pending(), 0, 'o timer do watchdog foi desarmado')
