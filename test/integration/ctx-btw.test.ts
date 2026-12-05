@@ -248,8 +248,18 @@ async function createWorld(options: WorldOptions = {}): Promise<World> {
   const ctx = new dsh.cordis.Context()
   const mount = ctx as unknown as MountSurface
   const logs: string[] = []
-  ;(ctx as unknown as { logger: { exporter(exporter: { export(message: unknown): void }): () => void } })
-    .logger.exporter({ export: (message: unknown) => { logs.push(String(message)) } })
+  ;(ctx as unknown as {
+    logger: { exporter(exporter: { export(message: unknown): void }): () => void }
+  }).logger.exporter({
+    // O `ctx.logger` do Cordis entrega um Message com `args`; a linha legível é
+    // a junção dos args string (mesmo formato do `onLog` dos testes da F3-04).
+    export: (message: unknown) => {
+      const args = typeof message === 'object' && message !== null
+        ? (message as { readonly args?: readonly unknown[] }).args ?? []
+        : []
+      logs.push(args.map((arg: unknown) => (typeof arg === 'string' ? arg : String(arg))).join(' '))
+    },
+  })
   if (options.loader !== undefined) {
     const loader = options.loader
     mount.provide('loader', { await: () => loader })
