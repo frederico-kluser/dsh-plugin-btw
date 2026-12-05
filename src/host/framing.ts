@@ -148,12 +148,26 @@ export const FRAMING_TAGS: readonly string[] = Object.freeze([
 ])
 
 /**
- * Regex de referência do Apêndice E.1 (a): `<` seguido, com espaços e `/`
- * opcionais, de uma tag de {@link FRAMING_TAGS} que não continue como palavra
+ * Lookahead de ABERTURA de tag do Apêndice E.1 (a): espaços e `/` opcionais,
+ * uma tag de {@link FRAMING_TAGS} que não continue como palavra
  * (`(?![\w-])`). As alternativas mais longas vêm antes para o grupo casar o
- * nome completo. Global e case-insensitive (`< / Q >` também é escapado).
+ * nome completo. Case-insensitive (`< / Q >` também é escapado).
  */
-const TAG_ESCAPE_RE = /<(?=\s*\/?\s*(?:side-question-context|in-flight|previous-side-exchanges|recent-main-thread|side-exchange|main-turn-snapshot|side-question|exchange|q|a)(?![\w-]))/gi
+const TAG_START_LOOKAHEAD = /^\s*\/?\s*(?:side-question-context|in-flight|previous-side-exchanges|recent-main-thread|side-exchange|main-turn-snapshot|side-question|exchange|q|a)(?![\w-])/iu
+
+/**
+ * Caracteres de abertura cuja normalização **NFKC** é `<` (U+003C): o ASCII
+ * `<`, o `＜` de largura total e o `﹤` pequeno. Um consumidor que normalize o
+ * texto (um parser de tags, por exemplo) os leria como abertura de tag — então
+ * o escape os cobre como se fossem `<` (F5-04, achado F-01).
+ */
+const OPENERS_NFKC_TO_LT = /[<\uFE64\uFF1C]/gu
+
+/** Invisíveis removidos pela normalização do parser de segurança (F-01). */
+const INVISIBLE_CHARS = /[\u0000\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/gu
+
+/** Quantos chars à frente o lookahead examina (tag mais longa + espaços). */
+const TAG_LOOKAHEAD_WINDOW = 96
 
 /** Marcador de texto cortado pelo fim (Apêndice E.1; 12 chars). */
 const TRUNCATED_MARKER = '…[truncated]'
@@ -206,8 +220,11 @@ function resolveLimits(partial: Partial<FramingLimits> | undefined): FramingLimi
 
 /**
  * Escapa as tags estruturais de {@link FRAMING_TAGS} em dados interpolados:
- * troca `<` por `&lt;` quando ele abriria/fecharia uma tag do framing (com `/`
- * e espaços opcionais). Aplica-se a TODO dado do usuário — pergunta, trocas
+ * troca o opener por `&lt;` quando ele abriria/fecharia uma tag do framing
+ * (com `/` e espaços opcionais), INCLUSIVE openers Unicode cuja NFKC é `<`
+ * (`＜`/`﹤`) e com invisíveis (NUL/zero-width/bidi) no meio (F-01): assim uma
+ * contagem de tags sobre o texto normalizado por NFKC vê exatamente a
+ * estrutura esperada. Aplica-se a TODO dado do usuário — pergunta, trocas
  * anteriores, `name`/`argsPreview` de ferramentas, texto parcial e texto
  * reinjetado — e NUNCA ao preâmbulo (regra (a) do Apêndice E.1).
  * @param text - texto potencialmente hostil.
@@ -215,7 +232,11 @@ function resolveLimits(partial: Partial<FramingLimits> | undefined): FramingLimi
  */
 export function escapeFramingTags(text: string): string {
   if (typeof text !== 'string' || text === '') return typeof text === 'string' ? text : ''
-  return text.replace(TAG_ESCAPE_RE, '&lt;')
+  return text.replace(OPENERS_NFKC_TO_LT, (opener: string, offset: number) => {
+    const rest = text.slice(offset + opener.length, offset + opener.length + TAG_LOOKAHEAD_WINDOW)
+    const candidate = rest.normalize('NFKC').replace(INVISIBLE_CHARS, '')
+    return TAG_START_LOOKAHEAD.test(candidate) ? '&lt;' : opener
+  })
 }
 
 /**

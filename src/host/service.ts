@@ -46,7 +46,7 @@ import {
 } from './dsh-compat.ts'
 import type { CompatHandle, DshAgent, SessionSnapshot } from './dsh-compat.ts'
 import { balancedPrefix } from './snapshot.ts'
-import { attachInflightTracker, InflightTracker } from './inflight.ts'
+import { attachInflightTracker, InflightTracker, redactSecrets } from './inflight.ts'
 import type { InflightSummary } from './inflight.ts'
 import { estimateCost, hitRatio, normalizePriceOverride } from './cost.ts'
 import type { PriceTable } from './cost.ts'
@@ -269,6 +269,26 @@ function messageOf(error: unknown): string {
   }
 }
 
+/**
+ * Remove de um texto de DIAGNÓSTICO qualquer eco da pergunta/histórico lateral
+ * (F5-04, achado F-02): uma falha do provedor pode repetir o prompt na
+ * `message`; a `message` do fio e as linhas de log são TEXTO PRÓPRIO e nunca
+ * incluem a pergunta/histórico. Aplica `redactSecrets` (defesa em profundidade
+ * para segredos rotulados) e achata/corta em UMA linha ≤ `max`.
+ * @param text - mensagem crua (ex.: `Error.message` do adaptador).
+ * @param fragments - pergunta e textos do histórico lateral (>= 8 chars).
+ * @param max - teto de chars da linha resultante (padrão 300).
+ * @returns a linha limpa.
+ */
+function scrubPromptEcho(text: string, fragments: readonly string[], max = 300): string {
+  let scrubbed = typeof text === 'string' ? text : String(text)
+  for (const fragment of fragments) {
+    if (typeof fragment !== 'string' || fragment.length < 8) continue
+    scrubbed = scrubbed.split(fragment).join('[prompt omitted]')
+  }
+  return oneLine(redactSecrets(scrubbed), max)
+}
+
 /** Reconhece uma falha com `.code` string (`LlmError`/`LlmFailure`) por duck typing. */
 function failureOf(error: unknown): AttemptFailure | undefined {
   if (typeof error !== 'object' || error === null) return undefined
@@ -310,6 +330,17 @@ function failureChunk(failure: AttemptFailure): ErrorChunk {
     ...described.httpStatus === undefined ? {} : { httpStatus: described.httpStatus },
     ...described.retryAfterMs === undefined ? {} : { retryAfterMs: described.retryAfterMs },
   })
+}
+
+/**
+ * Devolve uma CÓPIA do chunk de erro com a `message` limpa por `scrub`
+ * (F-02). O chunk original é congelado; o novo objeto preserva code/retryable.
+ * @param chunk - chunk de erro da classificação.
+ * @param scrub - funil de limpeza (pergunta/histórico/segredos).
+ * @returns o chunk seguro para o fio.
+ */
+function scrubChunk(chunk: ErrorChunk, scrub: (text: string, max?: number) => string): ErrorChunk {
+  return { ...chunk, message: scrub(chunk.message) }
 }
 
 /** Soma dois contadores opcionais de `TokenUsage`. */
@@ -539,6 +570,13 @@ export class BtwCore {
     /** F3-01: o STORE é dono do fio (sem `sideHistory` do chamador). */
     let ownsThread = false
     let threadExchangeId: string | undefined
+    /**
+     * F-02: fragmentos do prompt que NUNCA podem voltar numa `message`/log.
+     * Vazio até a admissão; `scrub` fica fora do `try` para valer também no
+     * `catch` interno.
+     */
+    let promptFragments: readonly string[] = []
+    const scrub = (text: string, max?: number): string => scrubPromptEcho(text, promptFragments, max)
     try {
       // F3-01: hidratação da persistência (`private-jsonl`) ANTES da admissão.
       await this.#thread?.ready
@@ -630,6 +668,10 @@ export class BtwCore {
       threadExchangeId = exchangeId
       const sideHistory = options.sideHistory ?? this.#thread?.snapshot(sessionId) ?? []
       if (ownsThread) this.#thread?.begin(sessionId, exchangeId)
+      promptFragments = [
+        question,
+        ...sideHistory.flatMap(exchange => [exchange.question, exchange.answer]),
+      ]
 
       // C. Controle: watchdog de duração total (armado DEPOIS do slot, antes do
       // `accepted`) + sinal combinado (chamador + ciclo de vida + tentativa +
@@ -732,7 +774,7 @@ export class BtwCore {
         const policy = outcome.policy
         if (policy === undefined) {
           // Falha no próprio `prepareCall`: sem política ⇒ NUNCA retenta.
-          yield failureChunk(outcome.failure)
+          yield scrubChunk(failureChunk(outcome.failure), scrub)
           return
         }
         const verdict = decideRetry({
@@ -745,7 +787,9 @@ export class BtwCore {
         })
         if (!verdict.retry) {
           // Abort que correu junto da falha: watchdog vence `btw/aborted`.
-          yield combined.aborted ? this.#terminalAbort(watchdog, config) : failureChunk(outcome.failure)
+          yield combined.aborted
+            ? this.#terminalAbort(watchdog, config)
+            : scrubChunk(failureChunk(outcome.failure), scrub)
           return
         }
         // F4-03 (a): status VISÍVEL antes de dormir — `attempt` é o número da
@@ -771,8 +815,9 @@ export class BtwCore {
       }
     } catch (error) {
       // F. Falha inesperada: um ÚNICO terminal `btw/internal`, nunca stack/prompt.
-      this.#warn(`[dsh-btw] internal error: ${oneLine(messageOf(error), 160)}`)
-      yield errorChunk('btw/internal', oneLine(messageOf(error)))
+      // F-02: o texto passa pelo scrub (pergunta/histórico/segredos fora).
+      this.#warn(`[dsh-btw] internal error: ${scrub(messageOf(error), 160)}`)
+      yield errorChunk('btw/internal', scrub(messageOf(error)))
     } finally {
       // F3-01: o `abandon` fica no `finally` (e NÃO no `release`, que dispara
       // no abort interno do controller para tool-call/orçamento): num sucesso

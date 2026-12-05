@@ -116,13 +116,17 @@
     "test:contract": "DSH_CONTRACT_REQUIRED=1 node --test --test-reporter=spec \"test/contract/**/*.test.ts\"",
     "test:dsh": "node --test --test-timeout=120000 \"test/dsh/**/*.test.ts\"",
     "test:e2e": "node scripts/e2e.mjs",
+    "test:e2e:selftest": "node --test \"test/e2e/**/*.test.ts\"",
+    "test:e2e:ui": "pnpm run check:lib && pnpm run test:e2e:selftest && bash scripts/e2e/run-ui-suite.sh",
     "test:live": "node scripts/live/run-live.mjs",
     "test:live:offline": "node --test \"test/live/*.test.ts\"",
     "test:compat": "node scripts/compat/test-compat.mjs run",
     "test:compat:range": "node --test --test-reporter=spec test/compat/host-compatibility-range.test.ts test/compat/matrix.test.ts",
     "lint:banned": "node scripts/lint-banned-apis.mjs",
     "gen:contract-lock": "node scripts/gen-contract-lock.mjs",
-    "check:all": "pnpm run check && pnpm run test:compat:range && pnpm run lint:banned && pnpm run test:contract && pnpm run test:dsh"
+    "check:all": "pnpm run check && pnpm run test:compat:range && pnpm run lint:banned && pnpm run test:contract && pnpm run test:dsh",
+    "test:security": "node --test --test-concurrency=1 --test-timeout=300000 \"test/security/*.test.ts\"",
+    "test:security:audit": "DSH_SECURITY_AUDIT=1 node --test --test-timeout=300000 \"test/security/audit/*.test.ts\""
   },
   "repository": {
     "type": "git",
