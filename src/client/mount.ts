@@ -1,5 +1,6 @@
 /**
- * Montagem da UI do `/btw` no cliente (F2-02, PASSO 6).
+ * Montagem da UI do `/btw` no cliente (F2-02, PASSO 6; face estendida na
+ * F3-03, PASSO 4).
  *
  * Duas camadas, como o molde `mountModsBand` do DSH:
  * 1. `apply`/`mountBtw` exige os serviços-base (`remote`, `slots`, `locale`),
@@ -25,7 +26,10 @@ import { createBtwSource } from './source.ts'
 import { BtwStores } from './store.ts'
 import type { BtwObservable, BtwRemoteApi, BtwTimers, BtwView } from './store.ts'
 
-/** Face que o slot entrega ao cartão via `inject.hooks` (a F2-05 amplia). */
+/**
+ * Face que o slot entrega ao cartão via `inject.hooks` (a F2-05 amplia com o
+ * expandido; a F3-03 com o fio lateral/follow-up).
+ */
 export interface BtwInjected {
   readonly hooks: {
     readonly btw: BtwObservable<BtwView>
@@ -38,6 +42,24 @@ export interface BtwInjected {
   reopen(): void
   /** Abre o modo expandido (botão `btw-expand`, F2-05). */
   expand(): void
+  /** Envia um follow-up pelo mesmo fio (`store.ask`, F3-03). */
+  follow(question: string): Promise<void>
+  /** Limpa o fio (tecla `x`/botão `btw-clear`). */
+  clear(): void
+  /** Foca a linha `index` do fio (clique numa linha da *thread*). */
+  focusAt(index: number): void
+  /** Foca a troca anterior (`[`, `Shift+←`). */
+  focusPrev(): void
+  /** Foca a próxima troca (`]`, `Shift+→`). */
+  focusNext(): void
+  /** Hidrata `status` + `list` do Host (a store já chama em `reopen()`/ACK). */
+  hydrate(): Promise<void>
+  /** Descarta o fio local (modo `none`). */
+  discard(): void
+  /** Atualiza o rascunho do follow-up (sobrevive a ocultar/reabrir). */
+  setFollowUpDraft(text: string): void
+  /** Promoção `f` (a F3-05 preenche; ausente ⇒ a tecla/botão não existem). */
+  readonly promote?: () => void
 }
 
 /** Opções de montagem (injetáveis para teste; todas opcionais em produção). */
@@ -361,6 +383,14 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
           hide: () => { store.hide() },
           reopen: () => { store.reopen() },
           expand: () => { hub.open(sessionId) },
+          follow: (question: string) => store.ask(question),
+          clear: () => { store.clear() },
+          focusAt: (index: number) => { store.focusAt(index) },
+          focusPrev: () => { store.focusPrev() },
+          focusNext: () => { store.focusNext() },
+          hydrate: () => store.hydrate(),
+          discard: () => { store.discard() },
+          setFollowUpDraft: (text: string) => { store.setFollowUpDraft(text) },
         }
         faces.set(sessionId, face)
         return face
