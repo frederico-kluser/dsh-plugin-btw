@@ -1283,8 +1283,10 @@ describe('framing — bordas de limites', () => {
       inflight: { turnOpen: true, stepOpen: true, pendingCalls: sparseCalls, partialText: '' },
       limits: { maxPendingCalls: 1 },
     })
+    const body = rendered.slice(FRAMING_PREAMBLE.length)
     assert.ok(rendered.startsWith(FRAMING_PREAMBLE))
-    assert.equal(rendered.slice(FRAMING_PREAMBLE.length).includes('<previous-side-exchanges>'), false)
-    assert.equal(rendered.slice(FRAMING_PREAMBLE.length).includes('<in-flight>'), false)
+    assert.equal(body.includes('<previous-side-exchanges>'), false)
+    assert.equal(body.includes('- tool call in progress:'), false)
+    assert.ok(body.includes('- … and 1 more tool calls in progress'), 'o excedente continua contado')
   })
 })
