@@ -48,7 +48,15 @@ Plano de medição (K7 / N3, ROADMAP §7.6 e §7.3):
 Legenda: ✅ passou · ❌ falhou · ⛔ bloqueado (ambiente) · ➖ pulado · — não rodou.
 **Host** = S1–S4; **Cliente** = S5. O veredito segue o `matrix.json`:
 `suportada` (Host+cliente verdes), **Host-only** (Host verde, cliente não),
-`não suportada` (Host não comprovado) ou `⏳ pendente` (decisão não gravada).
+`não suportada` (Host não comprovado/fora do range declarado) ou `⏳ pendente`
+(decisão não gravada).
+
+> **S5 é estrutural**: ele confere o grafo de boot e o módulo servido, **não**
+> renderiza a UI. Por isso `alpha.2`/`rc.5` mostram S5 ✅ e ainda assim são
+> **Host-only**: o cliente real é React 18 com `ui-slots` sem `dsh.client`
+> (evidência em §4) e a renderização só é validada no `alpha.3` (pela UI E2E da
+> F2-08). O `rc.5` é **não suportada** porque o passo 9 o exclui do range
+> (exceção do canal npm `latest`) mesmo com o Host verde.
 
 ## 3. Decisão do `engines.dsh`
 
