@@ -13,12 +13,12 @@ Status · Contexto · Decisão · Alternativas · Consequências · Regra de tro
 | ADR | Decisão | Status | Tarefas afetadas |
 |---|---|---|---|
 | [0001](0001-nomes.md) | Nomes (repositório, pacote, comando, serviço, licença) | ✅ Aceito | F0-04 |
-| [0002](0002-entrega-typert.md) | Entrega: plugin dual Host + Client; gatilho de cliente + Typert Remote em *stream* | 🟡 Provisório (Plano A→B, até F0-07) | F0-07 |
-| [0003](0003-pedido-cache-safe.md) | Pedido lateral = espelho do pedido do loop (cache-safe) | ✅ Aceito | F1-02/03; F1-09 |
-| [0004](0004-session-id.md) | Política de `sessionId` (padrão D1: omitir) | 🟡 Provisório (D1, até F0-08/F0-09) | F0-08, F0-09; teste F1-09 |
-| [0005](0005-sem-ferramentas.md) | Sem ferramentas = bloqueio no Host | ✅ Aceito (+Q4) | F1-07/F1-09 |
-| [0006](0006-enquadramento-sufixo.md) | Enquadramento do sufixo (padrão D0: `append`) | 🟡 Provisório (D0, até F0-09) | F0-09 |
-| [0007](0007-superficies-ui.md) | Superfícies de UI (padrão sidebar float) | 🟡 Provisório (até F0-10) | F0-10 |
+| [0002](0002-entrega-typert.md) | Entrega: plugin dual Host + Client; Typert Remote — **Plano A** + transporte **(b)** (`start` unário + `watch` em stream + `cancel`) | ✅ Aceito (F0-07) | F2-01, F2-02, F2-06, F3-01, F5-07 |
+| [0003](0003-pedido-cache-safe.md) | Pedido lateral = espelho do pedido do loop (cache-safe); `maxTokens` 1536, effort herdado | ✅ Aceito (confirmado na F0-09) | F1-03, F1-07, F1-09, F1-10 |
+| [0004](0004-session-id.md) | Política de `sessionId` — **D1 (omitir)**; V1 proibida; D0 só com `registerExclusion` e Δ ≥ 5 p.p. | ✅ Aceito (F0-08 + F0-09/F0-GATE) | F1-01, F1-07, F1-09, F5-01 |
+| [0005](0005-sem-ferramentas.md) | Sem ferramentas = bloqueio no Host; abortar no 1.º `tool-call-delta` (sem `tool_choice:none`) | ✅ Aceito (Q4 fechada na F0-09) | F1-07, F1-09, F4-02 |
+| [0006](0006-enquadramento-sufixo.md) | Enquadramento do sufixo — **D0 (`append`)**; D1 disponível na config | ✅ Aceito (F0-09) | F1-03, F1-06, F1-07, F1-09 |
+| [0007](0007-superficies-ui.md) | Superfícies de UI — cartão no `conversation.input.dock` + expandido **sidebar float** | ✅ Aceito (F0-10) | F2-02, F2-04, F2-05 |
 | [0008](0008-turno-aberto.md) | Turno aberto | ✅ Aceito | F1-02, F1-04 |
 | [0009](0009-estado-e-superficies.md) | Estado e superfícies não-web | ✅ Aceito | F3-01/02, F4-01 |
 | [0010](0010-promocao.md) | Promoção `f` | ✅ Aceito (+Q13/Q15) | F3-04/05 |
