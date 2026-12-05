@@ -63,7 +63,11 @@ export async function installInstrumentation(page) {
     }
     const record = () => {
       const sample = perf.current
-      if (sample === null || sample.tDone !== null) return
+      // Continua observando depois do `done`: o texto da resposta pode ser
+      // renderizado num frame posterior ao `data-btw-state="done"` (achado da
+      // rodada oficial de 2026-12-05 no cliente com o F4-03 mesclado).
+      if (sample === null) return
+      if (sample.tDone !== null && sample.tCleared !== null && sample.tFirstText !== null) return
       const root = card()
       const state = root === null ? null : root.getAttribute('data-btw-state')
       if (state !== null && sample.states[sample.states.length - 1] !== state) {
@@ -113,7 +117,8 @@ export async function installInstrumentation(page) {
 export async function waitSampleDone(page, timeout = 30_000) {
   await page.waitForFunction(() => {
     const sample = window.__btwPerf?.current
-    return sample !== null && sample !== undefined && sample.tDone !== null && sample.tCleared !== null
+    return sample !== null && sample !== undefined
+      && sample.tDone !== null && sample.tCleared !== null && sample.tFirstText !== null
   }, undefined, { timeout, polling: 'raf' })
 }
 
