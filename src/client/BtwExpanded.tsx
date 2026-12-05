@@ -46,7 +46,8 @@ import type { FocusCoordinator, PendingSource } from './focus.ts'
 import { describeError } from './locales.ts'
 import type { BtwKey } from './locales.ts'
 import { sanitizeMarkdown } from './markdown-safe.ts'
-import { CARD_CSS } from './styles.ts'
+import { Glyph } from './icons.tsx'
+import { CARD_CSS, INDICATOR_CSS } from './styles.ts'
 import type { BtwObservable, BtwStore, BtwStores, BtwView } from './store.ts'
 
 /** Snapshot do modo expandido de UMA sessão. */
@@ -439,6 +440,7 @@ function Reasoning(props: ReasoningProps): ReactNode {
         aria-controls={bodyId}
         onClick={() => { setOpen((value) => !value) }}
       >
+        <Glyph name="chevron" className="dsh-btw-chevron" size={14} />
         {props.toggleLabel}
       </button>
       <div className="dsh-btw-reasoning-body" id={bodyId} hidden={!open}>
@@ -572,26 +574,37 @@ function BtwExpandedContent(props: BtwExpandedContentProps): ReactNode {
     >
       <style data-btw-style="">{CARD_CSS}</style>
       <header className="dsh-btw-header">
+        <span className="dsh-btw-lead" aria-hidden="true">
+          <Glyph name="side" />
+        </span>
         <span className="dsh-btw-title">{t('btw.expanded.title')}</span>
-        {view.openTurn === true ? <span className="dsh-btw-subtle">{t('btw.card.openTurn')}</span> : null}
+        {view.openTurn === true ? (
+          <span className="dsh-btw-chip" title={t('btw.card.openTurn')}>
+            <span className="dsh-btw-chip-text">{t('btw.card.openTurn')}</span>
+          </span>
+        ) : null}
         <span className="dsh-btw-actions">
           {active ? (
             <button
               type="button"
-              className="dsh-btw-btn dsh-btw-btn-primary"
+              className="dsh-btw-btn dsh-btw-btn-outline"
               data-testid={BTW_TEST_IDS.stop}
+              title={t('btw.action.stop')}
               onClick={() => { store.cancel() }}
             >
-              {t('btw.action.stop')}
+              <Glyph name="stop" />
+              <span className="dsh-btw-btn-label">{t('btw.action.stop')}</span>
             </button>
           ) : null}
           <button
             type="button"
-            className="dsh-btw-btn"
+            className="dsh-btw-icon"
             data-testid={BTW_EXPANDED_TEST_IDS.close}
+            title={t('btw.expanded.close')}
             onClick={closeExpanded}
           >
-            {t('btw.expanded.close')}
+            <Glyph name="close" />
+            <span className="dsh-btw-sr">{t('btw.expanded.close')}</span>
           </button>
         </span>
       </header>
@@ -610,24 +623,30 @@ function BtwExpandedContent(props: BtwExpandedContentProps): ReactNode {
             renderFactorySlot={props.renderFactorySlot}
           />
         ) : null}
-        {active && view.text === '' ? <div className="dsh-btw-subtle">{t('btw.card.thinking')}</div> : null}
+        {active && view.text === '' ? <div className="dsh-btw-thinking">{t('btw.card.thinking')}</div> : null}
         <div className="dsh-btw-answer" data-testid={BTW_TEST_IDS.answer} aria-live="polite" aria-busy={active}>
           <MarkdownBody text={view.text} running={streaming} renderFactorySlot={props.renderFactorySlot} />
         </div>
       </div>
       {view.degraded !== undefined ? (
-        <div className="dsh-btw-degraded" data-testid={BTW_TEST_IDS.degraded} role="status">
-          {view.degraded === 'max-tokens' ? t('btw.degraded.maxTokens') : t('btw.degraded.tool')}
+        <div className="dsh-btw-callout dsh-btw-degraded" data-testid={BTW_TEST_IDS.degraded} role="status">
+          <Glyph name="warning" />
+          <span className="dsh-btw-callout-text">
+            {view.degraded === 'max-tokens' ? t('btw.degraded.maxTokens') : t('btw.degraded.tool')}
+          </span>
         </div>
       ) : null}
       {view.error !== undefined ? (
-        <div className="dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={view.error.code}>
-          {describeError(view.error.code, view.error.message, t)}
+        <div className="dsh-btw-callout dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={view.error.code}>
+          <Glyph name="warning" />
+          <span className="dsh-btw-callout-text">{describeError(view.error.code, view.error.message, t)}</span>
         </div>
       ) : null}
       {usage !== undefined ? (
-        <div className="dsh-btw-footer" data-testid={BTW_TEST_IDS.usage} title={usage.title}>
-          {usage.text}
+        <div className="dsh-btw-toolbar">
+          <div className="dsh-btw-footer" data-testid={BTW_TEST_IDS.usage} title={usage.title}>
+            <span className="dsh-btw-footer-text">{usage.text}</span>
+          </div>
         </div>
       ) : null}
       {view.cancelled === true ? <div className="dsh-btw-cancelled">{t('btw.card.cancelled')}</div> : null}
@@ -663,16 +682,21 @@ export function BtwIndicator(props: BtwIndicatorProps): ReactNode {
   if (visible !== false) return null
   if (state !== 'accepting' && state !== 'streaming') return null
   return (
-    <button
-      type="button"
-      className="dsh-btw-btn"
-      data-btw-indicator=""
-      data-btw-session={props.sessionId}
-      data-testid={BTW_EXPANDED_TEST_IDS.indicator}
-      onClick={() => { props.reopen() }}
-    >
-      {props.t('btw.indicator.running')}
-    </button>
+    <>
+      <style data-btw-style="">{INDICATOR_CSS}</style>
+      <button
+        type="button"
+        className="dsh-btw-indicator"
+        data-btw-indicator=""
+        data-btw-session={props.sessionId}
+        data-testid={BTW_EXPANDED_TEST_IDS.indicator}
+        title={props.t('btw.indicator.reopen')}
+        onClick={() => { props.reopen() }}
+      >
+        {props.t('btw.indicator.running')}
+        <Glyph name="show" size={14} />
+      </button>
+    </>
   )
 }
 
