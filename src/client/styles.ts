@@ -152,4 +152,74 @@ export const CARD_CSS = `
   color: var(--dsw-alias-state-warn-primary);
   font-size: 12px;
 }
+/* F3-03 — fio lateral, follow-up, cópia/inserção e dica de teclas.
+   Só tokens do tema: nada de literal de cor (C12/F5-04). */
+.dsh-btw-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 120px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.dsh-btw-row {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.dsh-btw-row:hover {
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-btw-row[data-btw-focused='true'] {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-btw-older,
+.dsh-btw-counter {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.dsh-btw-counter {
+  text-align: end;
+}
+.dsh-btw-followup {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  resize: none;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+}
+.dsh-btw-followup:disabled {
+  opacity: 0.6;
+}
+.dsh-btw-live {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.dsh-btw-live:empty {
+  display: none;
+}
+.dsh-btw-keys-hint {
+  display: none;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+.dsh-btw-card:focus-within .dsh-btw-keys-hint {
+  display: block;
+}
 `.trim()

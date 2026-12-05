@@ -1,5 +1,6 @@
 /**
- * Estado do `/btw` no cliente — **puro, sem DSH** (F2-02, PASSO 4).
+ * Estado do `/btw` no cliente — **puro, sem DSH** (F2-02, PASSO 4; F3-03,
+ * PASSO 1).
  *
  * Uma store por `sessionId` (nada vaza entre sessões). O `ask()` consome o
  * transporte `(b)` do ADR-02/F2-01 pelo **handle bruto**: `start` unário é o
@@ -11,6 +12,16 @@
  * A promessa de `ask()` resolve no ACK — nunca no fim do stream: é o que libera
  * o editor do compositor em ≤ 1 round-trip (RC-26). Em toda rejeição de
  * admissão a view volta ao valor anterior.
+ *
+ * ## Fio lateral (F3-03)
+ *
+ * A view ganhou campos **opcionais** (as fixtures da F2-04 continuam
+ * compilando): `thread` (trocas concluídas, mais antiga → mais nova, já aparada
+ * em `historyMax`), `focusIndex` (ausente = acompanha a troca mais nova),
+ * `historyMax`, `persistence`, `promotion`, `promotionDelivery` e
+ * `followUpDraft`. Nada é hidratado na criação da store: `hydrate()` (status +
+ * list) roda em `reopen()` com fio vazio e **uma vez** em segundo plano após o
+ * 1.º ACK de `ask` — nunca 2 chamadas Remote por sessão que nem usa `/btw`.
  */
 
 import { BTW_STATES } from '../shared/wire.ts'
@@ -57,6 +68,20 @@ export interface BtwView {
   readonly exchangeId?: string
   readonly openTurn?: boolean
   readonly route?: BtwViewRoute
+  /** Trocas concluídas da sessão (mais antiga → mais nova); padrão `[]`. */
+  readonly thread?: readonly BtwExchange[]
+  /** Índice da troca em foco em {@link buildRows}; ausente = segue a mais nova. */
+  readonly focusIndex?: number
+  /** Teto de trocas retidas (`status.history.max`); padrão 20. */
+  readonly historyMax?: number
+  /** Modo efetivo de persistência vindo do `status` (padrão `memory`). */
+  readonly persistence?: 'memory' | 'none' | 'private-jsonl'
+  /** Disponibilidade da promoção `f` vinda do `status` (padrão `unavailable`). */
+  readonly promotion?: 'available' | 'unavailable'
+  /** Entrega da promoção vinda do `status` (padrão `parent`). */
+  readonly promotionDelivery?: 'parent' | 'caller'
+  /** Rascunho do campo de follow-up (sobrevive a `hide()`/`reopen()`). */
+  readonly followUpDraft?: string
 }
 
 /** Fonte observável no formato `HostObservable` que o slot do DSH consome. */
@@ -142,8 +167,44 @@ export interface BtwStore {
   reopen(): void
   hide(): void
   clear(): void
+  /**
+   * Hidrata `status` + `list` do Host e mescla com o fio local (mais antiga →
+   * mais nova, dedupe por `id`, aparado em `historyMax`). Falha ⇒ mantém o
+   * estado local, sem erro visível.
+   *
+   * OPCIONAL no TIPO só para as fixtures da F2-05 continuarem compilando: toda
+   * store real implementa (ver {@link ThreadedBtwStore}).
+   */
+  hydrate?(): Promise<void>
+  /** Foca a linha `index` de {@link buildRows} (todas, inclusive as antigas). */
+  focusAt?(index: number): void
+  /** Foca a troca anterior à em foco (da mais nova para a mais antiga). */
+  focusPrev?(): void
+  /** Foca a próxima troca; passar da mais nova volta a acompanhá-la. */
+  focusNext?(): void
+  /** Atualiza o rascunho do campo de follow-up. */
+  setFollowUpDraft?(text: string): void
+  /** Descarta o fio local (modo `none`; nada além da própria view). */
+  discard?(): void
   dispose(): void
 }
+
+/** Controles do fio lateral da F3-03 (implementados por TODA store real). */
+export interface BtwThreadControls {
+  hydrate(): Promise<void>
+  focusAt(index: number): void
+  focusPrev(): void
+  focusNext(): void
+  setFollowUpDraft(text: string): void
+  discard(): void
+}
+
+/**
+ * Store completa de uma sessão: a face da F2-02 + os controles do fio da
+ * F3-03. É o tipo devolvido por {@link BtwStores.of}; as fixtures antigas
+ * continuam usando só {@link BtwStore}.
+ */
+export type ThreadedBtwStore = BtwStore & BtwThreadControls
 
 /** View inicial: nada a mostrar e o cartão invisível (hero/sessão nova). */
 export const INITIAL_VIEW: BtwView = {
@@ -153,6 +214,12 @@ export const INITIAL_VIEW: BtwView = {
   reasoning: '',
   text: '',
 }
+
+/** Teto padrão de trocas do fio (`config.history.maxExchanges`, F3-01). */
+export const DEFAULT_HISTORY_MAX = 20
+
+/** Fio vazio congelado (evita alocação no caminho comum). */
+const EMPTY_THREAD: readonly BtwExchange[] = Object.freeze([])
 
 /** Teto padrão do ACK (`btw/ackTimeout`): o Host confirma a admissão antes disto. */
 const DEFAULT_ACK_TIMEOUT_MS = 15_000
@@ -275,6 +342,166 @@ export function reduceChunk(view: BtwView, chunk: unknown): BtwView {
   }
 }
 
+/** Linha do fio lateral renderizada pelo cartão (troca concluída ou ao vivo). */
+export interface Row {
+  /** `exchangeId` da troca (`''` enquanto a admissão não devolveu um). */
+  readonly id: string
+  readonly question: string
+  readonly answer: string
+  readonly reasoning?: string
+  readonly usage?: BtwUsage
+  readonly degraded?: 'tool-call-attempt' | 'max-tokens'
+  /** `true` para a troca em andamento/erro ainda fora de `thread`. */
+  readonly live: boolean
+  /** Erro de admissão/stream (só existe na linha ao vivo). */
+  readonly error?: BtwViewError
+}
+
+/**
+ * Monta as linhas do fio lateral a partir da view (função PURA).
+ *
+ * `rows = [...thread]` mais UMA linha ao vivo quando `view.question !== ''` e a
+ * troca da view ainda não está em `thread` (`accepting`, `streaming`, `error`,
+ * `idle`+`cancelled` e `degraded` antes do `done`). Ao `done` a troca entra em
+ * `thread` pela store e a linha ao vivo some — nunca duplica.
+ * @param view - snapshot corrente da UI.
+ * @returns as linhas na ordem do fio (mais antiga → mais nova).
+ */
+export function buildRows(view: BtwView): readonly Row[] {
+  const thread = view.thread ?? EMPTY_THREAD
+  const rows: Row[] = thread.map((exchange) => ({
+    id: exchange.id,
+    question: exchange.question,
+    answer: exchange.answer,
+    ...(exchange.reasoning === undefined || exchange.reasoning === ''
+      ? {}
+      : { reasoning: exchange.reasoning }),
+    ...(exchange.usage === undefined ? {} : { usage: exchange.usage }),
+    ...(exchange.degraded === undefined ? {} : { degraded: exchange.degraded }),
+    live: false,
+  }))
+  if (view.question === '') return rows
+  const liveId = view.exchangeId
+  if (liveId !== undefined && thread.some((exchange) => exchange.id === liveId)) return rows
+  if (view.state === 'done') return rows
+  rows.push({
+    id: liveId ?? '',
+    question: view.question,
+    answer: view.text,
+    ...(view.reasoning === '' ? {} : { reasoning: view.reasoning }),
+    ...(view.usage === undefined ? {} : { usage: view.usage }),
+    ...(view.degraded === undefined ? {} : { degraded: view.degraded }),
+    live: true,
+    ...(view.error === undefined ? {} : { error: view.error }),
+  })
+  return rows
+}
+
+/**
+ * Índice da linha AO VIVO em {@link buildRows} (a próxima troca ganha essa
+ * posição no fio quando o `done` chega), ou `undefined` quando não há.
+ * @param view - snapshot corrente.
+ * @returns o índice absoluto da linha ao vivo, se existir.
+ */
+function liveRowIndex(view: BtwView): number | undefined {
+  if (view.question === '') return undefined
+  const thread = view.thread ?? EMPTY_THREAD
+  const liveId = view.exchangeId
+  if (liveId !== undefined && thread.some((exchange) => exchange.id === liveId)) return undefined
+  if (view.state === 'done') return undefined
+  return thread.length
+}
+
+/**
+ * Teto efetivo de trocas da view (nunca assume 20: o Host manda `history.max`).
+ * @param view - snapshot corrente.
+ * @returns o teto (inteiro ≥ 1).
+ */
+function historyMaxOf(view: BtwView): number {
+  const value = view.historyMax
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 1) return Math.floor(value)
+  return DEFAULT_HISTORY_MAX
+}
+
+/** Milissegundos de um `at` ISO-8601; `0` para data inválida (ordena primeiro). */
+function timeOf(exchange: BtwExchange): number {
+  const parsed = Date.parse(exchange.at)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+/**
+ * Anexa (ou substitui, por `id`) uma troca concluída ao fio, aparando o teto.
+ * @param thread - fio atual (mais antiga → mais nova).
+ * @param exchange - troca concluída.
+ * @param max - teto de trocas retidas (≥ 1).
+ * @returns o próximo fio.
+ */
+function appendExchange(
+  thread: readonly BtwExchange[],
+  exchange: BtwExchange,
+  max: number,
+): readonly BtwExchange[] {
+  const next = thread.filter((item) => item.id !== exchange.id)
+  next.push(exchange)
+  if (next.length > max) next.splice(0, next.length - max)
+  return next
+}
+
+/**
+ * Mescla o fio local com o `list` do Host: dedupe por `id` (o Host vence),
+ * ordena por `Date.parse(at)` e apara a `max` (as mais antigas saem).
+ * @param local - fio local (mais antiga → mais nova).
+ * @param remote - trocas do `list` do Host (ordem não confiável).
+ * @param max - teto efetivo.
+ * @returns o fio ordenado e aparado.
+ */
+function mergeThread(
+  local: readonly BtwExchange[],
+  remote: readonly BtwExchange[],
+  max: number,
+): readonly BtwExchange[] {
+  const byId = new Map<string, BtwExchange>()
+  for (const exchange of local) {
+    if (isExchange(exchange)) byId.set(exchange.id, exchange)
+  }
+  for (const exchange of remote) {
+    if (!isExchange(exchange)) continue
+    // `aborted` é defensivo: o Host atual não envia `done` depois de abortar.
+    if ((exchange.degraded as string | undefined) === 'aborted') continue
+    byId.set(exchange.id, exchange)
+  }
+  const merged = [...byId.values()].sort((left, right) => timeOf(left) - timeOf(right))
+  return merged.length > max ? merged.slice(merged.length - max) : merged
+}
+
+/** Estado observável do serviço (`status`) saneado para a view. */
+interface NormalizedStatus {
+  readonly historyMax: number
+  readonly persistence: 'memory' | 'none' | 'private-jsonl'
+  readonly promotion: 'available' | 'unavailable'
+  readonly promotionDelivery: 'parent' | 'caller'
+}
+
+/**
+ * Sanea o `status` do Remote (JSON não confiável) para os campos da view.
+ * @param raw - valor devolvido pelo `status`.
+ * @returns os campos normalizados (padrões da F3-01 quando ausentes).
+ */
+function normalizeStatus(raw: unknown): NormalizedStatus | undefined {
+  if (!isRecord(raw)) return undefined
+  const persistence = raw['persistence']
+  const promotion = raw['promotion']
+  const delivery = raw['promotionDelivery']
+  const history = raw['history']
+  const max = isRecord(history) ? history['max'] : undefined
+  return {
+    historyMax: typeof max === 'number' && Number.isFinite(max) && max >= 1 ? Math.floor(max) : DEFAULT_HISTORY_MAX,
+    persistence: persistence === 'none' || persistence === 'private-jsonl' ? persistence : 'memory',
+    promotion: promotion === 'available' ? 'available' : 'unavailable',
+    promotionDelivery: delivery === 'caller' ? 'caller' : 'parent',
+  }
+}
+
 /** ACK aguardando resolução (uma pergunta lateral por vez). */
 interface PendingAck {
   readonly seq: number
@@ -318,6 +545,10 @@ class BtwSessionStore implements BtwStore {
   private pending: PendingAck | undefined
   private controller: AbortController | undefined
   private handle: (AsyncIterable<BtwChunk> & { dispose(): void }) | undefined
+  /** F3-03: `hydrate()` de segundo plano já rodou depois do 1.º ACK. */
+  private acked = false
+  /** Hidratação em voo (reentrância: `reopen()` + ACK não chamam 2×). */
+  private hydrateInFlight: Promise<void> | undefined
 
   /**
    * Cria a store de uma sessão (o `BtwStores` é o dono do ciclo de vida).
@@ -364,7 +595,9 @@ class BtwSessionStore implements BtwStore {
     const seq = ++this.seq
     const controller = new AbortController()
     this.controller = controller
-    this.setView({ ...INITIAL_VIEW, state: 'accepting', visible: true, question: text })
+    // F3-03: o fio/config do cartão SOBREVIVEM ao início de uma nova troca; o
+    // foco volta a acompanhar a mais nova.
+    this.setView({ ...this.freshView(), state: 'accepting', visible: true, question: text, focusIndex: undefined })
     const request: BtwAskRequest = { question: text, clientRequestId: this.deps.newId() }
     const timers = this.deps.timers ?? DEFAULT_TIMERS
     const pendingPromise = new Promise<void>((resolve, reject) => {
@@ -404,6 +637,14 @@ class BtwSessionStore implements BtwStore {
             settle(this.admissionError(result.error))
             return
           }
+          // O cartão foi FECHADO no modo `none` durante a admissão: nada é
+          // retido (R6) — a troca é cancelada no Host e a view fica no estado
+          // inicial invisível.
+          if (this.current.persistence === 'none' && this.current.visible !== true) {
+            settle()
+            this.cancelRemote(result.value.exchangeId)
+            return
+          }
           this.setView({
             ...this.current,
             state: 'streaming',
@@ -412,6 +653,13 @@ class BtwSessionStore implements BtwStore {
             ...(isRoute(result.value.route) ? { route: result.value.route } : {}),
           })
           settle()
+          // F3-03: UMA hidratação em segundo plano depois do 1.º ACK da store
+          // (traz status.promotion/history.max e as trocas que o Host guardou,
+          // p.ex. depois de recarregar a página). Nunca na criação da store.
+          if (!this.acked) {
+            this.acked = true
+            void this.hydrate()
+          }
           void this.pump(seq, controller, result.value.exchangeId)
         },
         (error: unknown) => {
@@ -464,25 +712,53 @@ class BtwSessionStore implements BtwStore {
     this.cancel()
   }
 
-  /** Mostra o cartão de novo (sem troca ⇒ cartão vazio). */
+  /**
+   * Mostra o cartão de novo. Com o fio local VAZIO e modo diferente de `none`,
+   * hidrata do Host (status + list): é o caminho do `/btw` vazio depois de um
+   * reload da página.
+   */
   reopen(): void {
     if (this.disposed) return
     this.setView({ ...this.current, visible: true })
+    const thread = this.current.thread ?? EMPTY_THREAD
+    if (thread.length === 0 && this.current.persistence !== 'none') void this.hydrate()
   }
 
-  /** Esconde o cartão; o stream continua (a view só muda de visibilidade). */
+  /**
+   * Esconde o cartão; o stream continua (a view só muda de visibilidade).
+   *
+   * F3-03/R6: no modo `none` "fechar" é zero retenção — o fio local é
+   * descartado e a view volta ao estado inicial invisível; um `done` que chegue
+   * com o cartão oculto não é retido (o pump descarta os chunks enquanto
+   * `persistence === 'none'` e o cartão está oculto).
+   */
   hide(): void {
     if (this.disposed) return
+    if (this.current.persistence === 'none') {
+      this.setView(this.noneHiddenView())
+      return
+    }
     this.setView({ ...this.current, visible: false })
   }
 
-  /** Cancela e descarta o estado local; `remote.clear` best-effort. */
+  /**
+   * Cancela e descarta o estado local; `remote.clear` best-effort.
+   *
+   * F3-03: zera também `thread`/`focusIndex`/`followUpDraft` e PRESERVA a
+   * configuração efetiva (`persistence`/`historyMax`/`promotion`); uma falha do
+   * Remote só vira `warn` — o próximo `reopen()` hidrata e mostra a verdade.
+   */
   clear(): void {
     if (this.disposed) return
     this.cancel()
     this.seq += 1
     this.abortLive()
-    this.setView(INITIAL_VIEW)
+    this.setView({
+      ...this.freshView(),
+      thread: undefined,
+      focusIndex: undefined,
+      followUpDraft: '',
+    })
     try {
       const cleared = this.deps.remote.clear(this.sessionId)
       void cleared.then(
@@ -494,6 +770,91 @@ class BtwSessionStore implements BtwStore {
     }
   }
 
+  /**
+   * Hidrata `status` + `list` do Host e mescla com o fio local (F3-03).
+   *
+   * Falha de qualquer um dos dois ⇒ mantém o estado local, **sem** erro
+   * visível. Resultado de uma hidratação iniciada antes de um `ask`/`clear`
+   * novo é descartado (a geração `seq` mudou).
+   * @returns promessa que resolve sempre (nunca rejeita).
+   */
+  async hydrate(): Promise<void> {
+    if (this.disposed) return
+    const inFlight = this.hydrateInFlight
+    if (inFlight !== undefined) return inFlight
+    const running = this.runHydrate()
+    this.hydrateInFlight = running
+    try {
+      await running
+    } finally {
+      if (this.hydrateInFlight === running) this.hydrateInFlight = undefined
+    }
+  }
+
+  /**
+   * Foca a linha `index` de {@link buildRows} (inclusive as fora da janela das
+   * 5). Índice inválido é ignorado.
+   * @param index - índice absoluto no fio.
+   */
+  focusAt(index: number): void {
+    if (this.disposed) return
+    if (typeof index !== 'number' || !Number.isFinite(index)) return
+    const rows = buildRows(this.current)
+    const target = Math.trunc(index)
+    if (target < 0 || target >= rows.length) return
+    if (this.current.focusIndex === target) return
+    this.setView({ ...this.current, focusIndex: target })
+  }
+
+  /** Foca a troca anterior; da mais nova (acompanhando) para a penúltima. */
+  focusPrev(): void {
+    if (this.disposed) return
+    const rows = buildRows(this.current)
+    if (rows.length === 0) return
+    const current = this.current.focusIndex
+    if (current === undefined) {
+      if (rows.length < 2) return
+      this.setView({ ...this.current, focusIndex: rows.length - 2 })
+      return
+    }
+    if (current <= 0) return
+    this.setView({ ...this.current, focusIndex: current - 1 })
+  }
+
+  /** Foca a próxima troca; passar da mais nova volta a acompanhá-la. */
+  focusNext(): void {
+    if (this.disposed) return
+    const current = this.current.focusIndex
+    if (current === undefined) return
+    const rows = buildRows(this.current)
+    if (rows.length === 0) return
+    const target = current + 1
+    if (target >= rows.length - 1) {
+      this.setView({ ...this.current, focusIndex: undefined })
+      return
+    }
+    this.setView({ ...this.current, focusIndex: Math.max(0, target) })
+  }
+
+  /**
+   * Atualiza o rascunho do campo de follow-up (sobrevive a `hide()`/`reopen()`).
+   * @param text - texto digitado (o cartão chama a cada tecla).
+   */
+  setFollowUpDraft(text: string): void {
+    if (this.disposed) return
+    const next = typeof text === 'string' ? text : ''
+    if ((this.current.followUpDraft ?? '') === next) return
+    this.setView({ ...this.current, followUpDraft: next })
+  }
+
+  /** Descarta o fio local (modo `none`): `thread` vazio e foco na mais nova. */
+  discard(): void {
+    if (this.disposed) return
+    const thread = this.current.thread
+    if ((thread === undefined || thread.length === 0) && this.current.focusIndex === undefined) return
+    this.setView({ ...this.current, thread: EMPTY_THREAD, focusIndex: undefined })
+  }
+
   /** Aborta em silêncio e trava `ask` futuros (idempotente). */
   dispose(): void {
     if (this.disposed) return
@@ -503,6 +864,100 @@ class BtwSessionStore implements BtwStore {
     this.pending = undefined
     this.abortLive()
     pending?.settle(new BtwAskError('btw/aborted', this.deps.t('btw.error.aborted')))
+  }
+
+  /**
+   * Base da view inicial PRESERVANDO o estado durável do cartão (fio, foco,
+   * configuração efetiva e rascunho de follow-up). Usada por `ask`/`clear`.
+   * @returns a view inicial com os campos duráveis copiados.
+   */
+  private freshView(): BtwView {
+    const current = this.current
+    return {
+      ...INITIAL_VIEW,
+      ...(current.thread === undefined ? {} : { thread: current.thread }),
+      ...(current.historyMax === undefined ? {} : { historyMax: current.historyMax }),
+      ...(current.persistence === undefined ? {} : { persistence: current.persistence }),
+      ...(current.promotion === undefined ? {} : { promotion: current.promotion }),
+      ...(current.promotionDelivery === undefined ? {} : { promotionDelivery: current.promotionDelivery }),
+      ...(current.followUpDraft === undefined ? {} : { followUpDraft: current.followUpDraft }),
+    }
+  }
+
+  /** View do modo `none` ao fechar o cartão: invisível e SEM nenhuma retenção. */
+  private noneHiddenView(): BtwView {
+    const current = this.current
+    return {
+      ...INITIAL_VIEW,
+      persistence: 'none',
+      ...(current.historyMax === undefined ? {} : { historyMax: current.historyMax }),
+      ...(current.promotion === undefined ? {} : { promotion: current.promotion }),
+      ...(current.promotionDelivery === undefined ? {} : { promotionDelivery: current.promotionDelivery }),
+    }
+  }
+
+  /**
+   * Corpo do {@link hydrate}: `status` + `list`, mescla por `id`, ordena por
+   * `at`, apara `historyMax`. Qualquer falha mantém a view como está.
+   * @returns promessa que resolve sempre.
+   */
+  private async runHydrate(): Promise<void> {
+    const seq = this.seq
+    let statusRaw: unknown
+    let listRaw: unknown
+    try {
+      const status = await this.deps.remote.status(this.sessionId)
+      if (status.ok !== true) return
+      statusRaw = status.value
+      const list = await this.deps.remote.list(this.sessionId)
+      if (list.ok !== true) return
+      listRaw = list.value
+    } catch {
+      return
+    }
+    if (this.disposed || this.seq !== seq) return
+    const status = normalizeStatus(statusRaw)
+    if (status === undefined) return
+    const remote = Array.isArray(listRaw) ? (listRaw as readonly BtwExchange[]) : EMPTY_THREAD
+    const local = this.current.thread ?? EMPTY_THREAD
+    const thread = mergeThread(local, remote, status.historyMax)
+    const focusIndex = this.current.focusIndex !== undefined && this.current.focusIndex < thread.length
+      ? this.current.focusIndex
+      : undefined
+    this.setView({
+      ...this.current,
+      thread,
+      focusIndex,
+      historyMax: status.historyMax,
+      persistence: status.persistence,
+      promotion: status.promotion,
+      promotionDelivery: status.promotionDelivery,
+    })
+  }
+
+  /**
+   * Aplica o pós-processamento de um chunk ao snapshot reduzido: no `done`, a
+   * troca entra no fio (`thread`) sem duplicar e o foco acompanha a mais nova
+   * quando apontava para a linha ao vivo.
+   * @param next - snapshot já reduzido pelo {@link reduceChunk}.
+   * @param chunk - chunk cru do stream.
+   * @returns o próximo snapshot.
+   */
+  private afterChunk(next: BtwView, chunk: unknown): BtwView {
+    if (!isRecord(chunk) || chunk['kind'] !== 'done') return next
+    // R6 (modo `none`): um `done` com o cartão oculto NÃO é retido.
+    if (next.persistence === 'none' && next.visible !== true) return this.noneHiddenView()
+    const exchange = chunk['exchange']
+    if (!isExchange(exchange)) return next
+    if ((exchange.degraded as string | undefined) === 'aborted') return next
+    const max = historyMaxOf(next)
+    const before = next.thread ?? EMPTY_THREAD
+    const pending = liveRowIndex(next)
+    const thread = appendExchange(before, exchange, max)
+    const focusIndex = pending === undefined
+      ? next.focusIndex !== undefined && next.focusIndex < thread.length ? next.focusIndex : undefined
+      : next.focusIndex === pending ? undefined : next.focusIndex
+    return { ...next, thread, focusIndex }
   }
 
   /** Troca o snapshot e notifica os assinantes (no-op se for o mesmo objeto). */
@@ -585,7 +1040,12 @@ class BtwSessionStore implements BtwStore {
     try {
       for await (const chunk of handle) {
         if (this.seq !== seq) return
-        this.setView(reduceChunk(this.current, chunk))
+        // R6: fechado no modo `none`, nada do stream é retido (nem o `done`).
+        if (this.current.persistence === 'none' && this.current.visible !== true) {
+          if (isTerminalChunk(chunk)) return
+          continue
+        }
+        this.setView(this.afterChunk(reduceChunk(this.current, chunk), chunk))
         if (isTerminalChunk(chunk)) return
       }
       if (this.seq !== seq) return
@@ -670,7 +1130,7 @@ export class BtwStores {
    * @param sessionId - sessão-pai.
    * @returns a store estável daquela sessão.
    */
-  of(sessionId: string): BtwStore {
+  of(sessionId: string): ThreadedBtwStore {
     const existing = this.stores.get(sessionId)
     if (existing !== undefined) return existing
     const created = new BtwSessionStore(sessionId, this.deps)
@@ -683,7 +1143,7 @@ export class BtwStores {
    * @param sessionId - sessão-pai.
    * @returns a store, ou `undefined`.
    */
-  peek(sessionId: string): BtwStore | undefined {
+  peek(sessionId: string): ThreadedBtwStore | undefined {
     return this.stores.get(sessionId)
   }
 
