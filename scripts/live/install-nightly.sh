@@ -691,7 +691,7 @@ if [ "$LOADED" = 1 ]; then
     esac
     case "$LASTEXIT" in
       0) ok "last exit code = 0" ;;
-      '') warn "last exit code ausente (nunca rodou?)" ;;
+      '' | '(never exited)') warn "last exit code = (never exited) — o job ainda não rodou" ;;
       *) err "last exit code = $LASTEXIT" ;;
     esac
   else
