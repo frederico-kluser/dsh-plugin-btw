@@ -528,7 +528,7 @@ describe('BtwCore com ctx falso (sem DSH)', () => {
     assert.match(asError(chunks).message, /iter boom/)
   })
 
-  it('maxAnswerBytes: delta que cruza o limite ⇒ btw/too-long sem done', async () => {
+  it('maxAnswerBytes: delta que cruza o limite ⇒ texto truncado + degraded{max-tokens} (F1-08)', async () => {
     const script: StreamChunk[] = [
       textDelta('a'.repeat(600)),
       textDelta('b'.repeat(600)),
@@ -538,8 +538,12 @@ describe('BtwCore com ctx falso (sem DSH)', () => {
     const core = new BtwCore(world.ctx, { limits: { maxAnswerBytes: 1024 } })
     const chunks = await drain(core.ask('fake-session', 'q'))
     assertGrammar(chunks)
-    assert.deepEqual(kindsOf(chunks), ['accepted', 'text-delta', 'error'])
-    assert.equal(asError(chunks).code, 'btw/too-long')
+    assert.deepEqual(kindsOf(chunks), ['accepted', 'text-delta', 'text-delta', 'degraded', 'done'])
+    const degraded = chunks.find(chunk => chunk.kind === 'degraded') as DegradedChunk
+    assert.equal(degraded.reason, 'max-tokens')
+    const done = asDone(chunks)
+    assert.equal(done.exchange.answer, 'a'.repeat(600) + 'b'.repeat(424))
+    assert.equal(done.exchange.degraded, 'max-tokens')
     assert.equal(core.activeCount(), 0)
   })
 
@@ -980,6 +984,9 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
           blocks: [{ type: 'text', text: 'x' }],
           throwAfterChunks: { chunks: 1, code: line.code, message: `${line.code} do provedor` },
         }],
+        // F1-08: a classificação é testada AQUI com retry desligado; o retry
+        // transitório é coberto por `resilience-retry.test.ts` (R1–R11).
+        retryPolicy: { maxRetries: 0 },
       }, async (comp) => {
         const session = idleSession(comp)
         const chunks = await drain(new BtwCore(comp.ctx).ask(String(session.id), 'q'))
@@ -995,14 +1002,15 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
     })
   }
 
-  it('C14 prepareCall que lança (NO_ADAPTER) ⇒ btw/internal sem chamar o adaptador', async () => {
+  it('C14 prepareCall que lança (NO_ADAPTER) ⇒ btw/provider sem chamar o adaptador', async () => {
     await withWorld({ script: [...HAPPY_SCRIPT] }, async (comp) => {
       const builder = comp.newSession({ route: { provider: 'rota-fantasma', model: 'm' } })
       builder.user('q').assistantText('a').endStep().endTurn()
       const chunks = await drain(new BtwCore(comp.ctx).ask(String(builder.session.id), 'q'))
       assertGrammar(chunks)
       const error = asError(chunks)
-      assert.equal(error.code, 'btw/internal')
+      // F1-08 (classifyFailure): NO_ADAPTER é rota sem adaptador ⇒ btw/provider.
+      assert.equal(error.code, 'btw/provider')
       assert.equal(error.message.includes('\n'), false)
       assert.doesNotMatch(error.message, /\n\s+at /)
       assert.equal(comp.adapter.calls.length, 0)

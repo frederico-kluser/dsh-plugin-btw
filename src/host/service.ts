@@ -1,14 +1,20 @@
 /**
- * Núcleo do `ask()` do `/btw` (ROADMAP F1-07; requisitos R1–R4, P1, A4;
- * ADR-03/04/05/06/08): um *async generator* de {@link BtwChunk} que lê a
+ * Núcleo do `ask()` do `/btw` (ROADMAP F1-07+F1-08; requisitos R1–R4, N8, P1,
+ * A4; ADR-03/04/05/06/08/14): um *async generator* de {@link BtwChunk} que lê a
  * sessão-pai de forma SÍNCRONA e consistente, monta o pedido lateral
  * cache-safe (F1-03), resolve a rota com `prepareCall`, consome o *stream* sem
  * executar ferramenta (aborta no 1.º sinal de *tool-call* e degrada), expõe
  * `usage`/taxa de acerto/custo e **nunca escreve** na sessão-pai.
  *
+ * Resiliência (F1-08): retry próprio (ALLOWLIST transitória, teto 3, honra
+ * `providerRetryAfterMs` e faz NOVO `prepareCall` + releitura fresca por
+ * tentativa), limites de pergunta/resposta e de concorrência por sessão/global
+ * (`LimitsGuard`, `btw/busy` imediato e SEM fila), watchdog de duração total
+ * (`limits.watchdogMs`) e limpeza total no `dispose()`.
+ *
  * Contratos para as tarefas seguintes:
- * - F1-08 envolve `#attempt` num laço de retry/limites/watchdog (o retorno
- *   `AttemptOutcome` carrega `contentEmitted` justamente para isso);
+ * - F4-03 liga `deps.onRetry` ao indicador de espera (o hook é a única
+ *   superfície daqui; a fila/indicador de verdade é da F4-03, RC-06);
  * - F2-01 compõe o serviço Cordis `ctx.btw` sobre a MESMA instância e o mesmo
  *   gerador (sem transporte);
  * - F3-01 liga `onExchangeDone` ao *store* do fio lateral e relê
@@ -38,6 +44,11 @@ import { balancedPrefix } from './snapshot.ts'
 import { attachInflightTracker, InflightTracker } from './inflight.ts'
 import { estimateCost, hitRatio, normalizePriceOverride } from './cost.ts'
 import type { PriceTable } from './cost.ts'
+import { AnswerBudget, LimitsGuard } from './limits.ts'
+import { classifyFailure, decideRetry } from './retry.ts'
+import type { RetryPolicyLike } from './retry.ts'
+import { armWatchdog, realScheduler } from './watchdog.ts'
+import type { Scheduler, Watchdog } from './watchdog.ts'
 import { applySideControls, buildSideRequest, BtwBuildError } from './request-builder.ts'
 import type { SideRequest, SideRequestConfig } from './request-builder.ts'
 import { resolveConfig } from '../shared/config.ts'
@@ -61,6 +72,16 @@ export interface AskOptions {
   readonly sideHistory?: readonly BtwExchange[]
 }
 
+/** Aviso de retry entregue a `deps.onRetry` (a F4-03 usa para indicar espera). */
+export interface RetryNotice {
+  /** Número da tentativa que VAI acontecer (1 = 1.ª; 2 = 1.º retry). */
+  readonly attempt: number
+  /** Atraso decidido em ms (já honrando `providerRetryAfterMs`). */
+  readonly delayMs: number
+  /** Código cru da falha que motivou o retry. */
+  readonly code: string
+}
+
 /**
  * Dependências injetáveis (testes e composições). Tudo opcional: os padrões são
  * os módulos de produção (`dsh-compat`, `request-builder`, `inflight`).
@@ -78,6 +99,12 @@ export interface BtwCoreDeps {
   buildRequest?: typeof buildSideRequest
   /** Seam do *stream* lateral (§7.4.2): padrão `(prepared, options) => prepared.stream(options)`. */
   streamSide?: (prepared: PreparedLlmCall, options: GenerateOptions) => AsyncIterable<StreamChunk>
+  /** Relógio/timer do watchdog e do *backoff* (padrão {@link realScheduler}). */
+  scheduler?: Scheduler
+  /** Fonte de aleatoriedade do *jitter* do backoff (padrão `Math.random`). */
+  random?: () => number
+  /** Chamado UMA vez antes de cada espera de retry (F4-03: indicador de espera). */
+  onRetry?: (info: RetryNotice) => void
   /** Chamado UMA vez, imediatamente antes do chunk `done` (F3-01 liga o *store*). */
   onExchangeDone?: (sessionId: string, exchange: BtwExchange) => void
 }
@@ -96,12 +123,18 @@ interface AttemptFailure {
   readonly btwCode?: BtwErrorCode
   /** Sobrepõe o `retryable` do mapeamento provisório. */
   readonly retryable?: boolean
+  /** Status HTTP quando o adaptador o carrega. */
+  readonly status?: number
+  /** `Retry-After` do provedor em ms, quando houver. */
+  readonly providerRetryAfterMs?: number
 }
 
 /**
- * Resultado interno de UMA tentativa — a F1-08 envolve isto num laço de retry.
+ * Resultado interno de UMA tentativa — o `ask()` envolve isto num laço de retry.
  * `refused` é uma recusa JÁ pronta para o fio (o pedido nunca foi enviado);
- * `cancelled` significa abort do chamador/ciclo de vida/dispose.
+ * `cancelled` significa abort do chamador/ciclo de vida/dispose/watchdog;
+ * `failed.policy` é a política de retry do `prepareCall` desta tentativa (sem
+ * política — ex.: falha no próprio `prepareCall` — NÃO retenta).
  */
 type AttemptOutcome =
   | {
@@ -112,9 +145,17 @@ type AttemptOutcome =
     readonly finish?: FinishReason
     readonly toolAttempt: boolean
     readonly contentEmitted: boolean
+    /** `true` quando `AnswerBudget` cortou a resposta (degrada `max-tokens`). */
+    readonly budgetTruncated: boolean
     readonly built: SideRequest
   }
-  | { readonly kind: 'failed'; readonly failure: AttemptFailure; readonly contentEmitted: boolean }
+  | {
+    readonly kind: 'failed'
+    readonly failure: AttemptFailure
+    readonly contentEmitted: boolean
+    readonly policy?: RetryPolicyLike
+    readonly usage?: TokenUsage
+  }
   | { readonly kind: 'refused'; readonly chunk: ErrorChunk }
   | { readonly kind: 'cancelled' }
 
@@ -169,35 +210,69 @@ function messageOf(error: unknown): string {
 /** Reconhece uma falha com `.code` string (`LlmError`/`LlmFailure`) por duck typing. */
 function failureOf(error: unknown): AttemptFailure | undefined {
   if (typeof error !== 'object' || error === null) return undefined
-  const candidate = error as { readonly code?: unknown; readonly message?: unknown }
+  const candidate = error as {
+    readonly code?: unknown
+    readonly message?: unknown
+    readonly status?: unknown
+    readonly providerRetryAfterMs?: unknown
+  }
   if (typeof candidate.code !== 'string' || candidate.code === '') return undefined
   const message = typeof candidate.message === 'string' && candidate.message !== ''
     ? candidate.message
     : candidate.code
-  return { code: candidate.code, message }
+  return {
+    code: candidate.code,
+    message,
+    ...typeof candidate.status === 'number' ? { status: candidate.status } : {},
+    ...typeof candidate.providerRetryAfterMs === 'number'
+      ? { providerRetryAfterMs: candidate.providerRetryAfterMs }
+      : {},
+  }
 }
 
 /**
- * Mapeamento PROVISÓRIO código cru → código do fio (a F1-08 troca por
- * `classifyFailure` total). Mensagem sempre por `oneLine` (sem stack/quebra).
+ * Monta o chunk terminal de uma tentativa falha: falhas INTERNAS com código de
+ * fio explícito (`btwCode`, ex.: `btw/compat`/`btw/internal` do serviço) vencem
+ * o mapa; todas as demais passam por `classifyFailure` (tabela total da F1-08).
  * @param failure - a falha crua da tentativa.
- * @returns código, mensagem de 1 linha e `retryable`.
+ * @returns o chunk `error` pronto.
  */
-function mapFailure(failure: AttemptFailure): { code: BtwErrorCode; message: string; retryable: boolean } {
-  const message = oneLine(failure.message)
+function failureChunk(failure: AttemptFailure): ErrorChunk {
   if (failure.btwCode !== undefined) {
-    return { code: failure.btwCode, message, retryable: failure.retryable ?? false }
+    return errorChunk(failure.btwCode, oneLine(failure.message), failure.retryable ?? false)
   }
-  const code = failure.code
-  const mapped: { code: BtwErrorCode; retryable: boolean } =
-    code === 'ABORTED' ? { code: 'btw/aborted', retryable: false }
-      : code === 'AUTH' || code === 'QUOTA' ? { code: 'btw/provider', retryable: false }
-        : code === 'INVALID_REQUEST' ? { code: 'btw/invalid-request', retryable: false }
-          : code === 'CONTEXT_WINDOW_EXCEEDED' ? { code: 'btw/too-long', retryable: false }
-            : code === 'RATE_LIMIT' || code === 'SERVER' || code === 'TIMEOUT' || code === 'TRANSPORT'
-              ? { code: 'btw/provider', retryable: true }
-              : { code: 'btw/internal', retryable: false }
-  return { code: mapped.code, message, retryable: failure.retryable ?? mapped.retryable }
+  const classified = classifyFailure(failure)
+  return errorChunk(classified.code, classified.message, classified.retryable)
+}
+
+/** Soma dois contadores opcionais de `TokenUsage`. */
+function sumOptional(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined && b === undefined) return undefined
+  return (a ?? 0) + (b ?? 0)
+}
+
+/**
+ * Agrega o `usage` de várias tentativas (tokens gastos mesmo nas descartadas);
+ * `undefined` quando nenhuma tentativa reportou uso.
+ * @param total - acumulado até agora.
+ * @param next - uso da tentativa recém-concluída.
+ * @returns o novo acumulado (objeto NOVO).
+ */
+function addUsage(total: TokenUsage | undefined, next: TokenUsage | undefined): TokenUsage | undefined {
+  if (next === undefined) return total
+  if (total === undefined) return next
+  const totalTokens = sumOptional(total.totalTokens, next.totalTokens)
+  const cacheReadTokens = sumOptional(total.cacheReadTokens, next.cacheReadTokens)
+  const cacheWriteTokens = sumOptional(total.cacheWriteTokens, next.cacheWriteTokens)
+  const reasoningTokens = sumOptional(total.reasoningTokens, next.reasoningTokens)
+  return {
+    inputTokens: total.inputTokens + next.inputTokens,
+    outputTokens: total.outputTokens + next.outputTokens,
+    ...totalTokens === undefined ? {} : { totalTokens },
+    ...cacheReadTokens === undefined ? {} : { cacheReadTokens },
+    ...cacheWriteTokens === undefined ? {} : { cacheWriteTokens },
+    ...reasoningTokens === undefined ? {} : { reasoningTokens },
+  }
 }
 
 /**
@@ -217,16 +292,19 @@ export class BtwCore {
   readonly #onExchangeDone: ((sessionId: string, exchange: BtwExchange) => void) | undefined
   readonly #compat: NonNullable<BtwCoreDeps['compat']>
   readonly #tracker: InflightTracker
+  readonly #limits: LimitsGuard
+  readonly #scheduler: Scheduler
+  readonly #random: () => number
+  readonly #onRetry: ((info: RetryNotice) => void) | undefined
   #trackerDispose: () => void = () => {}
   #exclusionDispose: () => void = () => {}
   #priceOverride: PriceTable | undefined
   #sideConfig: SideRequestConfig
   #exclusionRegistered = false
-  #slots = new Map<string, Set<object>>()
-  #active = 0
   readonly #tasks = new Set<ActiveTask>()
   readonly #lifecycle = new AbortController()
   #disposePromise: Promise<void> | undefined
+  #disposed = false
 
   /**
    * Monta o núcleo: resolve a config, o compat degradável, o tracker (com os
@@ -245,6 +323,10 @@ export class BtwCore {
     this.#streamSide = deps.streamSide ?? ((prepared, options) => prepared.stream(options))
     this.#onExchangeDone = deps.onExchangeDone
     this.#compat = deps.compat ?? initDshCompat(ctx)
+    this.#limits = new LimitsGuard(this.config.limits)
+    this.#scheduler = deps.scheduler ?? realScheduler
+    this.#random = deps.random ?? Math.random
+    this.#onRetry = deps.onRetry
 
     const pricingOverride = this.config.cost.pricingOverride
     if (pricingOverride !== undefined) {
@@ -294,11 +376,11 @@ export class BtwCore {
 
   /**
    * Quantas perguntas laterais estão ativas (globais ou de uma sessão).
+   * Delega ao {@link LimitsGuard} (o contador interno da F1-07 saiu).
    * @param sessionId - sessão a contar; omitida ⇒ total global.
    */
   activeCount(sessionId?: string): number {
-    if (sessionId === undefined) return this.#active
-    return this.#slots.get(sessionId)?.size ?? 0
+    return this.#limits.activeCount(sessionId)
   }
 
   /**
@@ -330,20 +412,13 @@ export class BtwCore {
    */
   async *ask(sessionId: string, question: string, options: AskOptions = {}): AsyncGenerator<BtwChunk, void, void> {
     const task = activeTask()
-    let ticket: object | undefined
-    let released = false
-    let detachAbort: (() => void) | undefined
-    const release = (): void => {
-      if (released) return
-      released = true
-      detachAbort?.()
-      detachAbort = undefined
-      if (ticket !== undefined) this.#release(sessionId, ticket)
-      this.#tasks.delete(task)
-      task.resolve()
-    }
+    let release: (() => void) | undefined
     try {
       // A. Admissão SÍNCRONA (sem `await` entre a checagem e a aquisição do slot).
+      if (this.#disposed) {
+        yield errorChunk('btw/disabled', 'o serviço /btw foi descarregado')
+        return
+      }
       if (!this.config.enabled) {
         yield errorChunk('btw/disabled', 'the /btw sidecar is disabled by configuration')
         return
@@ -360,16 +435,9 @@ export class BtwCore {
           return
         }
       }
-      const maxQuestionChars = this.config.limits.maxQuestionChars
-      if (typeof question !== 'string' || question.trim() === '') {
-        yield errorChunk('btw/invalid-request', 'the side question is empty')
-        return
-      }
-      if (question.length > maxQuestionChars) {
-        yield errorChunk(
-          'btw/too-long',
-          `the side question has ${question.length} characters; the limit is ${maxQuestionChars}`,
-        )
+      const questionCheck = this.#limits.checkQuestion(question)
+      if (!questionCheck.ok) {
+        yield errorChunk(questionCheck.code, questionCheck.message, questionCheck.retryable)
         return
       }
       const agent = getAgent(this.#ctx, sessionId)
@@ -390,32 +458,48 @@ export class BtwCore {
         )
         return
       }
-      const header = initial.snapshot.header
-      if (header === undefined) {
+      const initialHeader = initial.snapshot.header
+      if (initialHeader === undefined) {
         yield errorChunk(
           'btw/no-header',
           'no request header yet: the parent has not sent a request, so there is no cache to preserve',
         )
         return
       }
-      if (this.isBusy(sessionId)) {
-        yield errorChunk('btw/busy', 'too many side questions in flight for this session', true)
+      const slot = this.#limits.acquire(sessionId)
+      if (!slot.ok) {
+        yield errorChunk(slot.code, slot.message, slot.retryable)
         return
       }
-      ticket = {}
-      this.#acquire(sessionId, ticket)
       this.#tasks.add(task)
       const exchangeId = this.#newId()
       const controller = new AbortController()
+      let watchdog: Watchdog | undefined
+      let detachAbort: (() => void) | undefined
+      let released = false
+      release = (): void => {
+        if (released) return
+        released = true
+        detachAbort?.()
+        detachAbort = undefined
+        watchdog?.disarm()
+        slot.release()
+        this.#tasks.delete(task)
+        task.resolve()
+      }
 
-      // C. Controle: sinal combinado (chamador + ciclo de vida + tentativa) e
-      // `release` ligado ao `finally` E ao abort — gerador abandonado não vaza slot.
+      // C. Controle: watchdog de duração total (armado DEPOIS do slot, antes do
+      // `accepted`) + sinal combinado (chamador + ciclo de vida + tentativa +
+      // watchdog) e `release` ligado ao `finally` E ao abort — gerador
+      // abandonado não vaza slot/timer.
+      watchdog = armWatchdog(this.#scheduler, this.config.limits.watchdogMs)
       const combined = AbortSignal.any([
         ...options.signal === undefined ? [] : [options.signal],
         this.#lifecycle.signal,
         controller.signal,
+        watchdog.signal,
       ])
-      const onAbort = (): void => { release() }
+      const onAbort = (): void => { release?.() }
       if (!combined.aborted) combined.addEventListener('abort', onAbort, { once: true })
       detachAbort = () => { combined.removeEventListener('abort', onAbort) }
 
@@ -427,11 +511,11 @@ export class BtwCore {
         getTurnBoundary(this.#ctx, agent.session),
       )
       const route: BtwRoute = {
-        provider: header.config.provider,
-        model: header.config.model,
-        ...header.config.reasoningEffort === undefined
+        provider: initialHeader.config.provider,
+        model: initialHeader.config.model,
+        ...initialHeader.config.reasoningEffort === undefined
           ? {}
-          : { effort: String(header.config.reasoningEffort) },
+          : { effort: String(initialHeader.config.reasoningEffort) },
       }
       yield {
         kind: 'accepted',
@@ -440,60 +524,97 @@ export class BtwCore {
         route,
       }
 
-      // D. Tentativa isolada: só deltas saem daqui; o resultado é classificado abaixo.
-      const iterator = this.#attempt({
-        agent,
-        header,
-        question,
-        signal: combined,
-        controller,
-        sideHistory: options.sideHistory ?? [],
-      })[Symbol.asyncIterator]()
-      let outcome: AttemptOutcome | undefined
-      while (outcome === undefined) {
-        const step = await iterator.next()
-        if (step.done === true) outcome = step.value
-        else yield step.value
-      }
+      // D. Laço de tentativas: só deltas saem daqui; o resultado é classificado
+      // abaixo. Cada retentativa faz NOVO `prepareCall` e nova leitura síncrona
+      // do header (F1-01) — nunca reusa o `PreparedLlmCall` (despacha 1×).
+      let header = initialHeader
+      let retriesDone = 0
+      let usageTotal: TokenUsage | undefined
+      for (;;) {
+        const fresh = readSessionSnapshot(agent.session)
+        if (fresh.ok && fresh.snapshot.header !== undefined) header = fresh.snapshot.header
+        const iterator = this.#attempt({
+          agent,
+          header,
+          question,
+          signal: combined,
+          controller,
+          sideHistory: options.sideHistory ?? [],
+        })[Symbol.asyncIterator]()
+        let outcome: AttemptOutcome | undefined
+        while (outcome === undefined) {
+          const step = await iterator.next()
+          if (step.done === true) outcome = step.value
+          else yield step.value
+        }
 
-      // E. Terminal: erro mapeado, recusa pronta ou troca completa.
-      if (outcome.kind === 'cancelled') {
-        yield errorChunk('btw/aborted', 'the side question was aborted', false)
-        return
+        // E. Terminal por tentativa: abort/recusa são finais; sucesso conclui.
+        if (outcome.kind === 'cancelled') {
+          yield this.#terminalAbort(watchdog)
+          return
+        }
+        if (outcome.kind === 'refused') {
+          yield outcome.chunk
+          return
+        }
+        usageTotal = addUsage(usageTotal, outcome.usage)
+        if (outcome.kind === 'completed') {
+          const toolAttempt = outcome.toolAttempt || outcome.finish?.kind === 'tool-calls'
+          if (!outcome.contentEmitted && !toolAttempt && outcome.finish?.kind !== 'max-tokens') {
+            yield errorChunk('btw/provider', 'the provider returned an empty answer', true)
+            return
+          }
+          const degraded: DegradedReason | undefined = toolAttempt
+            ? 'tool-call-attempt'
+            : outcome.budgetTruncated || outcome.finish?.kind === 'max-tokens' ? 'max-tokens' : undefined
+          yield* this.#completeExchange({
+            sessionId,
+            exchangeId,
+            question,
+            answer: outcome.answer,
+            reasoning: outcome.reasoning,
+            ...usageTotal === undefined ? {} : { usage: usageTotal },
+            ...degraded === undefined ? {} : { degraded },
+            built: outcome.built,
+          })
+          return
+        }
+
+        // F. Falha: decide o retry próprio (antes do 1.º delta, ALLOWLIST, teto 3).
+        const policy = outcome.policy
+        if (policy === undefined) {
+          // Falha no próprio `prepareCall`: sem política ⇒ NUNCA retenta.
+          yield failureChunk(outcome.failure)
+          return
+        }
+        const verdict = decideRetry({
+          failure: outcome.failure,
+          retriesDone,
+          policy,
+          contentEmitted: outcome.contentEmitted,
+          aborted: combined.aborted,
+          random: this.#random,
+        })
+        if (!verdict.retry) {
+          // Abort que correu junto da falha: watchdog vence `btw/aborted`.
+          yield combined.aborted ? this.#terminalAbort(watchdog) : failureChunk(outcome.failure)
+          return
+        }
+        this.#onRetry?.({ attempt: retriesDone + 2, delayMs: verdict.delayMs, code: outcome.failure.code })
+        const slept = await this.#scheduler.sleep(verdict.delayMs, combined)
+        if (!slept) {
+          // Abort do chamador/ciclo de vida OU watchdog durante o backoff (W3/R8).
+          yield this.#terminalAbort(watchdog)
+          return
+        }
+        retriesDone += 1
       }
-      if (outcome.kind === 'refused') {
-        yield outcome.chunk
-        return
-      }
-      if (outcome.kind === 'failed') {
-        const mapped = mapFailure(outcome.failure)
-        yield errorChunk(mapped.code, mapped.message, mapped.retryable)
-        return
-      }
-      const toolAttempt = outcome.toolAttempt || outcome.finish?.kind === 'tool-calls'
-      if (!outcome.contentEmitted && !toolAttempt && outcome.finish?.kind !== 'max-tokens') {
-        yield errorChunk('btw/provider', 'the provider returned an empty answer', true)
-        return
-      }
-      const degraded: DegradedReason | undefined = toolAttempt
-        ? 'tool-call-attempt'
-        : outcome.finish?.kind === 'max-tokens' ? 'max-tokens' : undefined
-      yield* this.#completeExchange({
-        sessionId,
-        exchangeId,
-        question,
-        answer: outcome.answer,
-        reasoning: outcome.reasoning,
-        ...outcome.usage === undefined ? {} : { usage: outcome.usage },
-        ...degraded === undefined ? {} : { degraded },
-        built: outcome.built,
-      })
     } catch (error) {
       // F. Falha inesperada: um ÚNICO terminal `btw/internal`, nunca stack/prompt.
       this.#warn(`[dsh-btw] internal error: ${oneLine(messageOf(error), 160)}`)
       yield errorChunk('btw/internal', oneLine(messageOf(error)))
     } finally {
-      release()
+      release?.()
     }
   }
 
@@ -505,23 +626,22 @@ export class BtwCore {
     return this.#exclusionRegistered ? this.config.sessionIdPolicy : 'omit'
   }
 
-  /** Adquire um *slot* de concorrência por sessão (síncrono). */
-  #acquire(sessionId: string, ticket: object): void {
-    const bucket = this.#slots.get(sessionId)
-    if (bucket === undefined) {
-      this.#slots.set(sessionId, new Set([ticket]))
-    } else {
-      bucket.add(ticket)
+  /**
+   * Terminal de abort: o watchdog vence (mensagem própria, `retryable: true`);
+   * caso contrário é `btw/aborted` do chamador/ciclo de vida (W4).
+   * @param watchdog - watchdog desta pergunta (indefinido antes de armar).
+   * @returns o chunk `error` terminal.
+   */
+  #terminalAbort(watchdog: Watchdog | undefined): ErrorChunk {
+    if (watchdog?.expired === true) {
+      const seconds = Math.max(1, Math.round(this.config.limits.watchdogMs / 1000))
+      return errorChunk(
+        'btw/provider',
+        `A resposta excedeu o limite de tempo (watchdog de ${seconds} s).`,
+        true,
+      )
     }
-    this.#active += 1
-  }
-
-  /** Devolve o *slot* (idempotente por identidade do ticket). */
-  #release(sessionId: string, ticket: object): void {
-    const bucket = this.#slots.get(sessionId)
-    if (bucket === undefined || !bucket.delete(ticket)) return
-    this.#active -= 1
-    if (bucket.size === 0) this.#slots.delete(sessionId)
+    return errorChunk('btw/aborted', 'the side question was aborted', false)
   }
 
   /** Uma linha de aviso (logger do Cordis quando existir; nunca lança). */
@@ -534,8 +654,13 @@ export class BtwCore {
     }
   }
 
-  /** Libera *slots*, observadores e compat; aguarda as tarefas ativas. */
+  /**
+   * Libera *slots* (resolvidos no `release()`, não no `finally` — gerador
+   * abandonado não trava o `dispose`), observadores e compat; aguarda as
+   * tarefas ativas. Idempotente via `dispose()` pública.
+   */
   async #dispose(): Promise<void> {
+    this.#disposed = true
     const pending = [...this.#tasks].map(task => task.promise)
     this.#lifecycle.abort()
     this.#trackerDispose()
@@ -672,6 +797,8 @@ export class BtwCore {
         contentEmitted: false,
       }
     }
+    /** Política de retry DESTA tentativa (sem `prepareCall` não há política). */
+    const policy: RetryPolicyLike = prepared.retryPolicy
 
     const balanced = balancedPrefix(fresh.derived)
     const summary = this.#tracker.summarize(
@@ -701,6 +828,7 @@ export class BtwCore {
         kind: 'failed',
         failure: { code: 'btw/internal', message: messageOf(error) },
         contentEmitted: false,
+        policy,
       }
     }
 
@@ -712,6 +840,7 @@ export class BtwCore {
         kind: 'failed',
         failure: failureOf(error) ?? { code: 'btw/internal', message: messageOf(error) },
         contentEmitted: false,
+        policy,
       }
     }
 
@@ -721,27 +850,28 @@ export class BtwCore {
     let toolAttempt = false
     let usage: TokenUsage | undefined
     let finish: FinishReason | undefined
-    let answerBytes = 0
-    let tooLong = false
-    const maxAnswerBytes = this.config.limits.maxAnswerBytes
+    let budgetTruncated = false
+    const budget = new AnswerBudget(this.config.limits.maxAnswerBytes)
     try {
       for await (const chunk of stream) {
         if (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') {
-          const text = chunk.text
-          const bytes = Buffer.byteLength(text, 'utf8')
-          if (answerBytes + bytes > maxAnswerBytes) {
-            tooLong = true
+          const pushed = budget.push(chunk.text)
+          if (pushed.text !== '') {
+            contentEmitted = true
+            if (chunk.type === 'text-delta') {
+              answer += pushed.text
+              yield { kind: 'text-delta', text: pushed.text }
+            } else {
+              reasoning += pushed.text
+              yield { kind: 'reasoning-delta', text: pushed.text }
+            }
+          }
+          if (pushed.truncated) {
+            // Orçamento estourado: aborta o socket e conclui DEGRADADO
+            // (`degraded: 'max-tokens'`, reuso do motivo do contrato de fio).
+            budgetTruncated = true
             input.controller.abort()
             break
-          }
-          answerBytes += bytes
-          contentEmitted = true
-          if (chunk.type === 'text-delta') {
-            answer += text
-            yield { kind: 'text-delta', text }
-          } else {
-            reasoning += text
-            yield { kind: 'reasoning-delta', text }
           }
           continue
         }
@@ -775,19 +905,28 @@ export class BtwCore {
     } catch (error) {
       // O adapter do DSH normaliza falhas em `finish`, mas o seam é injetável:
       // exceção só vira falha se não for o abort que NÓS disparamos.
-      if (!toolAttempt && !tooLong && !input.signal.aborted) {
+      if (!toolAttempt && !budgetTruncated && !input.signal.aborted) {
         return {
           kind: 'failed',
           failure: failureOf(error) ?? { code: 'btw/internal', message: messageOf(error) },
           contentEmitted,
+          policy,
+          ...usage === undefined ? {} : { usage },
         }
       }
     }
 
-    if (tooLong) {
+    if (budgetTruncated) {
       return {
-        kind: 'refused',
-        chunk: errorChunk('btw/too-long', 'the side answer exceeded the configured byte limit', false),
+        kind: 'completed',
+        answer,
+        reasoning,
+        ...usage === undefined ? {} : { usage },
+        ...finish === undefined ? {} : { finish },
+        toolAttempt,
+        contentEmitted,
+        budgetTruncated: true,
+        built,
       }
     }
     if (input.signal.aborted && !toolAttempt) return { kind: 'cancelled' }
@@ -795,9 +934,22 @@ export class BtwCore {
     if (finishKind === 'tool-calls') toolAttempt = true
     if (finishKind === 'error' || finishKind === 'aborted') {
       const failure: AttemptFailure = finish !== undefined && (finish.kind === 'error' || finish.kind === 'aborted')
-        ? { code: finish.failure.code, message: finish.failure.message }
+        ? {
+            code: finish.failure.code,
+            message: finish.failure.message,
+            ...finish.failure.status === undefined ? {} : { status: finish.failure.status },
+            ...finish.failure.providerRetryAfterMs === undefined
+              ? {}
+              : { providerRetryAfterMs: finish.failure.providerRetryAfterMs },
+          }
         : { code: 'btw/internal', message: 'the side stream ended without a terminal reason' }
-      return { kind: 'failed', failure, contentEmitted }
+      return {
+        kind: 'failed',
+        failure,
+        contentEmitted,
+        policy,
+        ...usage === undefined ? {} : { usage },
+      }
     }
     if (!contentEmitted && !toolAttempt && finishKind !== 'max-tokens') {
       return {
@@ -813,6 +965,7 @@ export class BtwCore {
       ...finish === undefined ? {} : { finish },
       toolAttempt,
       contentEmitted,
+      budgetTruncated: false,
       built,
     }
   }
