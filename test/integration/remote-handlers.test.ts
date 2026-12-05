@@ -353,7 +353,7 @@ it('(7) cancel aborta o núcleo em < 1000 ms, entrega o terminal e libera o buff
     if (step.done === true) break
     seen.push(step.value)
   }
-  assert.equal(seen[0]?.kind, 'accepted')
+  assert.equal(seen.length, 1, 'depois do accepted já consumido, só o terminal')
   assert.equal(seen.at(-1)?.kind, 'error')
   assert.equal((seen.at(-1) as { code?: string }).code, 'btw/aborted')
   assert.equal(await api.cancel('S1', ack.exchangeId), false)
