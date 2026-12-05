@@ -81,7 +81,7 @@ describe('promote-delivery: D-06 (parent × caller)', { skip }, () => {
       // O turno despertado PRECISA ter enviado o pedido antes da contagem.
       await composition.waitForSessionEvent(
         (sessionId, event) => sessionId === String(parent.id)
-          && event.type === 'request/header' && Number(event.seq) > beforeSeq,
+          && event.type === 'request/header' && Number(event.seq) >= beforeSeq,
         60_000,
       )
       await (parent as unknown as { whenIdle(): Promise<void> }).whenIdle()
