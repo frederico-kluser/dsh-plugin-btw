@@ -341,6 +341,7 @@ test('W2: com chip ⇒ begin-submit direto e matchEnter NÃO consultado', { skip
   const result = await drive('/btw pergunta', { chip: true, sources: [watched] })
   assert.deepEqual(result.types, ['begin-submit', 'commit-draft'])
   assert.equal(matchEnterCalls, 0, 'o Enter com chip não passa pelo matchEnter')
+  assert.equal(result.types.includes('default-sink'), false, 'nada vai ao fluxo de mensagens')
   assert.equal(result.submits, 1)
   assert.equal(harness.remote.asks[0]?.request.question, 'pergunta')
 })
@@ -351,6 +352,7 @@ test('W3: `/btw` vazio ⇒ reopen + commit-draft, 0 asks ao Host', { skip: SKIP 
   assert.equal(store.view.getSnapshot().visible, false)
   const result = await drive('/btw', { sources: [harness.source] })
   assert.deepEqual(result.types, ['adjudicate', 'begin-submit', 'commit-draft'])
+  assert.equal(result.types.includes('default-sink'), false, 'nada vai ao fluxo de mensagens')
   assert.equal(result.submits, 1, 'o submit vazio é executado uma vez')
   assert.equal(harness.remote.asks.length, 0, 'o vazio não chama o Host')
   assert.equal(store.view.getSnapshot().visible, true, 'reopen mostrou o cartão')
@@ -428,6 +430,7 @@ test('W9: o commit-draft chega com o stream do FakeBtwRemote AINDA ABERTO', { sk
   const harness = createSourceHarness()
   const result = await drive('/btw pergunta', { sources: [harness.source] })
   assert.equal(result.types.includes('commit-draft'), true)
+  assert.equal(result.types.includes('default-sink'), false, 'nada vai ao fluxo de mensagens')
   assert.equal(result.submits, 1)
   const ask = harness.remote.asks[0]
   assert.ok(ask !== undefined)
