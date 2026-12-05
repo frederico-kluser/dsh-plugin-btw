@@ -60,6 +60,11 @@ equivale a `--scheduled`) — o pnpm 11 repassa o `--` ao script.
 | **4** | teto de gasto atingido (o `SpendCapExceeded` do filho no modo real; o guarda pré-execução do runner no `--dry-run`) | `aborted-cost` |
 | **5** | vazamento do **valor** da chave em algum artefato (relatório/JSON/log/temporários) — o runner **apaga** os artefatos e nunca imprime o valor | `leak` |
 
+Todos os seis códigos têm prova offline com o *fake* do filho
+(`test/live/run-live.test.ts`, incluindo `4` no `--dry-run` e `3` por timeout);
+os códigos do modo real (`4` do `SpendCapExceeded`, `5` do canary) seguem o mesmo
+mapeamento do `mapExit`.
+
 ### 1.4 Linha final `LIVE_RESULT`
 
 Sempre a **última linha do stdout**, uma só, só métricas (sem prompt, sem
@@ -311,7 +316,7 @@ Todas rodadas no Mac mini antes da execução real:
 | teto | `DSH_LIVE_DRY=1 DSH_LIVE_MAX_USD=0.00001 pnpm run test:live` | `Erro: the pessimistic worst case of the profile (US$ 0.2597) crosses the 90 % guard …` · `result=aborted-cost exit=4` · exit **4** |
 | força de falha | `DSH_LIVE_DRY=1 DSH_LIVE_FORCE_FAIL=1 pnpm run test:live` | `LIVE_RESULT mode=dry result=fail exit=1 …` · exit **1** |
 | teto inválido | `DSH_LIVE_DRY=1 DSH_LIVE_MAX_USD=0.5 pnpm run test:live` | `Erro: DSH_LIVE_MAX_USD=0.5 exceeds the US$ 0.30 ceiling …` · exit **2** |
-| suíte offline | `DSH_CHECKOUT=… pnpm run test:live:offline` | `ℹ tests 85 · pass 85 · fail 0 · skipped 0` |
+| suíte offline | `DSH_CHECKOUT=… pnpm run test:live:offline` | `ℹ tests 86 · pass 86 · fail 0 · skipped 0` |
 | segredos | `grep -rEn "sk-[A-Za-z0-9]{10,}" docs/validation scripts/live test/live \| wc -l` | **0** |
 | suíte padrão | `DSH_CHECKOUT=… pnpm run check:all` | `813 + 99 + 180` testes verdes, `check-lib: lib/ == build fresco`, exit **0** |
 
@@ -356,7 +361,7 @@ Todas rodadas no Mac mini antes da execução real:
   `scripts/live/lib/report.mjs` — extensões **aditivas** do cenário `no-tools`
   (contador de execuções de `lookup`, `dshCommit`, seção no relatório).
 - `test/live/{canary,live-report,run-live,no-tools,with-keys-contract}.test.ts` +
-  `test/live/fixtures/fake-f1-real.mjs` — suíte offline (85 testes; ≥ 18 novos).
+  `test/live/fixtures/fake-f1-real.mjs` — suíte offline (86 testes; ≥ 18 novos).
 - `package.json` — somente os scripts `test:live` e `test:live:offline`.
 - `docs/validation/f5-live.md` (este documento) e
   `docs/validation/f5-live-20261205.json` (relatório da execução de aceite).

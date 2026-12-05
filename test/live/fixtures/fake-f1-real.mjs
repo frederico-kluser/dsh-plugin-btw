@@ -183,6 +183,16 @@ function main() {
     // detect it, delete the artifacts and exit 5 (never printing the value).
     process.stdout.write(`fake-leak: ${env['DEEPSEEK_API_KEY'] ?? 'absent'}\n`)
   }
+  const sleepMs = intEnv(env, 'DSH_LIVE_FAKE_SLEEP_MS', 0)
+  if (sleepMs > 0) {
+    // Used by the runner-contract timeout test: the runner kills the child
+    // before it writes any artifact (timeout ⇒ inconclusive/exit 3).
+    const until = Date.now() + sleepMs
+    while (Date.now() < until) {
+      // Busy wait keeps the fake synchronous and dependency-free; the runner's
+      // timeout fires on its own event loop and sends SIGTERM.
+    }
+  }
   if (env['DSH_LIVE_FAKE_NO_REPORT'] !== '1') {
     const results = buildResults(env, options.dryRun)
     if (typeof options.out === 'string' && options.out.length > 0) {

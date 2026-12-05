@@ -235,6 +235,21 @@ describe('run-live · códigos do filho e vazamento', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  test('timeout do filho (DSH_LIVE_TIMEOUT_MS) ⇒ inconclusive/3', () => {
+    const { dir } = scratch()
+    try {
+      const run = runRunner([], cleanEnv({
+        DSH_LIVE_DRY: '1', DSH_LIVE_CHILD: FAKE,
+        DSH_LIVE_FAKE_SLEEP_MS: '5000', DSH_LIVE_TIMEOUT_MS: '300',
+      }), 60_000)
+      assert.equal(run.status, 3, `${run.stdout}\n${run.stderr}`)
+      assert.equal(liveResultOf(run.stdout).result, 'inconclusive')
+      assert.equal(liveResultOf(run.stdout).exit, 3)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('run-live · filho real com a chave canária (sem gasto)', () => {
