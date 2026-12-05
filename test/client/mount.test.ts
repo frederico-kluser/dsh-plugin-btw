@@ -16,8 +16,16 @@ import type { FakeClientContext, FakeCtxOptions } from './helpers/fake-ctx.ts'
 import { installDom } from './helpers/dom.ts'
 import { loadClient } from './helpers/tsx.ts'
 import { en } from '../../src/client/locales.ts'
+import type { BtwKey } from '../../src/client/locales.ts'
 import type { BtwView } from '../../src/client/store.ts'
 import type { BtwCardProps } from '../../src/client/BtwCard.tsx'
+
+/** Tradutor de teste sobre o dicionário inglês (props exigidas pela F2-04). */
+function translate(key: BtwKey, params: Record<string, unknown> = {}): string {
+  const template = en[key]
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match)
+}
 
 /** Contribuição Typert falsa (o conteúdo não importa ao mount). */
 const CONTRIBUTION = { package: 'dsh-btw-sidecar' }
@@ -319,6 +327,9 @@ test('M9: o cartão monta com os seletores estáveis e some quando oculto', asyn
   const props = {
     sessionId: 'sessao-1',
     useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
+    cancel: (): void => {},
+    hide: (): void => {},
+    t: translate,
   }
   const html = renderToStaticMarkup(createElement(BtwCard, props))
   assert.match(html, /data-btw-card=""/)
@@ -350,6 +361,9 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   const props = {
     sessionId: 'sessao-dom',
     useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
+    cancel: (): void => {},
+    hide: (): void => {},
+    t: translate,
   }
   await act(async () => {
     root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, props))
