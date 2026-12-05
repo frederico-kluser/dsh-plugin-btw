@@ -16,8 +16,16 @@ import type { FakeClientContext, FakeCtxOptions } from './helpers/fake-ctx.ts'
 import { installDom } from './helpers/dom.ts'
 import { loadClient } from './helpers/tsx.ts'
 import { en } from '../../src/client/locales.ts'
+import type { BtwKey } from '../../src/client/locales.ts'
 import type { BtwView } from '../../src/client/store.ts'
 import type { BtwCardProps } from '../../src/client/BtwCard.tsx'
+
+/** Tradutor de teste sobre o dicionário inglês (props exigidas pela F2-04). */
+function translate(key: BtwKey, params: Record<string, unknown> = {}): string {
+  const template = en[key]
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match)
+}
 
 /** Contribuição Typert falsa (o conteúdo não importa ao mount). */
 const CONTRIBUTION = { package: 'dsh-btw-sidecar' }
@@ -106,7 +114,9 @@ test('M1: caminho feliz monta Remote, dicionários, fonte e slot do dock', async
   assert.equal(registration.options['order'], 30)
   assert.equal(registration.options['locale'], 'dsh-btw')
   assert.equal(typeof registration.options['inject'], 'function')
-  assert.equal(typeof registration.component, 'function')
+  // O cartão da F2-04 é `React.memo(...)`: um objeto com `$$typeof` de memo.
+  assert.equal(typeof registration.component, 'object')
+  assert.equal((registration.component as { $$typeof: symbol }).$$typeof, Symbol.for('react.memo'))
 
   assert.deepEqual(fake.warnings, [])
   assert.deepEqual(states, ['ok'])
@@ -319,6 +329,9 @@ test('M9: o cartão monta com os seletores estáveis e some quando oculto', asyn
   const props = {
     sessionId: 'sessao-1',
     useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
+    cancel: (): void => {},
+    hide: (): void => {},
+    t: translate,
   }
   const html = renderToStaticMarkup(createElement(BtwCard, props))
   assert.match(html, /data-btw-card=""/)
@@ -333,15 +346,18 @@ test('M9: o cartão monta com os seletores estáveis e some quando oculto', asyn
   assert.equal(hidden, '', 'cartão devolve null quando !visible')
 })
 
-test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) => {
+test('M10: jsdom + React montam o cartão no DOM', async (t) => {
   const dom = installDom()
   t.after(() => dom.uninstall())
   const { BtwCard } = await loadClient<{ BtwCard: (props: BtwCardProps) => ReactElement }>('src/client/BtwCard.tsx')
   const container = dom.document.createElement('div')
   dom.document.body.append(container)
   const root = reactDomClient.createRoot(container)
-  const view = {
-    state: 'done' as BtwView['state'],
+  // O cartão é `React.memo` e a atualização dinâmica do dock é coberta pela
+  // suíte dele (`test/client/card.test.ts`, C1–C14, que dirige uma store
+  // observável real); aqui basta a montagem em jsdom e o desmonte.
+  const view: BtwView = {
+    state: 'done',
     visible: true,
     question: 'q',
     reasoning: '',
@@ -350,6 +366,9 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   const props = {
     sessionId: 'sessao-dom',
     useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
+    cancel: (): void => {},
+    hide: (): void => {},
+    t: translate,
   }
   await act(async () => {
     root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, props))
@@ -360,11 +379,5 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   assert.equal(card.getAttribute('data-btw-state'), 'done')
   assert.match(card.textContent ?? '', /resposta no DOM/)
   assert.equal(dom.document.querySelector('[role="dialog"]'), null, 'nunca role=dialog')
-
-  view.visible = false
-  await act(async () => {
-    root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, props))
-  })
-  assert.equal(container.querySelector('[data-btw-card]'), null, 'desmonta quando oculto')
   await act(async () => { root.unmount() })
 })

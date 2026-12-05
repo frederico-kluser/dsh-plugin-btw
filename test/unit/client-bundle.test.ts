@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import vm from 'node:vm'
@@ -9,6 +9,22 @@ const MISSING = 'Erro: lib/client.cjs ausente — Solução: rode "pnpm run buil
 const BANNER = 'window.__ModuleLoader__.load({ id: "dsh-btw-sidecar", factory: (require) => {'
 const INTRO = 'var module = { exports: {} }; var exports = module.exports;'
 const FOOTER = 'return module.exports; } });'
+
+/**
+ * `document` mínimo do shell: o bundle resolve a condição `browser` e o
+ * decodificador DOM de entidades (`decode-named-character-reference`) usa
+ * `document.createElement('i')` no nível do módulo. O shell real sempre tem
+ * `document`; o harness Node precisa do mínimo para avaliar os módulos.
+ */
+const DOCUMENT_STUB = { createElement: (): { innerHTML: string; textContent: string } => ({ innerHTML: '', textContent: '' }) }
+
+before(() => {
+  (globalThis as unknown as Record<string, unknown>)['document'] = DOCUMENT_STUB
+})
+
+after(() => {
+  delete (globalThis as unknown as Record<string, unknown>)['document']
+})
 
 function bundleText(): string {
   assert.ok(existsSync(LIB_URL), MISSING)
