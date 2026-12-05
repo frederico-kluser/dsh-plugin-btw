@@ -337,6 +337,7 @@ it('(7) cancel aborta o núcleo em < 1000 ms, entrega o terminal e libera o buff
   core.script = [accepted('ex-cancel')]
   core.gateAfter = 1
   core.gate = () => NEVER
+  core.hangAfterScript = true
   const ack = await api.start('S1', { question: 'q', clientRequestId: 'req-7' })
   const controller = new AbortController()
   const iterator = api.watch('S1', ack.exchangeId, controller.signal)[Symbol.asyncIterator]()
