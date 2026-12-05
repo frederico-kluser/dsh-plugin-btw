@@ -33,10 +33,12 @@ import type {
   BtwErrorCode,
   BtwExchange,
   BtwPromoteReceipt,
+  BtwPromotionDelivery,
   BtwStartResult,
   BtwStatus,
 } from '../shared/wire.ts'
 import { BTW_NAMESPACE } from '../shared/wire.ts'
+import { DEFAULT_BTW_CONFIG } from '../shared/config.ts'
 import type { BtwErrorChunk, BtwErrorDetails } from '../shared/errors.ts'
 import { errorChunk } from '../shared/errors.ts'
 
@@ -112,10 +114,16 @@ export interface BtwCorePort {
   isBusy(sessionId: string): boolean
   /** Estado do compat do DSH (`'degraded'` recusa com `btw/compat`). */
   readonly compat: 'ok' | 'degraded'
-  /** Configuração efetiva do serviço (subconjunto observável pelo `status`). */
+  /**
+   * Configuração efetiva do serviço (subconjunto observável pelo `status`).
+   * `history`/`promotion` são opcionais (F3-01): núcleos anteriores à tarefa
+   * não os expõem e o `status` usa os padrões de `DEFAULT_BTW_CONFIG`.
+   */
   readonly config: {
     readonly enabled: boolean
     readonly persistence: BtwStatus['persistence']
+    readonly history?: { readonly maxExchanges: number }
+    readonly promotion?: { readonly delivery: BtwPromotionDelivery }
   }
 }
 
@@ -123,6 +131,11 @@ export interface BtwCorePort {
 export interface BtwThreadPort {
   list(sessionId: string): readonly BtwExchange[]
   clear(sessionId: string): void
+  /**
+   * Modo de persistência EFETIVO (opcional, F3-01): `'memory'` quando o
+   * `private-jsonl` degradou. Ausente ⇒ o `status` usa `core.config.persistence`.
+   */
+  effectiveMode?(): BtwStatus['persistence']
 }
 
 /** Promoção `f` (F3-04 implementa; sem `signal` — ADR-10). */
@@ -446,12 +459,15 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
 
   const status = async (sessionId: string): Promise<BtwStatus> => {
     if (!isSessionId(sessionId)) return reject('btw/invalid-request', INVALID_REQUEST_MESSAGE, false, 'wire')
+    const config = deps.core.config
     return {
-      enabled: deps.core.config.enabled,
+      enabled: config.enabled,
       compat: deps.core.compat,
       busy: deps.core.isBusy(sessionId),
-      persistence: deps.core.config.persistence,
+      persistence: deps.thread?.effectiveMode?.() ?? config.persistence,
       promotion: deps.promote === undefined ? 'unavailable' : 'available',
+      history: { max: config.history?.maxExchanges ?? DEFAULT_BTW_CONFIG.history.maxExchanges },
+      promotionDelivery: config.promotion?.delivery ?? DEFAULT_BTW_CONFIG.promotion.delivery,
     }
   }
 
