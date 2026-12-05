@@ -208,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
-          npm stage publish dist/*.tgz --dry-run --access public
+          npm stage publish ./dist/*.tgz --dry-run --access public
 
       - name: npm stage publish (staging; aprovação com 2FA do titular)
         if: steps.mode.outputs.mode == 'stage'
@@ -217,7 +217,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
-          npm stage publish dist/*.tgz --provenance --access public
+          npm stage publish ./dist/*.tgz --provenance --access public
 
       - name: npm publish (publicação direta — só por dispatch explícito)
         if: steps.mode.outputs.mode == 'publish'
@@ -226,7 +226,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
-          npm publish dist/*.tgz --provenance --access public
+          npm publish ./dist/*.tgz --provenance --access public
 
       - name: Resumo do job
         if: always()
