@@ -26,6 +26,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { BtwPromoter, toPromotedSnapshot } from './host/promote.ts'
+import type { SubagentsLike } from './host/promote.ts'
 import { createBtwRemoteApi } from './host/remote.ts'
 import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
 import { BtwCore } from './host/service.ts'
@@ -158,7 +159,10 @@ export class BtwSidecarService extends TypertRemoteService {
     // leitura da config). Um seam de teste (F2-06) substitui a porta inteira.
     const promoter = seams.promote === undefined
       ? new BtwPromoter({
-        getSubagents: () => getSubagents(this.ctxOfPlugin),
+        // O serviço REAL do DSH é adaptado ao contrato estrutural da promoção
+        // num único ponto: o `startActivation` do DSH recebe o `Agent` completo
+        // (a promoção passa o objeto vivo devolvido por `getAgent`).
+        getSubagents: () => getSubagents(this.ctxOfPlugin) as unknown as SubagentsLike | undefined,
         getAgent: (sessionId) => getAgent(this.ctxOfPlugin, sessionId),
         findExchange: (sessionId, exchangeId) => store.list(sessionId).find(exchange => exchange.id === exchangeId),
         snapshotOf: (sessionId) => realCore === undefined
