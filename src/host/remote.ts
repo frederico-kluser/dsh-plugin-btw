@@ -41,6 +41,7 @@ import { BTW_NAMESPACE } from '../shared/wire.ts'
 import { DEFAULT_BTW_CONFIG } from '../shared/config.ts'
 import type { BtwErrorChunk, BtwErrorDetails } from '../shared/errors.ts'
 import { errorChunk } from '../shared/errors.ts'
+import { ownsExchange } from './authz.ts'
 
 /** Teto (em chars) do id de sessão aceito no fio. */
 const SESSION_ID_MAX = 200
@@ -478,6 +479,12 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
     }
     const port = deps.promote
     if (port === undefined) return reject('btw/disabled', PROMOTION_DISABLED_MESSAGE, false, 'promotion-disabled')
+    // F2-07/N5: o id precisa ser de uma troca DESTA sessão — o `thread` é o
+    // único registro de propriedade no Host; sem ele a lista é vazia e a recusa
+    // fecha (nenhum dado de outra sessão chega à porta de promoção).
+    if (!ownsExchange(deps.thread?.list(sessionId) ?? [], exchangeId)) {
+      return reject('btw/invalid-request', UNKNOWN_EXCHANGE_MESSAGE, false, 'unknown-exchange')
+    }
     try {
       return await port.promote(sessionId, exchangeId)
     } catch {
