@@ -328,8 +328,10 @@ Tudo executado no **Mac mini** pela worktree da branch
 ### 6.7 Suíte padrão
 
 `DSH_CHECKOUT=/Volumes/Ext2TB/Projects/deepseek-harness pnpm run check:all` na
-worktree da branch **após o merge da `main`**: verde (920 + 22 + 99 + 184
-testes; `check-lib: lib/ == build fresco`); saída colada em §9.
+worktree da branch **após o merge da `main`** (HEAD `e5e8f7c` da main + esta
+branch): verde — **966 + 22 + 99 + 184** testes, 0 falhas;
+`check-lib: lib/ == build fresco`, `check:typert` 7 artefatos em dia, client
+bundle OK, `CHECKALL=0`. Saída colada em §9.
 
 ## 9. Saídas coladas (verbatim, sem segredos)
 
@@ -466,5 +468,17 @@ canary (contagem apenas, valor nunca impresso):
 `check:all` (Mac, após o merge da `main`):
 
 ```text
-CHECKALL_PLACEHOLDER
+$ pnpm run check:all
+$ pnpm run check && pnpm run test:compat:range && pnpm run lint:banned && pnpm run test:contract && pnpm run test:dsh
+$ pnpm run build && pnpm run check:client-bundle && pnpm test && pnpm run check:lib && pnpm run check:typert
+…
+OK dsh-btw-sidecar client bundle: 289.3 KiB, requires: react, react/jsx-runtime, zod
+check-lib: lib/ == build fresco
+check:typert: 7 artefatos em dia (bytes idênticos, sem caminho absoluto)
+…
+ℹ tests 966 · ℹ pass 966 · ℹ fail 0 · ℹ skipped 0
+ℹ tests 22  · ℹ pass 22  · ℹ fail 0 · ℹ skipped 0
+ℹ tests 99  · ℹ pass 99  · ℹ fail 0 · ℹ skipped 0
+ℹ tests 184 · ℹ pass 184 · ℹ fail 0 · ℹ skipped 0
+CHECKALL=0
 ```
