@@ -763,15 +763,21 @@ test('10: Esc local cancela/fecha com preventDefault, fora do corpo não é cons
   const documentAdd = originalDocumentAdd.bind(dom.document) as unknown as AddListener
   const windowRecord = dom.window as unknown as Record<string, unknown>
   const documentRecord = dom.document as unknown as Record<string, unknown>
+  // O motor de seletores do jsdom (usado ao processar `<style>`) registra um
+  // `keydown` PÚBLICO no window — ruído da implementação do jsdom, não do plugin.
+  const isJsdomInternal = (stack: string): boolean => stack.includes('dom-selector')
   windowRecord['addEventListener'] = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => {
     if (type === 'keydown') {
-      windowKeydown += 1
-      windowKeydownStacks.push(new Error('keydown em window').stack ?? '')
+      const stack = new Error('keydown em window').stack ?? ''
+      if (!isJsdomInternal(stack)) {
+        windowKeydown += 1
+        windowKeydownStacks.push(stack)
+      }
     }
     windowAdd(type, listener, options)
   }) satisfies AddListener
   documentRecord['addEventListener'] = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => {
-    if (type === 'keydown') documentKeydown += 1
+    if (type === 'keydown' && !isJsdomInternal(new Error().stack ?? '')) documentKeydown += 1
     documentAdd(type, listener, options)
   }) satisfies AddListener
   t.after(() => {
