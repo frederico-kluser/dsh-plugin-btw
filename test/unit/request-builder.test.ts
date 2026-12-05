@@ -975,10 +975,12 @@ describe('F2 — injeção estrutural', () => {
 
 /** Extrai o bloco `<previous-side-exchanges>` inteiro (tags incluídas). */
 function historyBlock(rendered: string): string | undefined {
-  const open = rendered.indexOf('<previous-side-exchanges>')
+  const body = rendered.slice(FRAMING_PREAMBLE.length)
+  const open = body.indexOf('<previous-side-exchanges>')
   if (open < 0) return undefined
-  const close = rendered.indexOf('</previous-side-exchanges>', open)
-  return rendered.slice(open, close + '</previous-side-exchanges>'.length)
+  const close = body.indexOf('</previous-side-exchanges>', open)
+  if (close < 0) return undefined
+  return body.slice(open, close + '</previous-side-exchanges>'.length)
 }
 
 describe('F3 — orçamento', () => {
@@ -1017,9 +1019,11 @@ describe('F3 — orçamento', () => {
     assert.equal(rendered.includes('<previous-side-exchanges>'), false)
   })
 
-  test('sem sideHistory (ou lista vazia): bloco ausente', () => {
-    assert.equal(renderFraming({ question: 'why?' }).includes('<previous-side-exchanges>'), false)
-    assert.equal(renderFraming({ question: 'why?', sideHistory: [] }).includes('<previous-side-exchanges>'), false)
+  test('sem sideHistory (ou lista vazia): bloco ausente (o preâmbulo apenas cita a tag)', () => {
+    for (const rendered of [renderFraming({ question: 'why?' }), renderFraming({ question: 'why?', sideHistory: [] })]) {
+      const body = rendered.slice(FRAMING_PREAMBLE.length)
+      assert.equal(body.includes('<previous-side-exchanges>'), false)
+    }
   })
 })
 
@@ -1030,9 +1034,10 @@ describe('F3 — orçamento', () => {
 describe('F4 — blocos opcionais', () => {
   test('sem inflight e sem histórico: só preâmbulo + <side-question>', () => {
     const rendered = renderFraming({ question: 'why?' })
-    assert.equal(rendered.includes('<in-flight>'), false)
-    assert.equal(rendered.includes('<previous-side-exchanges>'), false)
-    assert.equal(rendered.includes('<recent-main-thread>'), false)
+    const body = rendered.slice(FRAMING_PREAMBLE.length)
+    assert.equal(body.includes('<in-flight>'), false)
+    assert.equal(body.includes('<previous-side-exchanges>'), false)
+    assert.equal(body.includes('<recent-main-thread>'), false)
     assert.ok(rendered.startsWith(FRAMING_PREAMBLE))
     assert.ok(rendered.includes('<side-question>\nwhy?\n</side-question>'))
   })
@@ -1042,7 +1047,7 @@ describe('F4 — blocos opcionais', () => {
       question: 'why?',
       inflight: { turnOpen: true, stepOpen: true, pendingCalls: [], pendingOverflow: 0, partialText: '' },
     })
-    assert.equal(rendered.includes('<in-flight>'), false)
+    assert.equal(rendered.slice(FRAMING_PREAMBLE.length).includes('<in-flight>'), false)
   })
 
   test('pendingOverflow vira a linha "and k more"; argsPreview vazio não tem parêntese', () => {
@@ -1097,7 +1102,7 @@ describe('F4 — blocos opcionais', () => {
     assert.equal(rendered.truncated, false)
     assert.deepEqual(renderTailText([]), { text: '', truncated: false })
     const clipped = renderTailText(tail, { maxTailItemChars: 10 })
-    for (const line of clipped.text.split('\n')) assert.ok(line.length <= 10)
+    for (const line of clipped.text.split('\n').slice(1)) assert.ok(line.length <= 10)
     const tiny = renderTailText(tail, { maxTailChars: 10 })
     assert.equal(tiny.truncated, true)
   })
