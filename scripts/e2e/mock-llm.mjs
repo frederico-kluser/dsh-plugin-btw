@@ -21,6 +21,9 @@
  *     padrão .................. texto PARENT-OK
  *     E2E_PARENT_SLEEP ........ tool-call bash {sleep 12}; após resultado: PARENT-FINISHED
  *     E2E_PARENT_ASK .......... tool-call ask_user_question; após resultado: PARENT-ASK-DONE
+ *     E2E_PARENT_EDIT ......... tool-call write {e2e-note.txt, E2E-EDIT-OK} com 30
+ *                               tool-call-delta a 300 ms (passo ABERTO longo; após o
+ *                               resultado: PARENT-FINISHED) — fase `parent-edit` F2-09
  *     (ferramenta ausente de options.tools ⇒ texto E2E-NO-TOOL:<nome>)
  *   side (purpose === 'btw')
  *     padrão .................. bloco reasoning (3 deltas) + BTW-ANSWER-<n> em 5 deltas
@@ -269,6 +272,39 @@ export const BEHAVIORS = {
       yield* callTool(ctx, 'ask_user_question', {
         questions: [{ id: 'q1', question: 'E2E: continuar?', options: [{ label: 'Sim' }, { label: 'Não' }] }],
       })
+    },
+    /**
+     * F2-09 (`parent-edit`): passo 1 do pai com uma chamada `write` FRAGMENTADA
+     * em 30 `tool-call-delta` a 300 ms (≈ 8,7 s de passo aberto, a janela em que
+     * o `/btw` tem de responder antes do fim do turno). A ferramenta executa
+     * DEPOIS do stream (o DSH só executa com o bloco fechado) e grava
+     * `e2e-note.txt` no `cwd` do servidor (`$E2E_WS`); após o `tool/result` a
+     * fase espera `PARENT-FINISHED`.
+     */
+    'E2E_PARENT_EDIT': async function* (ctx) {
+      const messages = ctx.options.messages ?? []
+      const last = messages[messages.length - 1]
+      if (last !== null && typeof last === 'object' && last.role === 'tool') return yield* say(ctx, 'PARENT-FINISHED')
+      const hasWrite = (ctx.options.tools ?? []).some((tool) => tool.name === 'write')
+      if (!hasWrite) return yield* say(ctx, 'E2E-NO-TOOL:write')
+      const id = ToolCallId(`e2e-write-${ctx.n}`)
+      const args = JSON.stringify({ file_path: 'e2e-note.txt', content: 'E2E-EDIT-OK\n' })
+      yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+      const pieces = splitEven(args, 30)
+      for (let index = 0; index < pieces.length; index += 1) {
+        if (index > 0) await sleep(300, ctx.signal)
+        if (ctx.signal?.aborted === true) return yield* abortedFinish(ctx)
+        yield {
+          type: 'tool-call-delta',
+          index: 0,
+          id,
+          ...(index === 0 ? { name: 'write' } : {}),
+          argumentsDelta: pieces[index],
+        }
+      }
+      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id, name: 'write', arguments: args } }
+      yield { type: 'usage', usage: { inputTokens: 10, outputTokens: 5 } }
+      yield { type: 'finish', reason: { kind: 'tool-calls' } }
     },
   },
   side: {

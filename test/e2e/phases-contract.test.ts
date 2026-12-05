@@ -27,6 +27,25 @@ const PHASES_DIR = join(REPO_ROOT, 'scripts', 'e2e', 'phases')
 const PHASES_TXT = join(REPO_ROOT, 'scripts', 'e2e', 'phases.txt')
 /** Fases-base da F2-08, na ordem do ROADMAP (F2-09 acrescenta as avançadas). */
 const BASELINE_PHASES = ['basic', 'reopen', 'cancel', 'parent-running', 'hero', 'approval']
+/**
+ * Lista oficial COMPLETA (F2-08 + F2-09), na ordem do ROADMAP: as 6 fases
+ * básicas seguidas das 9 avançadas (`cross-cancel`, `parent-edit`, `expanded`,
+ * `tool-attempt`, `errors`, `light`, `reload`, `lan`, `two-sessions`). A suíte
+ * `run-ui-suite.sh` roda exatamente esta ordem quando `PHASES` não vem do
+ * ambiente.
+ */
+const OFFICIAL_PHASES = [
+  ...BASELINE_PHASES,
+  'cross-cancel',
+  'parent-edit',
+  'expanded',
+  'tool-attempt',
+  'errors',
+  'light',
+  'reload',
+  'lan',
+  'two-sessions',
+]
 
 /** Nomes dos arquivos de fase (`<nome>.mjs`) em ordem alfabética. */
 function phaseFiles(): string[] {
@@ -65,7 +84,8 @@ test('cada arquivo de fase exporta default função e meta.name = nome do arquiv
     assert.equal(module.meta.name, name, `${name}.mjs: meta.name deve ser '${name}'`)
     if (module.meta.budgetMs !== undefined) {
       assert.equal(typeof module.meta.budgetMs, 'number', `${name}.mjs: meta.budgetMs numérico`)
-      assert.ok(module.meta.budgetMs >= 1000 && module.meta.budgetMs <= 120000, `${name}.mjs: budgetMs dentro do orçamento (1–120 s)`)
+      // F2-09: a fase `errors` pede 150 s (retries do `BtwCore` + ERR503_ALWAYS).
+      assert.ok(module.meta.budgetMs >= 1000 && module.meta.budgetMs <= 150000, `${name}.mjs: budgetMs dentro do orçamento (1–150 s)`)
     }
   }
 })
@@ -78,6 +98,13 @@ test('phases.txt lista exatamente os arquivos de phase/ (sem órfãos nem ausent
   for (const phase of BASELINE_PHASES) assert.ok(listed.includes(phase), `fase-base ausente em phases.txt: ${phase}`)
   const indexes = BASELINE_PHASES.map((phase) => listed.indexOf(phase))
   assert.deepEqual(indexes, [...indexes].sort((left, right) => left - right), 'fases-base na ordem do ROADMAP')
+})
+
+test('phases.txt = lista oficial das 15 fases na ordem do ROADMAP (F2-08 + F2-09)', () => {
+  const listed = phaseList()
+  assert.equal(listed.length, OFFICIAL_PHASES.length, `phases.txt com ${listed.length} fases (esperado ${OFFICIAL_PHASES.length})`)
+  assert.deepEqual(listed, OFFICIAL_PHASES, 'phases.txt fora da ordem oficial do ROADMAP')
+  assert.equal(phaseFiles().length, OFFICIAL_PHASES.length, 'scripts/e2e/phases/ com número de fases diferente da lista oficial')
 })
 
 test('scripts/e2e/lib/** não usa timer fixo (esperas só por estado/arquivo)', () => {
