@@ -28,7 +28,8 @@ transporte e sem gravar na sessão.
 
 - **`engines.dsh`**: `>=0.2.3-alpha.2 <0.3.0-0` ([`package.json`](../package.json)).
   O DSH é alvo móvel; a matriz medida está em [COMPATIBILITY.md](COMPATIBILITY.md).
-  O `plugin add` recusa um DSH fora da faixa (com `compatibility` explícita).
+  O `plugin add` recusa um DSH fora da faixa com `incompatible-version` (a CLI imprime a
+  exceção exata `allow-version … --accept-risk` para um caso consciente).
 - **`status().compat`**: `'ok'` quando todos os *seams* essenciais existem;
   `'degraded'` quando algum falta. Em `degraded`, `ask()` devolve um único chunk
   terminal `error` com `code: 'btw/compat'` — **nunca** lance nem ignore.

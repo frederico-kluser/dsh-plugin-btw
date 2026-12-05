@@ -25,6 +25,7 @@
  * MESMO checkout (`pnpm run setup:dev`) — o harness valida os dois.
  */
 
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -107,6 +108,9 @@ function main() {
 
   const work = values.work === undefined ? join(REPO_ROOT, '.e2e') : values.work
   const keep = values.keep === true
+  // G9: só apaga no fim a raiz que ESTA execução criou; um `--work` pré-existente
+  // pertence ao usuário e nunca é removido sem `--keep` explícito.
+  const workExisted = existsSync(work)
   let created = false
   try {
     const { home, ws } = prepareCase(work)
@@ -163,11 +167,13 @@ function main() {
     if (!zeroWrite) fail('veredito de zero-escrita FALHOU (R2): o pai mudou durante o ask', 'reporte: um evento a mais no pai é bug do núcleo', second)
     console.log('zero-write: OK')
   } finally {
-    if (!keep && created) {
+    if (!keep && created && !workExisted) {
       removeCase(work, work)
       console.log('work removido (use --keep para preservar)')
     } else if (keep) {
       console.log(`work preservado (--keep): ${work}`)
+    } else if (workExisted) {
+      console.log(`work pré-existente preservado (${work}); use --keep para manter também a próxima execução`)
     }
   }
 }
