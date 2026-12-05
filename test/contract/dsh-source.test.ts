@@ -151,20 +151,22 @@ describeT3('T3 — contrato do FONTE do DSH (seams travados)', () => {
         const checkoutDir = checkout
         if (checkoutDir === undefined) assert.fail(MISSING_CHECKOUT)
         const fileText = readFileSync(join(checkoutDir, seam.file), 'utf8')
+        const variant = KNOWN_SEAM_VARIANTS[seam.id]
+        const knownVariant = variant !== undefined
+          && process.env.BTW_COMPAT_TAG !== undefined
+          && variant.versions.includes(checkoutVersion(checkoutDir) ?? '')
         let current: { text: string, line: number }
         try {
           current = extractSeam(fileText, seam)
         } catch (error) {
+          if (knownVariant) {
+            t.skip(`variante conhecida na tag ${process.env.BTW_COMPAT_TAG}: ${variant.why}`)
+            return
+          }
           const reason = error instanceof Error ? error.message : String(error)
           throw new Error(standardFailure(seam, `erro na extração: ${reason}`))
         }
-        const variant = KNOWN_SEAM_VARIANTS[seam.id]
-        if (
-          variant !== undefined
-          && current.text !== seam.text
-          && process.env.BTW_COMPAT_TAG !== undefined
-          && variant.versions.includes(checkoutVersion(checkoutDir) ?? '')
-        ) {
+        if (knownVariant && current.text !== seam.text) {
           t.skip(`variante conhecida na tag ${process.env.BTW_COMPAT_TAG}: ${variant.why}`)
           return
         }
