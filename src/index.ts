@@ -2,7 +2,7 @@
  * METADE HOST do `dsh-btw-sidecar` — o serviço Cordis `ctx.btw` e a sua face
  * **Typert Remote** (namespace `btw`), no transporte `(b)` do ADR-02:
  * `start` unário (ACK) + `watch` em stream (baseline retomável) + `cancel`
- * unário, mais `list`, `clear`, `status` e `promote` (stub até a F3-04).
+ * unário, mais `list`, `clear`, `status` e `promote` (promoção `f`, F3-04).
  *
  * Forma de entrega: **a classe de serviço é o `export default`** (o DSH aceita
  * um default class como plugin; o `cordis.patch.yml` continua com o mesmo
@@ -25,12 +25,14 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { BtwPromoter, toPromotedSnapshot } from './host/promote.ts'
+import type { SubagentsLike } from './host/promote.ts'
 import { createBtwRemoteApi } from './host/remote.ts'
 import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
 import { BtwCore } from './host/service.ts'
 import { analyzeConfig, BtwConfigSchema, createConfigReader } from './host/config.ts'
 import type { BtwPluginConfig } from './host/config.ts'
-import { getHomeDir, observeAgentDisposed } from './host/dsh-compat.ts'
+import { getAgent, getHomeDir, getSubagents, observeAgentDisposed } from './host/dsh-compat.ts'
 import { createPrivateJsonlPort } from './host/persistence.ts'
 import { createThreadStore } from './host/store.ts'
 import type { BtwThreadStore } from './host/store.ts'
@@ -77,40 +79,34 @@ export interface BtwCordisAskOptions {
 
 /** Logger de uma linha: `ctx.logger.warn` quando existir; nunca lança. */
 function logLine(ctx: Context, line: string): void {
+  logAt(ctx, 'warn', line)
+}
+
+/** Logger de uma linha no nível pedido (`info`/`warn`/`error`); nunca lança. */
+function logAt(ctx: Context, level: 'info' | 'warn' | 'error', line: string): void {
   try {
-    const logger = (ctx as unknown as { readonly logger?: { readonly warn?: (text: string) => void } }).logger
-    if (logger !== undefined && typeof logger.warn === 'function') logger.warn(line)
+    const logger = (ctx as unknown as {
+      readonly logger?: {
+        readonly warn?: (text: string) => void
+        readonly info?: (text: string) => void
+        readonly error?: (text: string) => void
+      }
+    }).logger
+    const write = logger?.[level]
+    if (write !== undefined) write.call(logger, line)
   } catch {
     /* diagnóstico nunca derruba o fluxo */
   }
 }
 
-/** Linha INFORMATIVA: `ctx.logger.info` (fallback para o canal de aviso). */
+/** Linha INFORMATIVA: `ctx.logger.info`; nunca lança. */
 function logInfoLine(ctx: Context, line: string): void {
-  try {
-    const logger = (ctx as unknown as { readonly logger?: { readonly info?: (text: string) => void } }).logger
-    if (logger !== undefined && typeof logger.info === 'function') {
-      logger.info(line)
-      return
-    }
-  } catch {
-    /* diagnóstico nunca derruba o fluxo */
-  }
-  logLine(ctx, line)
+  logAt(ctx, 'info', line)
 }
 
-/** Linha de ERRO: `ctx.logger.error` (fallback para o canal de aviso). */
+/** Linha de ERRO: `ctx.logger.error`; nunca lança. */
 function logErrorLine(ctx: Context, line: string): void {
-  try {
-    const logger = (ctx as unknown as { readonly logger?: { readonly error?: (text: string) => void } }).logger
-    if (logger !== undefined && typeof logger.error === 'function') {
-      logger.error(line)
-      return
-    }
-  } catch {
-    /* diagnóstico nunca derruba o fluxo */
-  }
-  logLine(ctx, line)
+  logAt(ctx, 'error', line)
 }
 
 /** Extrai `agent.session.id` do payload de `agent/disposed` (nunca lança). */
@@ -191,17 +187,43 @@ export class BtwSidecarService extends TypertRemoteService {
       ...(persistence === undefined ? {} : { persistence }),
     })
     this.thread = store
-    this.core = seams.core ?? new BtwCore(ctx, undefined, {
+    // `core.inflightSummary` (F3-04) só existe no núcleo REAL; um seam de teste
+    // que substitui o núcleo simplesmente não fornece snapshot da promoção.
+    const realCore = seams.core === undefined ? new BtwCore(ctx, undefined, {
       getConfig,
       thread: store,
       onExchangeDone: (sessionId, exchange) => { store.commit(sessionId, exchange) },
-    })
+    }) : undefined
+    this.core = seams.core ?? realCore as BtwCore
+    // F3-04: promoção `f` — o portão de escrita permitido pela R8. Monta as
+    // dependências reais (`getAgent`/`getSubagents` do `dsh-compat`, o MESMO
+    // fio lateral do serviço, `inflightSummary` do núcleo e o ponto único de
+    // leitura da config). Um seam de teste (F2-06) substitui a porta inteira.
+    const promoter = seams.promote === undefined
+      ? new BtwPromoter({
+        // O serviço REAL do DSH é adaptado ao contrato estrutural da promoção
+        // num único ponto: a criação do subagente no DSH recebe o `Agent` completo
+        // (a promoção passa o objeto vivo devolvido por `getAgent`).
+        getSubagents: () => getSubagents(this.ctxOfPlugin) as unknown as SubagentsLike | undefined,
+        getAgent: (sessionId) => getAgent(this.ctxOfPlugin, sessionId),
+        findExchange: (sessionId, exchangeId) => store.list(sessionId).find(exchange => exchange.id === exchangeId),
+        snapshotOf: (sessionId) => realCore === undefined
+          ? undefined
+          : toPromotedSnapshot(realCore.inflightSummary(sessionId)),
+        getConfig,
+        logger: {
+          info: (line) => { logAt(this.ctxOfPlugin, 'info', line) },
+          warn: (line) => { logAt(this.ctxOfPlugin, 'warn', line) },
+        },
+      })
+      : undefined
+    const promote: BtwPromotePort | undefined = seams.promote ?? promoter
     this.api = createBtwRemoteApi({
       core: this.core,
       // `seams.thread` (teste) substitui SÓ a porta do Remote; o store real
       // continua alimentando o núcleo (anel/follow-ups).
       thread: seams.thread ?? store,
-      ...(seams.promote === undefined ? {} : { promote: seams.promote }),
+      ...(promote === undefined ? {} : { promote }),
       fail: (code, message, details) => {
         throw new RemoteError(code, message, details)
       },
@@ -220,6 +242,7 @@ export class BtwSidecarService extends TypertRemoteService {
           return () => {
             disposeDisposed()
             this.api.dispose()
+            if (promoter !== undefined) void promoter.dispose()
             void store.dispose()
           }
         }, 'dsh-btw: close remote api and thread store')
@@ -280,7 +303,7 @@ export class BtwSidecarService extends TypertRemoteService {
     return this.api.status(sessionId)
   }
 
-  /** Promoção para subagente (stub `btw/disabled` até a F3-04). */
+  /** Promoção `f`: cria o subagente fork (F3-04; `btw/disabled` sem porta). */
   @Remote
   promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt> {
     return this.api.promote(sessionId, exchangeId)

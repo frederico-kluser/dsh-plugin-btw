@@ -42,6 +42,7 @@ import {
 import type { CompatHandle, DshAgent, SessionSnapshot } from './dsh-compat.ts'
 import { balancedPrefix } from './snapshot.ts'
 import { attachInflightTracker, InflightTracker } from './inflight.ts'
+import type { InflightSummary } from './inflight.ts'
 import { estimateCost, hitRatio, normalizePriceOverride } from './cost.ts'
 import type { PriceTable } from './cost.ts'
 import { AnswerBudget, LimitsGuard } from './limits.ts'
@@ -426,6 +427,33 @@ export class BtwCore {
    */
   isBusy(sessionId: string): boolean {
     return this.activeCount(sessionId) >= this.config.limits.maxActivePerSession
+  }
+
+  /**
+   * Resumo factual do passo em curso do pai (F1-04) — a MESMA leitura síncrona
+   * do passo (iii) do `ask()` (F1-07), exposta para a promoção `f` (F3-04)
+   * montar o *snapshot* textual do E.3 quando o pai está `running`.
+   *
+   * Síncrono e sem efeitos: `undefined` quando a sessão não está viva ou o
+   * estado não pode ser lido; nunca lança.
+   * @param sessionId - sessão-pai viva (`ctx.agents`).
+   * @returns o resumo do `InflightTracker` (já limitado e redigido), ou `undefined`.
+   */
+  inflightSummary(sessionId: string): InflightSummary | undefined {
+    const agent = getAgent(this.#ctx, sessionId)
+    if (agent === undefined) return undefined
+    const snapshot = readSessionSnapshot(agent.session)
+    if (!snapshot.ok) return undefined
+    try {
+      const balanced = balancedPrefix(snapshot.snapshot.derived)
+      return this.#tracker.summarize(
+        agent.session,
+        balanced.tail,
+        getTurnBoundary(this.#ctx, agent.session),
+      )
+    } catch {
+      return undefined
+    }
   }
 
   /**
