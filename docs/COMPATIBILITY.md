@@ -85,15 +85,37 @@ A regra do ROADMAP F4-04 passo 9 foi aplicada com a matriz medida:
 - Os *seams* Host usados pelo plugin (`requestHeader`, `deriveMessages`,
   `toolHistory`, `startActivation`, `LlmRequestPurposeMap`, registro em
   `deepseekLlmApiExtensions`, `plugin-compatibility.ts`) existem nas tags do
-  train; o T3 (S2) falha **nomeando o seam** quando um deles muda. Baselines de
-  referência: `contracts/dsh-contract.lock.json` (78 seams em 11 grupos, gerado
-  no `alpha.3`).
+  train; o T3 (S2) falha **nomeando o seam** quando um deles muda. Referência:
+  `contracts/dsh-contract.lock.json` (78 seams em 11 grupos, gerado no `alpha.3`).
+- **Duas variantes legítimas** do TEXTO dos seams no `alpha.2` (e anteriores),
+  registradas como **SKIP explícito** no T3 quando `BTW_COMPAT_TAG` aponta uma
+  tag não-baseline; nenhuma delas é importada por `src/`:
+  - `session.SessionHeader` (`packages/core/session/src/types.ts`) —
+    `origin?: SessionOrigin` virou o literal `origin?: 'subagent'` no `alpha.3`:
+    mudança de **tipo**, mesmos valores de runtime;
+  - `llm.retry-defaults` (`packages/llm/llm/src/retry-policy.ts`) — o `alpha.3`
+    acrescentou `'INVALID_TOOL_ARGUMENTS'` a `DEFAULT_RETRYABLE_CODES`; o plugin
+    **delega o retry ao DSH** (`prepareCall`), então a lista é do Host.
+  O contrato do baseline continua exato: sem `BTW_COMPAT_TAG`, o T3 não pula
+  nada. A prova comportamental é o T4 (S2: 15 casos de runtime) e a suíte
+  `test:dsh` (S3).
+- **S3 no `alpha.2`** roda 80 casos: 54 passam e **26 suítes são puladas
+  explicitamente** porque o kit de testes carrega o pacote
+  `packages/core/tool-registry-native`, que **não existe** no `alpha.2` (lá o
+  executor é `packages/core/tool-executor-native`, com outro contrato). O
+  T4-runtime (15 casos) roda no `alpha.2` via S2 e passa; a suíte S3 completa
+  (180 casos) é medida no baseline. Isto está no `results/<tag>.json`
+  (`counts.skipped`) e no TAP bruto — nenhum skip silencioso.
+- **Degradação segura (N3)** — medida de verdade no `alpha.2` na 1ª rodada (com
+  o `engines.dsh` antigo, `^0.2.3-alpha.3`): o `plugin add` foi **recusado**
+  (`incompatible-version`), o runner executou o comando `allow-version … --accept-risk`
+  que a CLI imprimiu, repetiu a instalação e a tarefa headless com o LLM falso
+  terminou com **exit 0**, evento `final`, **nenhum** `[plugin] … failed` e **0**
+  linhas `[dsh-btw]`. Com a faixa decidida (`>=0.2.3-alpha.2 <0.3.0-0`), o
+  `alpha.2` passa a instalar direto (`route=direct`) e a variante de degradação
+  fica exercitada no `rc.5` (npm `latest`, fora do range).
 - Quando um seam some, o `dsh-compat` **degrada** em vez de derrubar o `dsh web`
-  (deteção por feature detection + diagnóstico; provas em
-  `test/unit/dsh-compat.test.ts`). A variante de degradação do S4 exercita o
-  pacote com extensão de exceção de versão (`allow-version`) ou cópia sem
-  `engines.dsh` e exige boot headless exit 0, evento `final` e **nenhum**
-  `[plugin] … failed`, com os diagnósticos `[dsh-btw]` em ≤ 2 linhas e sem stack.
+  (feature detection + diagnóstico; provas em `test/unit/dsh-compat.test.ts`).
 
 ### Cliente Web (S5)
 
