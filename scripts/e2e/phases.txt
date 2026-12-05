@@ -15,3 +15,7 @@ cancel
 parent-running
 hero
 approval
+cross-cancel
+parent-edit
+expanded
+tool-attempt

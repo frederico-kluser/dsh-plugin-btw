@@ -204,6 +204,30 @@ export async function stateTrail(page) {
 }
 
 /**
+ * Coleta os frames de TEXTO **enviados** pela página em WebSockets (F2-09).
+ *
+ * O mux de Remote streams do DSH (`/api/remote.mux`) fala JSON em frames de
+ * texto por conexão (`stream-protocol.ts`): `{"type":"open","streamId":…,
+ * "endpoint":…,"payload":…}` e `{"type":"item",…}`. O `open` do `start` do
+ * `/btw` carrega o `clientRequestId` no payload — é o oráculo da fase `lan`
+ * (R7/N6: id por `getRandomValues` em HTTP de LAN). Precisa ser chamado ANTES
+ * do `goto`/`openApp` (o listener só vale para sockets criados depois).
+ * @param {import('playwright-core').Page} page - página ainda em `about:blank`.
+ * @returns {{ frames: string[] }} o coletor (array VIVO; só frames de texto).
+ */
+export function collectWsFrames(page) {
+  /** @type {string[]} */
+  const frames = []
+  page.on('websocket', (socket) => {
+    socket.on('framesent', (event) => {
+      // `payload` é string em frame de TEXTO e Buffer no binário: só texto conta.
+      if (typeof event.payload === 'string') frames.push(event.payload)
+    })
+  })
+  return { frames }
+}
+
+/**
  * `true` quando o compositor está `contenteditable="true"`.
  * @param {import('playwright-core').Page} page - página da fase.
  * @returns {Promise<boolean>} a condição.
