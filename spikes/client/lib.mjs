@@ -140,16 +140,42 @@ export async function waitSessionChange(page, previous, ms = 15000) {
   return found ? sessionIdOf(page) : null
 }
 
-/** Cria uma sessão nova ("New session") e devolve o sessionId em tela. */
+/**
+ * Cria uma sessão nova e devolve o sessionId em tela.
+ *
+ * O header tem mais de um botão com nome acessível "New session" (header da
+ * sidebar e ação do workspace) e clicar no errado não cria nada: tenta o atalho
+ * do produto (`Alt+Meta+N`), depois os candidatos, conferindo a TROCA de
+ * `data-conversation-session` a cada tentativa.
+ */
 export async function newSession(page) {
   const before = await sessionIdOf(page)
-  const button = page.getByRole('button', { name: 'New session', exact: true }).first()
-  await button.click({ timeout: 15000 })
-  await sleep(300)
-  const changed = await waitSessionChange(page, before, 15000)
-  // A sessão nova pode vir com o compositor em hero: espera montar.
-  await waitComposer(page, 15000)
-  return { sessionId: changed ?? (await sessionIdOf(page)), previous: before }
+  const changed = async (ms) => {
+    const found = await waitSessionChange(page, before, ms)
+    if (found === null) return null
+    await waitComposer(page, 15000)
+    return found
+  }
+  await page.keyboard.press('Alt+Meta+N')
+  const viaShortcut = await changed(8000)
+  if (viaShortcut !== null) return { sessionId: viaShortcut, previous: before, via: 'shortcut' }
+  const candidates = page.getByRole('button', { name: /new session/i })
+  const count = await candidates.count()
+  for (let index = 0; index < Math.min(count, 4); index += 1) {
+    try {
+      await candidates.nth(index).click({ timeout: 5000 })
+    } catch {
+      continue
+    }
+    const created = await changed(6000)
+    if (created !== null) return { sessionId: created, previous: before, via: `button:${index}` }
+  }
+  for (const shortcut of ['Alt+Meta+N', 'Control+Meta+N']) {
+    await page.keyboard.press(shortcut).catch(() => {})
+    const created = await changed(6000)
+    if (created !== null) return { sessionId: created, previous: before, via: shortcut }
+  }
+  return { sessionId: before, previous: before, via: 'none' }
 }
 
 /** Clica as linhas da sidebar até a sessão `sessionId` ficar em tela. */

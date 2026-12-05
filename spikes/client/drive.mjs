@@ -620,6 +620,7 @@ async function runE6(page) {
   const sessionA = await lib.sessionIdOf(page)
   const created = await lib.newSession(page)
   const sessionB = created.sessionId ?? (await lib.sessionIdOf(page))
+  gate('E6 P2 sessão nova criada para o teste de vazamento', created.via !== 'none' && sessionB !== sessionA, JSON.stringify(created))
   const cardInB = await lib.waitFor(async () => (await page.locator('[data-btw-card]').count()) === 1, 10000)
   if (sessionB !== null && cardInB) {
     await page.locator('[data-btw-card] [data-testid="btw-expand"]').click()
