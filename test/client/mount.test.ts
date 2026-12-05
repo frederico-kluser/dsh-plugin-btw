@@ -7,7 +7,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { act, createElement } from 'react'
+import { act, createElement, useSyncExternalStore } from 'react'
 import type { ReactElement } from 'react'
 import reactDomClient from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -353,16 +353,29 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   const container = dom.document.createElement('div')
   dom.document.body.append(container)
   const root = reactDomClient.createRoot(container)
-  const view = {
-    state: 'done' as BtwView['state'],
+  // Fonte observável como a do shell: quem re-renderiza o cartão (memoizado)
+  // é a assinatura do `useBtw`, não o pai.
+  let snapshot: BtwView = {
+    state: 'done',
     visible: true,
     question: 'q',
     reasoning: '',
     text: 'resposta no DOM',
   }
+  const listeners = new Set<() => void>()
   const props = {
     sessionId: 'sessao-dom',
-    useBtw: <T,>(select: (value: BtwView) => T): T => select(view),
+    useBtw: <T,>(select: (value: BtwView) => T): T => {
+      const current = useSyncExternalStore(
+        (listener: () => void): (() => void) => {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        (): BtwView => snapshot,
+        (): BtwView => snapshot,
+      )
+      return select(current)
+    },
     cancel: (): void => {},
     hide: (): void => {},
     t: translate,
@@ -377,11 +390,9 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   assert.match(card.textContent ?? '', /resposta no DOM/)
   assert.equal(dom.document.querySelector('[role="dialog"]'), null, 'nunca role=dialog')
 
-  view.visible = false
-  // `BtwCard` é `React.memo`: no shell real quem re-renderiza é a assinatura
-  // do `useBtw`; aqui a mudança de uma prop força a re-renderização.
   await act(async () => {
-    root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, { ...props, sessionId: 'sessao-dom-2' }))
+    snapshot = { ...snapshot, visible: false }
+    for (const listener of [...listeners]) listener()
   })
   assert.equal(container.querySelector('[data-btw-card]'), null, 'desmonta quando oculto')
   await act(async () => { root.unmount() })
