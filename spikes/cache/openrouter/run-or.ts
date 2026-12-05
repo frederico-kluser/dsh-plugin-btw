@@ -706,7 +706,10 @@ async function repF2(cfg: OrConfig, scenario: string, index: number): Promise<vo
       }
       const snapshot = cloneMessages(messages)
       const pair = await runPair(cfg, { ...base, messages }, snapshot, { scenario, question, seed: index })
-      for (const call of first.toolCalls) messages.push({ role: 'tool', tool_call_id: call.id, name: call.function.name, content: call.function.name === 'lookup' ? '' : 'hold released' })
+      // O resultado do lookup já foi commitado ANTES do snapshot; liberta-se só o hold.
+      for (const call of first.toolCalls) {
+        if (call.function.name !== 'lookup') messages.push({ role: 'tool', tool_call_id: call.id, name: call.function.name, content: 'hold released' })
+      }
       const second = await send(2048, TOOLS)
       messages.push({ role: 'assistant', content: second.text.length > 0 ? second.text : 'OK' })
       return { valid: true, scenario, pair: { ...pair, scriptOk: true }, base: baseSummary(base) }
