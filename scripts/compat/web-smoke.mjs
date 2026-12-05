@@ -78,7 +78,7 @@ async function main() {
     cookie = setCookie.split(';', 1)[0]
     const location = exchange.headers.get('location') ?? './'
     pageUrl = new URL(location, launch)
-    note(`token trocado por cookie (HTTP 303; cookie ${cookie.split('=', 1)[0]}=REDACTED)`)
+    note('token trocado por cookie (HTTP 303; cookie de sessão oculto)')
   } else if (exchange.status === 200) {
     pageUrl = new URL('./', launch)
     note('token trocado sem redirect (HTTP 200)')
