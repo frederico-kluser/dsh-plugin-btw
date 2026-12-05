@@ -132,3 +132,22 @@ Os números que fecham esta decisão:
 auto-referência) · **F2-06** (cancelamento explícito via `cancel` unário) ·
 **F3-01** (regenerar e commitar artefatos ao acrescentar método) · **F5-07**
 (tarball inclui os 5 artefatos e o `dependencies.zod` exato).
+
+### Adendo (F2-01) — Q14 e evidência de implementação
+
+**Q14 — `sessionId: string` de topo, nunca o *lookup* `agent`.** Motivos medidos:
+(1) o *lookup* faz *cold-resume* (writer + preset, `agent.ts:286-319`);
+(2) ele recusa subagente com `session/agent-busy` **antes** do nosso código;
+(3) o nome literal do parâmetro faz o Gateway derivar o recurso `session` da ACL
+(`session-resource.ts:22-25`). O teste **S2**
+(`test/integration/remote-surface.test.ts`) trava `[sessionId, request]`,
+`[sessionId, exchangeId, signal]` etc. e proíbe `agent`/`session`; renomear o
+parâmetro desligaria a autorização por sessão em silêncio.
+
+**Evidência de implementação (Plano A + transporte `(b)`).**
+`scripts/gen-typert.mjs` gera `lib/typert.host.{js,d.ts}`,
+`lib/typert.remote-client.{js,d.ts,d.ts.map}` e `lib/types.d.ts` (subpath
+`./types`), commitados; `check:typert` regenera em diretório temporário e compara
+byte-a-byte. O `BtwSidecarService` (default class) expõe `start` (unário, ACK
+`{ exchangeId, route, openTurn }`), `watch` (stream retomável por baseline),
+`cancel` e os 4 unários do §5.3; `pnpm run check` no Mac é a prova executável.
