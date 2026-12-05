@@ -23,6 +23,7 @@ import reactDomClient from 'react-dom/client'
 
 import { en } from '../../src/client/locales.ts'
 import type { BtwKey } from '../../src/client/locales.ts'
+import type { Banner } from '../../src/client/error-ui.ts'
 import { INITIAL_VIEW } from '../../src/client/store.ts'
 import type { BtwView } from '../../src/client/store.ts'
 import { BTW_STATES } from '../../src/shared/wire.ts'
@@ -250,6 +251,36 @@ async function renderPromoteRetry(): Promise<string> {
 }
 
 /**
+ * HTML do cartão com o BANNER de resiliência da F4-03 (`btw-banner`): estado de
+ * espera `retrying` com `data-btw-substate` e o tom do banner.
+ * @returns o HTML renderizado.
+ */
+async function renderBanner(): Promise<string> {
+  const banner: Banner = {
+    tone: 'warn',
+    messageKey: 'btw.status.retrying',
+    params: { n: 1, max: 3 },
+    showRetry: false,
+    substate: 'retrying',
+  }
+  const view: BtwView = { ...viewOf('streaming'), substate: 'retrying', banner }
+  return renderHtml(createElement(cardApi.BtwCard, cardProps(view)))
+}
+
+/**
+ * HTML do cartão com ERRO `retryable` e a ação de reenviar (`btw-retry` da
+ * F4-03): o botão só existe com `props.retry`.
+ * @returns o HTML renderizado.
+ */
+async function renderErrorRetry(): Promise<string> {
+  const view: BtwView = {
+    ...viewOf('error'),
+    error: { code: 'btw/provider', message: 'boom', retryable: true },
+  }
+  return renderHtml(createElement(cardApi.BtwCard, cardProps(view, { retry: () => {} })))
+}
+
+/**
  * HTML do corpo expandido (`[data-btw-expanded]` + filhos do contrato).
  * @returns o HTML renderizado.
  */
@@ -329,6 +360,8 @@ test('cada data-testid do plugin aparece em pelo menos um render', async () => {
     await renderPromoteOffered(),
     await renderPromoteDone(),
     await renderPromoteRetry(),
+    await renderBanner(),
+    await renderErrorRetry(),
     await renderExpandedBody(),
     await renderIndicator(),
   ].join('\n')
@@ -341,6 +374,8 @@ test('cada data-btw-* de SEL aparece em pelo menos um render', async () => {
     await renderAllCardStates(),
     await renderThreadCard(),
     await renderPromoteOffered(),
+    await renderBanner(),
+    await renderErrorRetry(),
     await renderExpandedBody(),
     await renderIndicator(),
   ].join('\n')

@@ -85,6 +85,8 @@ export const PLUGIN_TESTIDS = Object.freeze([
   'btw-open-subagent',
   'btw-promote-note',
   'btw-promote-retry',
+  'btw-banner',
+  'btw-retry',
   'btw-expanded-close',
   'btw-indicator',
 ])
