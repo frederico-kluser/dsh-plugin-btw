@@ -42,13 +42,58 @@ export interface BtwExchange {
 export declare const BTW_ERROR_CODES: readonly ["btw/no-header", "btw/subagent-unsupported", "btw/busy", "btw/too-long", "btw/aborted", "btw/provider", "btw/invalid-request", "btw/compat", "btw/disabled", "btw/internal"];
 /** Código de erro do serviço. */
 export type BtwErrorCode = (typeof BTW_ERROR_CODES)[number];
+/**
+ * Motivo ESTÁVEL de uma falha do provedor (F4-03; catálogo do §5.3): é o rótulo
+ * curto que a UI traduz (`btw.error.<motivo>`) e que o diagnóstico usa, sem
+ * nunca carregar a mensagem crua do provedor. Um cliente NÃO pode tratar a
+ * união como fechada: use `default`/fallback (`btw.error.unknown`) e ignore
+ * motivos que não conhece — extensões futuras são aditivas.
+ */
+export declare const BTW_FAILURE_REASONS: readonly ["rate-limit", "quota", "overloaded", "gateway-timeout", "server-error", "timeout", "first-chunk-timeout", "network", "auth", "invalid-request", "context-window", "empty-response", "stream-closed", "http-error", "unknown"];
+/** Motivo estável de uma falha do provedor. */
+export type BtwFailureReason = (typeof BTW_FAILURE_REASONS)[number];
+/** Estados do chunk `status` (indicador de fila/espera/retry; F4-03). */
+export declare const BTW_STATUS_STATES: readonly ["retrying", "queued", "waiting"];
+/** Estado do indicador de progresso do chunk `status`. */
+export type BtwStatusState = (typeof BTW_STATUS_STATES)[number];
+/**
+ * Chunk `status` (F4-03): indicador NÃO terminal de retry/fila/espera.
+ *
+ * Contrato de leitura (não trate a união como exaustiva):
+ * - `attempt` é o número da REPETIÇÃO, 1-based (a 1.ª repetição é `1`); o 1.º
+ *   pedido não emite `status`;
+ * - `maxAttempts` é o número de repetições EFETIVAS (`min(política, teto)`);
+ * - `state: 'retrying'` usa `attempt`/`maxAttempts`/`retryAfterMs` (espera real
+ *   em ms); `state: 'waiting'` usa `elapsedMs` (silêncio do provedor);
+ *   `state: 'queued'` usa `position` (1-based) — hoje o Host NUNCA enfileira
+ *   (recusa `btw/busy` na hora), então `queued` é reservado a extensões;
+ * - `reason`/`httpStatus` são os mesmos do catálogo de falhas (`wire.ts`).
+ */
+export interface BtwStatusChunk {
+    readonly kind: 'status';
+    readonly state: BtwStatusState;
+    /** Número da repetição (1 = 1.º retry); ausente em `queued`/`waiting`. */
+    readonly attempt?: number;
+    /** Repetições efetivas (teto próprio da F1-08 aplicado); ausente fora de `retrying`. */
+    readonly maxAttempts?: number;
+    /** Espera REAL decidida para a repetição, em ms. */
+    readonly retryAfterMs?: number;
+    /** Posição 1-based na fila (`queued`); reservado. */
+    readonly position?: number;
+    /** Silêncio observado até agora em ms (`waiting`). */
+    readonly elapsedMs?: number;
+    /** Motivo estável da falha que motivou a espera. */
+    readonly reason?: BtwFailureReason;
+    /** Status HTTP observado na falha que motivou a espera. */
+    readonly httpStatus?: number;
+}
 /** Chunk do stream do `/btw` (Remote em modo `stream`). */
 export type BtwChunk = {
     readonly kind: 'accepted';
     readonly exchangeId: string;
     readonly openTurn: boolean;
     readonly route: BtwRoute;
-} | {
+} | BtwStatusChunk | {
     readonly kind: 'reasoning-delta';
     readonly text: string;
 } | {
@@ -68,13 +113,19 @@ export type BtwChunk = {
     readonly code: BtwErrorCode;
     readonly message: string;
     readonly retryable: boolean;
+    /** Motivo estável (F4-03); aditivo e opcional — um Host antigo não o envia. */
+    readonly reason?: BtwFailureReason;
+    /** Status HTTP observado, quando houver. */
+    readonly httpStatus?: number;
+    /** `Retry-After` do provedor em ms, quando a UI deve mostrá-lo. */
+    readonly retryAfterMs?: number;
 };
 /** Estados da UI expostos em `data-btw-state` (barreira própria do E2E). */
 export declare const BTW_STATES: readonly ["idle", "accepting", "streaming", "done", "error", "degraded"];
 /** Estado da UI do cartão do `/btw`. */
 export type BtwState = (typeof BTW_STATES)[number];
 /** Tipos de chunk (ordem = contrato do stream). */
-export declare const BTW_CHUNK_KINDS: readonly ["accepted", "reasoning-delta", "text-delta", "degraded", "usage", "done", "error"];
+export declare const BTW_CHUNK_KINDS: readonly ["accepted", "status", "reasoning-delta", "text-delta", "degraded", "usage", "done", "error"];
 /** Tipo de chunk do stream. */
 export type BtwChunkKind = (typeof BTW_CHUNK_KINDS)[number];
 /** Janela do fio lateral exposta no `status` (F3-01; consumida pela F3-03). */

@@ -175,7 +175,8 @@ describe('retry do ask(): R1–R11', { skip: skipWorld }, () => {
       await clock.advance(1000)
       const chunks = await pending
       assertGrammar(chunks)
-      assert.deepEqual(kindsOf(chunks), ['accepted', 'text-delta', 'done'])
+      // F4-03: cada repetição é precedida do chunk `status` (retrying).
+      assert.deepEqual(kindsOf(chunks), ['accepted', 'status', 'text-delta', 'done'])
       assert.equal(asDone(chunks).exchange.answer, 'ok')
       assert.equal(comp.adapter.calls.length, 2)
       assert.equal(clock.pending(), 0)
@@ -364,7 +365,8 @@ describe('retry do ask(): R1–R11', { skip: skipWorld }, () => {
       await clock.advance(500)
       const chunks = await pending
       assertGrammar(chunks)
-      assert.deepEqual(kindsOf(chunks), ['accepted', 'text-delta', 'done'])
+      // F4-03: cada repetição é precedida do chunk `status` (retrying).
+      assert.deepEqual(kindsOf(chunks), ['accepted', 'status', 'text-delta', 'done'])
       assert.equal(retries.length, 1)
       assert.equal(retries[0]?.code, 'EMPTY_RESPONSE')
       assert.equal(comp.adapter.calls.length, 2)

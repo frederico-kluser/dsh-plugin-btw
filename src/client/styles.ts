@@ -97,6 +97,17 @@ export const CARD_CSS = `
     inline-size: 100%;
   }
 }
+.dsh-btw-banner {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 0.92em;
+  padding-block: 2px;
+}
+.dsh-btw-banner[data-tone='warn'] {
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-btw-banner[data-tone='error'] {
+  color: var(--dsw-alias-label-primary);
+}
 .dsh-btw-question {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

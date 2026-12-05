@@ -63,6 +63,8 @@ export interface BtwInjected {
   hydrate(): Promise<void>
   /** Descarta o fio local (modo `none`). */
   discard(): void
+  /** Reenvia a mesma pergunta de um erro retentável (F4-03; botão `btw-retry`). */
+  retry(): void
   /** Atualiza o rascunho do follow-up (sobrevive a ocultar/reabrir). */
   setFollowUpDraft(text: string): void
   /**
@@ -471,6 +473,7 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
           },
           cancel: () => { store.cancel() },
           hide: () => { store.hide() },
+          retry: () => { store.retry() },
           reopen: () => { store.reopen() },
           expand: () => { hub.open(sessionId) },
           follow: (question: string) => store.ask(question),
