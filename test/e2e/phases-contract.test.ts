@@ -130,3 +130,14 @@ test('scripts/e2e/lib/** existe com as quatro bibliotecas da F2-08', () => {
     assert.equal(statSync(file).isFile(), true, `lib ausente: ${name}`)
   }
 })
+
+test('gancho da F5-02: o carregador aceita PHASES_DIR e a suíte tem 12 fases', () => {
+  const loader = readFileSync(join(REPO_ROOT, 'scripts', 'e2e', 'ui-e2e.mjs'), 'utf8')
+  assert.match(loader, /PHASES_DIR/u, 'ui-e2e.mjs precisa honrar PHASES_DIR (fases da F5-02)')
+  assert.match(loader, /phasesDirUrl\(/u, 'ui-e2e.mjs precisa resolver PHASES_DIR em phasesDirUrl()')
+  const suitePhases = readdirSync(join(REPO_ROOT, 'scripts', 'e2e', 'suite', 'phases'))
+    .filter((name) => name.endsWith('.mjs'))
+  assert.equal(suitePhases.length, 12, `scripts/e2e/suite/phases/ com ${suitePhases.length} fases (esperado 12)`)
+  const runGroup = readFileSync(join(REPO_ROOT, 'scripts', 'e2e', 'suite', 'run-group.sh'), 'utf8')
+  assert.match(runGroup, /PHASES_DIR=scripts\/e2e\/suite\/phases/u, 'run-group.sh precisa passar PHASES_DIR ao carregador')
+})

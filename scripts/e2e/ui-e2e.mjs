@@ -13,6 +13,10 @@
  *                    O token vai nela: nunca imprima/store (todo texto sai por `sanitize`).
  *   OUT_DIR          relatórios/screenshots (default: '.'; criado com mkdir -p).
  *   PHASE            default 'smoke'; fase desconhecida ⇒ erro listando PHASES.
+ *   PHASES_DIR       diretório das fases em ARQUIVO (default `scripts/e2e/phases`;
+ *                    aceita caminho relativo à RAIZ DO REPO ou absoluto). A suíte
+ *                    da F5-02 usa `scripts/e2e/suite/phases`; nada mais muda no
+ *                    contrato do carregador.
  *   E2E_MOCK_LOG     JSONL do provider falso (readMockLog/waitForMock).
  *   E2E_SERVER_LOG   log do servidor (serverLogCount; tem o token: só contagem).
  *   E2E_BROWSER_PATH / CHROME_PATH   binário do browser (executablePath --no-sandbox);
@@ -39,7 +43,8 @@
  *   crash(err, where='')              grava <fase>.crash.json + png e sai 1
  *
  * F2-08 — fases em arquivo: `PHASE=<nome>` carrega DINAMICAMENTE
- * `scripts/e2e/phases/<nome>.mjs` (se `PHASES[nome]` ainda não foi registrado).
+ * `<PHASES_DIR>/<nome>.mjs` (se `PHASES[nome]` ainda não foi registrado);
+ * `PHASES_DIR` foi acrescentado pela F5-02 (default `scripts/e2e/phases`).
  * Cada arquivo exporta `meta = { name, budgetMs }` (watchdog padrão 90 000 ms) e
  * `run(h)`; o runner aplica o watchdog (crash com diagnóstico), monta o handle
  * `h = { browser, context, page, env, check, shot, trace, readMockLog, waitForMock,
@@ -62,8 +67,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 // aqui para o contrato da F0-06 não mudar: a lib não pode importar este runner
 // (o CLI tem top-level await — uma importação de volta fecharia um ciclo morto).
 import { readMockLog } from './lib/btw-mock.mjs'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isAbsolute, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** Um `token=<valor>` nunca chega a relatório, tela ou detail de check. */
 const TOKEN_RE = /(token=)[^\s&"']+/g
@@ -100,6 +105,21 @@ let reportExtra = {}
 const outDir = () => process.env.OUT_DIR ?? '.'
 const phaseName = () => process.env.PHASE ?? 'smoke'
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+/** Raiz do repo (`scripts/e2e/ui-e2e.mjs` → dois níveis acima). */
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
+
+/**
+ * Diretório das fases em arquivo, resolvido a cada chamada.
+ *
+ * `PHASES_DIR` relativo é resolvido contra a RAIZ DO REPO (o runner roda com cwd
+ * na raiz, mas o contrato não depende disso); absoluto é usado como veio.
+ * @returns {URL} a URL com barra final, própria para `new URL('<fase>.mjs', base)`.
+ */
+function phasesDirUrl() {
+  const raw = process.env.PHASES_DIR ?? 'scripts/e2e/phases'
+  const base = isAbsolute(raw) ? raw : resolve(REPO_ROOT, raw)
+  return pathToFileURL(`${base}${base.endsWith('/') ? '' : '/'}`)
+}
 
 /** Erro com o formato obrigatório do projeto (exit code explícito). */
 function die(what, solution, code = 3) {
@@ -546,18 +566,19 @@ async function runDiscover() {
 async function resolvePhase(phase) {
   const registered = PHASES[phase]
   if (registered !== undefined) return { run: registered, meta: { name: phase } }
+  const dir = phasesDirUrl()
   let module
   try {
-    module = await import(new URL(`./phases/${phase}.mjs`, import.meta.url))
+    module = await import(new URL(`${phase}.mjs`, dir))
   } catch (error) {
     die(
       `fase desconhecida: ${phase} (${sanitize(error?.message ?? error).slice(0, 120)})`,
-      `use PHASE com uma destas: ${Object.keys(PHASES).join(' | ')} ou um arquivo de scripts/e2e/phases/`,
+      `use PHASE com uma destas: ${Object.keys(PHASES).join(' | ')} ou um arquivo de ${dir.pathname}`,
       2,
     )
   }
   if (typeof module.default !== 'function') {
-    die(`fase ${phase} sem export default função`, `scripts/e2e/phases/${phase}.mjs exporta meta e default run(h)`, 2)
+    die(`fase ${phase} sem export default função`, `${dir.pathname}${phase}.mjs exporta meta e default run(h)`, 2)
   }
   // Os spikes registram a chave antes de start(): manter o objeto mutável.
   PHASES[phase] = module.default

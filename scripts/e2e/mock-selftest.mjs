@@ -10,17 +10,20 @@
  * Cobre: pai padrão (PARENT-OK), E2E_PARENT_SLEEP (tool-call bash de sleep 12 e,
  * depois do resultado, PARENT-FINISHED), E2E_PARENT_ASK (ask_user_question e
  * PARENT-ASK-DONE), lateral padrão (raciocínio + BTW-ANSWER-<n> em 5 deltas +
- * cacheReadTokens:900), E2E_TOOL (tool-call + finish tool-calls), E2E_SLOW
- * abortado (~3 deltas; finish aborted; linha `aborted` no log), E2E_ERR429 (falha
- * uma vez e depois responde), E2E_ERR503_ALWAYS (falha nas duas), E2E_ERR401
- * (AUTH), propósito auxiliar (E2E-AUX), E2E_HANG abortado, e o esquema do log do
- * mock (request/first-chunk/finished, messageShas com o tamanho de messageCount e
- * prefixo idêntico entre pedidos pai e lateral com as mesmas mensagens).
+ * cacheReadTokens:900), E2E_TOOL (tool-call + finish tool-calls), **E2E_SIDE_MD**
+ * (Markdown bruto com `**BOLD_MD**`), **E2E_SIDE_PROBE** (`last`/`earlier` para o
+ * 1.º token `E2E_Q_*` do pedido), **E2E_SIDE_PAYLOAD** (corpus lido no instante do
+ * pedido; id desconhecido), E2E_SLOW abortado (~3 deltas; finish aborted; linha
+ * `aborted` no log), E2E_ERR429 (falha uma vez e depois responde),
+ * E2E_ERR503_ALWAYS (falha nas duas), E2E_ERR401 (AUTH), propósito auxiliar
+ * (E2E-AUX), E2E_HANG abortado, e o esquema do log do mock (request/first-chunk/
+ * finished, messageShas com o tamanho de messageCount e prefixo idêntico entre
+ * pedidos pai e lateral com as mesmas mensagens).
  *
  * O log do mock é um arquivo temporário próprio (nunca o do with-server.sh) e é
  * apagado no fim; o conteúdo nunca é impresso, só contado.
  */
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -212,6 +215,84 @@ function readLog() {
     call?.name === 'bash' && args?.command === 'touch BTW_TOOL_RAN.marker' && result.finish?.kind === 'tool-calls',
     JSON.stringify({ call, finish: result.finish }),
   )
+}
+
+// --- 5b. E2E_SIDE_MD (Markdown bruto ≠ renderizado) --------------------------
+{
+  const result = await collect(createAdapter(), options(USER('E2E_SIDE_MD'), { purpose: 'btw' }))
+  check(
+    'E2E_SIDE_MD: texto Markdown com **BOLD_MD** e `code_MD` em 5 deltas',
+    result.text === 'MD-ANSWER **BOLD_MD** `code_MD`' && result.textDeltas === 5 && result.finish?.kind === 'stop',
+    JSON.stringify({ text: result.text, textDeltas: result.textDeltas }),
+  )
+  check(
+    'E2E_SIDE_MD: raciocínio com BTW-REASONING-1',
+    result.reasoning.includes('BTW-REASONING-1'),
+    result.reasoning,
+  )
+}
+
+// --- 5c. E2E_SIDE_PROBE (posição do 1.º token E2E_Q_*) -----------------------
+{
+  const lastOnly = await collect(
+    createAdapter(),
+    options(
+      [
+        { role: 'user', content: [{ type: 'text', text: 'mensagem antiga sem token' }] },
+        { role: 'assistant', content: [{ type: 'text', text: 'resposta do pai' }] },
+        { role: 'user', content: [{ type: 'text', text: 'sufixo E2E_SIDE_PROBE E2E_Q_FU2' }] },
+      ],
+      { purpose: 'btw' },
+    ),
+  )
+  check(
+    'E2E_SIDE_PROBE: token só no último user message ⇒ last=true earlier=false',
+    lastOnly.text === 'PROBE last=true earlier=false',
+    lastOnly.text,
+  )
+  const earlier = await collect(
+    createAdapter(),
+    options(
+      [
+        { role: 'user', content: [{ type: 'text', text: 'prefixo contaminado E2E_Q_FU1' }] },
+        { role: 'assistant', content: [{ type: 'text', text: 'resposta do pai' }] },
+        { role: 'user', content: [{ type: 'text', text: 'sufixo E2E_SIDE_PROBE E2E_Q_FU2' }] },
+      ],
+      { purpose: 'btw' },
+    ),
+  )
+  check(
+    'E2E_SIDE_PROBE: token no prefixo ⇒ earlier=true',
+    earlier.text === 'PROBE last=false earlier=true',
+    earlier.text,
+  )
+}
+
+// --- 5d. E2E_SIDE_PAYLOAD (corpus XSS lido no instante do pedido) ------------
+{
+  const payloads = join(dir, 'payloads.json')
+  writeFileSync(payloads, JSON.stringify([
+    { id: 'xss-script-01', category: 'script', md: '<script>alert(1)</script>', mustContainText: ['alert(1)'] },
+    { id: 'control-strong', category: 'control', md: 'Parágrafo com **forte** e `código`.', unchanged: true },
+  ]))
+  process.env.BTW_E2E_PAYLOADS = payloads
+  const known = await collect(createAdapter(), options(USER('E2E_SIDE_PAYLOAD xss-script-01'), { purpose: 'btw' }))
+  check(
+    'E2E_SIDE_PAYLOAD: devolve o md como raciocínio E como texto',
+    known.text === '<script>alert(1)</script>' && known.reasoning === '<script>alert(1)</script>' && known.finish?.kind === 'stop',
+    JSON.stringify({ text: known.text, reasoning: known.reasoning }),
+  )
+  const unknown = await collect(createAdapter(), options(USER('E2E_SIDE_PAYLOAD nope-999'), { purpose: 'btw' }))
+  check(
+    'E2E_SIDE_PAYLOAD: id desconhecido ⇒ E2E-NO-PAYLOAD:<id>',
+    unknown.text === 'E2E-NO-PAYLOAD:nope-999',
+    unknown.text,
+  )
+  // O arquivo é lido NO MOMENTO DO PEDIDO: trocar o conteúdo muda a resposta.
+  writeFileSync(payloads, JSON.stringify([{ id: 'xss-script-01', category: 'script', md: 'segundo md', mustContainText: [] }]))
+  const reread = await collect(createAdapter(), options(USER('E2E_SIDE_PAYLOAD xss-script-01'), { purpose: 'btw' }))
+  check('E2E_SIDE_PAYLOAD: relê o arquivo a cada pedido', reread.text === 'segundo md', reread.text)
+  delete process.env.BTW_E2E_PAYLOADS
 }
 
 // --- 6. E2E_SLOW abortado ----------------------------------------------------
