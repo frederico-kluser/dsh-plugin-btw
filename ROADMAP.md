@@ -1,15 +1,24 @@
 # ROADMAP — `dsh-plugin-btw` · plugin `/btw` para o DeepSeek Harness
 
-> **Pergunta lateral efêmera, sem ferramentas, que não escreve na sessão principal e preserva o KV-cache do prefixo** — plano de construção em formato **DAG**: **56 nós** (50 tarefas + 6 portas de aceitação: `F0-GATE`…`F4-GATE` e o *release candidate* `F5-RC`), cada um com **prompt completo para copiar e colar**, **critérios de aceite verificáveis** e **como testar**. Desenvolvimento no **Acer**, validação e execução no **Mac mini** (`macmini`).
+> **Pergunta lateral efêmera, sem ferramentas, que não escreve na sessão principal e preserva o KV-cache do prefixo** — plano de construção em formato **DAG**: **56 nós** (50 tarefas + 6 portas de aceitação: `F0-GATE`…`F4-GATE` e o *release candidate* `F5-RC`), cada um com **prompt completo para copiar e colar**, **critérios de aceite verificáveis** e **como testar**. Desenvolvimento no **Acer**; validação e execução **no Acer** desde 2026-12-05 (instrução do titular — ver [§Z](#z-estado-da-execução-e-como-retomar)).
 
 | | |
 |---|---|
 | **Versão do documento** | 1.0 — 2026-12-04 |
 | **Baseline do DSH** | `0.2.3-alpha.3` (tag `dsh-v0.2.3-alpha.3`, commit `841f76d3c5`, = `master` upstream em 2026-12-04) |
 | **Origem do conteúdo** | relatório de pesquisa *"Comando /btw no DeepSeek Harness: Estado Atual do Ecossistema, Engenharia de Cache e Roadmap de Construção"* (preservado **integralmente** no [Apêndice A](#apendice-a)) **+** verificação contra o código real, o runtime vivo e a web (§4) |
-| **Estado** | planejamento concluído · **nenhuma tarefa executada ainda** · primeira tarefa do DAG: [F0-01](#f0-01) (verificar/atualizar o DSH no Mac mini) |
+| **Estado** | ⏸️ **PAUSA EM 2026-12-05** (troca de máquina pelo titular) — **51/56 nós concluídos**; F0–F4 100% com as 5 portas APROVADAS; F5 com 6/11; 2 tarefas em andamento preservadas em branches publicadas (F5-02, F5-07); 3 pendentes (F5-RC, F5-08, F5-09). **Como retomar: [§Z](#z-estado-da-execução-e-como-retomar)** |
 | **Arquivo único** | este `ROADMAP.md` é o **único arquivo** da pasta do projeto: contém **todo** o conhecimento necessário (o `.md` original foi incorporado e removido) |
-| **Como começar** | rode **em paralelo** [F0-01](#f0-01) e [F0-02](#f0-02) (as duas raízes do DAG) — ver §8.3 (ondas) e §1.3 (modos de execução) |
+| **Como começar** | ⏸️ pausado — **retome por [§Z](#z-estado-da-execução-e-como-retomar)** (estado, WIP preservado, comandos e decisões pendentes). Histórico: F0-01+F0-02 foram as raízes do DAG (§8.3/§1.3). |
+
+> ## ⏸️ PAUSA DE DESENVOLVIMENTO — 2026-12-05
+>
+> O desenvolvimento foi **interrompido a pedido do titular** (troca de máquina) quando o DAG estava em **51/56 nós** (91%), com `main` verde (`check:all` rc=0: 1178 + 22 + 99 + 242 testes) e as portas **F0-GATE…F4-GATE APROVADAS**.
+>
+> - **Em andamento, trabalho preservado em branches publicadas** (não passa por cima): **F5-02** `test/f5-02-browser-suite` @ `dc84ce3` e **F5-07** `feat/f5-07-packaging` @ `1549e5b` — detalhes e próximo passo em [§Z.2](#z2-em-andamento-trabalho-preservado--não-perder).
+> - **Faltam**: F5-02, F5-07, **[F5-RC](#f5-rc)** (porta final), **[F5-08](#f5-08)** (publicação, HITL) e **[F5-09](#f5-09)** (pós-release, HITL) — ordem e checklist em [§Z.3](#z3-o-que-falta-ordem-recomendada).
+> - **Guia de retomada** (ambiente, comandos, gotchas e decisões pendentes): [§Z](#z-estado-da-execução-e-como-retomar).
+> - **Este arquivo foi editado por decisão do titular** para registrar a pausa; o hash original da F0-02 não vale mais (nota em [§Z.7](#z7-nota-sobre-a-edição-deste-arquivo)).
 
 ## Resumo em 12 linhas
 
@@ -25,6 +34,102 @@
 10. **Qualidade:** `node:test` único; contrato de fonte + de runtime contra o DSH real; prova **byte-a-byte** do prefixo; E2E de browser com barreira própria (`data-btw-state`); matriz de compatibilidade em duas versões; segurança com corpus XSS/*prompt-injection*.
 11. **Distribuição:** pacote npm `dsh-btw-sidecar` com `lib/` pré-compilado e **sem *lifecycle scripts*** (pnpm 11), publicado **só** com aprovação explícita (F5-08).
 12. **Meta de sucesso:** matriz de conformidade **8/8 plenos** (K1) com `cacheReadTokens/(inputTokens+cacheReadTokens) ≥ 0,90` (K2 — **a confirmar na F0-09**).
+
+<a id="z-estado-da-execução-e-como-retomar"></a>
+## Z. Estado da execução e como retomar (pausa em 2026-12-05)
+
+> **Resumo:** **51 de 56 nós concluídos (91%)**; Fases **F0–F4 100%** com as **5 portas APROVADAS** (`F0-GATE`…`F4-GATE`); **F5 com 6/11**. O `main` está verde (`check:all` rc=0; `1178 + 22 + 99 + 242` testes, 0 falhas). Duas tarefas têm trabalho **preservado em branches publicadas** (F5-02 e F5-07) e três estão **pendentes** (F5-RC, F5-08, F5-09). Nada foi mergeado pela metade.
+
+### Z.1 O que foi feito (evidência)
+
+| Fase | Nós | Porta | PRs principais | Evidência-chave |
+|---|---|---|---|---|
+| **F0** Fundação | **11/11** | F0-GATE **APROVADA** (#14) | #1–#14 + commit `4030264` (F0-01/F0-02) | contratos T3/T4 travados, spikes decididos (ADR-02/03/04/05/06/07), dev instance isolada |
+| **F1** Núcleo cache-safe | **11/11** | F1-GATE **APROVADA** (#41) | #3, #6, #7, #9, #10, #15, #16, #17, #20 (+#39), #26, #41 | K2_OPEN **99,91%**; K4 **44×** `parent_mutations=0`; K5 **0** `INVALID_REQUEST` em 1.000 históricos; K8 *94,18%* linhas `src/host/**`, `snapshot.ts` 100% ramos; relatório real `docs/validation/f1-real.md` (US$ 0,026491) |
+| **F2** Transporte + Web | **10/10** | F2-GATE **APROVADA** (#48) | #18, #21, #23, #25, #30, #31, #32, #42, #46, #48 | E2E **3× 15/15 fases, 136/136 checks**, 0 *flake*, 306–307 s; C1/C2 provados; abort Stop/Esc **57–220 ms**; K8 *94,60%*; RL2/LN3 asseridos no contrato ADR-02 (b) |
+| **F3** UX + promoção `f` | **7/7** | F3-GATE **APROVADA** (#49) | #19, #22, #24, #27, #38, #40, #49 | critério (1) promoção não amplia permissões (`policy never`); (2) isolamento 0 vazamentos; **mutação 5/5 mortos**; `store.ts` *93,89%* linhas; ADR-0009/0010 confirmados |
+| **F4** Multi-superfície | **6/6** | F4-GATE **PASS** (#50) | #29, #33, #36, #37, #44, #50 | **K7 PASS** reexecutado com **alpha.2 buildado + alpha.3** (S1–S5); N1 (`ctx-btw` 27/27 + headless E2E 3× 13/13); N7 43/43; N8 44/44; UI E2E 15/15 |
+| **F5** Verificação/distribuição | **6/11** | F5-RC pendente | #28 (F5-03), #34 (F5-10), #43 (F5-04), #45 (F5-01), #47 (F5-05), #51 (F5-06) | F5-03: K2 real 99,88%, US$ 0,017531 (teto 0,30); F5-04: **449 testes de segurança**, K9 **0 altos/críticos**, 2 médios corrigidos; F5-01: matriz determinística C1–C8 (43/43, replay T5, 4/4 mutantes); F5-05: **K6 PASS** (host p95 0,48/2,06/4,32 ms; ACK p95 53,7 ms); F5-06: README en/pt-BR + ARCHITECTURE/FAQ/COMPARISON + linter de docs; F5-10: job noturno **instalado e PAUSADO** |
+
+**Fixes avulsos:** #35 (headroom de perf do markdown sob carga) e #39 (refresh do relatório real da F1). **Gates:** `docs/gates/F0-GATE.md` … `F4-GATE.md` (5 portas). **Validações:** `docs/validation/{f1-real,f2-smoke,f5-live}.md`; `docs/PERFORMANCE.md`, `docs/SECURITY-REVIEW.md`, `docs/COMPATIBILITY.md`. **Estado do `main` na pausa:** `ec85fd1` (#51).
+
+### Z.2 Em andamento (trabalho preservado — não perder!)
+
+As duas branches estão **publicadas no `origin`**, com worktree local em `/home/ondokai/Projects/dsh-plugin-btw.worktrees/<slug>`. **Nenhum PR foi aberto.**
+
+#### F5-02 — Suíte complementar de browser (lane B)
+- **Branch:** `test/f5-02-browser-suite` @ **`dc84ce3`** (`chore(wip): pause f5-02 browser suite in progress`), 25 arquivos (~+3.987 linhas).
+- **Já entregue:** libs `scripts/e2e/lib/suite-{trail,state,page,xss}.mjs`; **12 fases** em `scripts/e2e/suite/phases/{followup,keys,insert,narrow,busy,reload-reopen,esc-parent,retry-ux,promote,restart-a,restart-b,xss-corpus}.mjs`; extensões **aditivas** no `mock-llm.mjs` (`E2E_SIDE_MD`, `E2E_SIDE_PROBE`, `E2E_SIDE_PAYLOAD` via `BTW_E2E_PAYLOADS`) e +8 casos no `mock-selftest.mjs`; `PHASES_DIR` em `ui-e2e.mjs`; infra `scripts/e2e/suite/{groups.txt,run-group.sh,aggregate.mjs,build-corpus.mjs,scan-secrets.mjs}`; fix no `btw-locale.mjs` (`englishText` restrito ao bloco `en`).
+- **Validado individualmente no Acer** (DSH real + mock + Chromium 1234): baseline `test:e2e:ui` **15/15 fases, 136 checks, 310 s**; grupos `keys 9/9`, `insert 6/6`, `followup 9/9`, `narrow 6/6`, `busy 8/8`, `reload-reopen 7/7`, `esc-parent 9/9`, `retry-ux 9/9`, `promote 15/15`, `restart-a 6/6`, `restart-b 6/6`.
+- **Falta:** corrigir o escopo do `cardOracle` (os bans de `style`/`svg` estão pegando a *cromagem* do renderizador Markdown do DSH; limitar aos nós de conteúdo do modelo) ⇒ check `xss-corpus/dom` (126/126 payloads, ~69 s); criar `scripts/e2e/suite/render-report.mjs`, `run-group`→`run-suite.sh`, script npm `test:e2e:suite`, os 3 testes offline (`suite-contract`, `suite-xss`, `suite-aggregate`), gancho no `phases-contract.test.ts`, `docs/validation/f5-e2e.md` (+ `f5-02.md`); rodar a suíte agrupada **1× e 3×**, `test:e2e:ui` 2×, `test:e2e:selftest` e `check:all`; **abrir PR** (sem merge).
+- **Decisões de oráculo já registradas:** AUTH 401 é `retryable:false` por desenho (provar `btw-retry` com `E2E_ERR503_ALWAYS`); o filho da promoção tem a cadeia `approval/policy ask→never/delegation` (o pino `never/delegation` é o último); boot pós-restart materializa sessão em branco (R2 ali = prefixo do pai, não contagem).
+
+#### F5-07 — Empacotamento
+- **Branch:** `feat/f5-07-packaging` @ **`1549e5b`**, 4 commits: `22b69ce build(pkg)` (`package.json` final: descrição EN canônica, `files` com README.pt-BR + os 5 artefatos Typert, `publishConfig {access:public, provenance:true}`, `author`, scripts `check:tarball`/`check:pkg` com **publint 0.3.25** e **attw 0.18.5** fixos; + `scripts/check-tarball.mjs`), `dc5e2e3 ci(release)` (`.github/workflows/release.yml` **escrito, actions pinadas por SHA, nunca executado**; `check:pkg` no `ci.yml`), `4308566 test(install)` (`scripts/install-check.sh`), `1549e5b docs(install)` (`docs/INSTALL.md`).
+- **Já medido e verde:** `check-tarball` default e `--tarball` exit 0 (**24 arquivos**, 220,9 KiB *packed* / 870,9 KiB *unpacked*; self-test 16/16); `check:pkg` exit 0 (publint 0 erros; attw verde com `--ignore-rules untyped-resolution` documentado); instalações em `DSH_HOME` limpos — **`link:` PASS**, **tarball PASS** (`installed.list` == `tar -tzf`, 24), **`git+file:` e `github:` PASS** (24 arquivos, `pending=0`, sem `prepare`), **recusa por `engines.dsh` PASS** (exit 1, perfil idêntico), boot `http=401 boot.errors=0`, remoção sem resíduo (só o symlink `link:` que o pnpm 11 não apaga — reproduzido em 11.7.0 e 11.23.0), `e2e.mjs --install file:<tgz>` **13/13**, `check-docs --config` **0 erros/0 avisos**.
+- **Falta:** reexecutar `DSH_CHECKOUT=… pnpm run check:all` (foi interrompido por SIGTERM no `pnpm test`; os 9 *test-files* com "Promise resolution is still pending" são artefato do sinal, **não** resultado real); **clone limpo + build + `git diff --exit-code -- lib`** (reprodutibilidade, PASSO 2b); reexecutar `check:pkg`/`npm-publish-check` com `git status` limpo; decidir/reportar pendências — `attw .` sem tipos porque falta `exports["."].types` + `lib/types/index.d.ts` (F4-01; `package-manifest.test.ts` está fora do write scope e fixa `exports["."]`), `.d.ts.map` mantido no tarball (ADR-02), 15 falsos positivos do `npm-publish-check.py` (regex `token = <identificador>` no bundle de terceiros); **abrir PR** (sem merge).
+
+### Z.3 O que falta (ordem recomendada)
+
+1. **F5-02** — retomar pelo §Z.2 acima (corrigir `cardOracle`, fechar runner/testes/docs/provas) → PR → squash merge.
+2. **F5-07** — retomar pelo §Z.2 acima (`check:all` verde, reprodutibilidade do `lib/`, `check:pkg`) → PR → squash merge.
+3. **F5-RC** — porta final (HITL de decisão): `check:all`; `test:e2e:ui` 3×; `test:perf` + `test:perf:transport`; `test:security`; `test:compat` completo (incluindo `rc.5`); `test:live` (teto **US$ 0,30**) com a rota autorizada; **gerar `CHANGELOG.md` e versão UMA única vez** (`oss-version.py next` ⇒ 0.1.0/minor; `oss-changelog.py --write` — ADR-13); `docs/validation/rc-report.md` com **K1–K9**; checklist manual Web/Desktop (Apêndice D.1, HITL do titular); `check-docs --strict` (INSTALL.md já existirá). **Pare e peça aprovação do RC antes de publicar.**
+4. **F5-08** — publicação (HITL **antes de cada** ação; nada iniciado): repositório público; rulesets (0 aprovações exigidas); *environment* + segredo do npm; merge do PR de release; **`npm stage approve`** (feito pelo titular); tag `vX.Y.Z` + GitHub release; `npm publish`; ativar recursos de segurança; postar nas Discussions do `deepseek-ai/deepseek-harness`; tópicos.
+5. **F5-09** — pós-release (HITL): instalar no perfil web de produção, monitorar, propostas ao upstream (`docs/upstream/`).
+6. **Decisões/itens opcionais:** ativar o job noturno da **F5-10** (instalado e **PAUSADO**; ≈US$ 0,30/noite máx, ~US$ 0,6–1,5/mês típico — decisão do titular no RC); backlog: 1.º clique no Stop pode ser perdido por reflow (achado F2-08; curado no teste com `clickWhenStable`, correção de produto sugerida); nuance "one extra model request" no texto do Plugin Manager (retry ≤3 em transitório); emenda textual dos oráculos RL2/LN3 no ROADMAP.
+
+### Z.4 Como retomar (ambiente e comandos)
+
+> **Mudança de ambiente autorizada em 2026-12-05: nada roda mais no Mac mini.** A regra **G1** foi revogada pelo titular; desenvolvimento **e execução** acontecem no **Acer** (`/home/ondokai/Projects/dsh-plugin-btw`). O Mac mini não é mais usado (só deu suporte até a F1-10/F4-04).
+
+```bash
+# 1) ambiente (Acer)
+cd /home/ondokai/Projects/dsh-plugin-btw
+git switch main && git pull --ff-only
+export DSH_CHECKOUT=/home/ondokai/Projects/deepseek-harness   # DSH dsh-v0.2.3-alpha.3, commit b6fb083065, build em apps/cli/lib/bin.js
+pnpm install --frozen-lockfile && pnpm run setup:dev
+
+# 2) suíte completa (referência da pausa: 1178 + 22 + 99 + 242)
+DSH_CHECKOUT=$DSH_CHECKOUT pnpm run check:all
+
+# 3) retomar as branches em andamento (worktrees já existem)
+git worktree list
+cd /home/ondokai/Projects/dsh-plugin-btw.worktrees/f5-02 && git status   # branch test/f5-02-browser-suite @ dc84ce3
+cd /home/ondokai/Projects/dsh-plugin-btw.worktrees/f5-07 && git status   # branch feat/f5-07-packaging @ 1549e5b
+
+# 4) commits/PRs: SEMPRE com LEFTHOOK=0 git commit -m "..." (Conventional Commits), branch por tarefa, PR + squash merge
+```
+
+- **E2E de browser (infra das F2-08/F2-09):** `E2E_ALLOW_ANY_ROOT=1 E2E_STATE_DIR=/home/ondokai/Projects/dsh-plugin-btw.e2e/state/<tarefa> pnpm run test:e2e:ui`; Chromium/Playwright revisão **1234** já instalado em `~/.cache/ms-playwright` (não reinstalar); os artefatos ficam em `dsh-plugin-btw.e2e/state/`.
+- **Compatibilidade (K7) no Acer:** `/Volumes/Ext2TB` foi criado como **symlink → `/home/ondokai/Ext2TB`** (sudo) com o espelho de `Projects/deepseek-harness` (symlink para o checkout do Acer), `…/deepseek-harness.worktrees` (alpha.2 **buildada localmente** com Node **24.23.0** de `~/.nvm/versions/node/v24.23.0`) e `State/dsh-plugin-btw/compat`; `scripts/compat/test-compat.mjs` exigiu **shim local não commitado** (`df -g`→`df -k`; checagem de "VM rodando" ignorada por causa do emulador Android pré-existente); o runner **reescreve `docs/COMPATIBILITY.md`** — restaurar se não for para commitar. Resultados em `…/Ext2TB/State/dsh-plugin-btw/compat/results/`.
+- **Modelo real (opt-in):** a chave oficial DeepSeek do ambiente dá **HTTP 401**; a rota autorizada é **OpenRouter** (`deepseek/deepseek-v4.1-flash`, provider Wafer) com teto por tarefa (F5-03: US$ 0,30/execução; F1-10: US$ 0,50; F0-09: US$ 2). Revalidar a API oficial na F5-RC/F5-10 quando houver chave.
+- **Onde está a evidência:** `docs/gates/*.md` (portas), `docs/validation/*.md` (medições reais), PRs **#1–#51**, `progress.json` em `/Volumes/Ext2TB/State/dsh-plugin-btw/progress.json` (Mac, histórico até a F4-GATE) — **este §Z é a fonte durável** a partir daqui.
+
+### Z.5 Decisões do titular (pendentes na pausa)
+
+| # | Decisão | Estado |
+|---|---|---|
+| 1 | **Publicação (F5-08)** | **Não iniciada** — exige aprovação explícita **antes de cada** ação externa (repo público, npm, tag/release, Discussions). |
+| 2 | **Gasto recorrente do job noturno (F5-10)** | **Manter PAUSADO até o F5-RC** (decidido em 2026-12-05; serviço instalado e desabilitado). |
+| 3 | **Checklist manual visual** | F3 (W3–W14) foi **delegado à evidência automatizada** (fases/testes); a inspeção visual humana fica no **F5-RC** (Web/Desktop, Apêndice D.1). |
+| 4 | **Aprovar o release candidate (F5-RC)** | Pendente — K1–K9 e riscos residuais precisam do aval do titular. |
+| 5 | **Gasto real do F5-RC** | Pendente — teto **US$ 0,30** para a suíte real. |
+| 6 | **Máquina de retomada** | Em 2026-12-05 o titular trocou de máquina; o ambiente acima é o do **Acer**. Revalidar `node -v`/`pnpm -v` e o `DSH_CHECKOUT` na máquina nova antes de rodar as provas. |
+
+### Z.6 Limitações e riscos conhecidos (herdados das portas)
+
+1. **`dsh-v0.2.2-rc.5` não reexecutado no F4-GATE** (a linha do `docs/COMPATIBILITY.md` é a medição da F4-04) ⇒ reexecutar a matriz completa no F5-RC.
+2. **Fallback ao vivo** em perfil web real não verificado (coberto pelo caso (g) de `ctx-btw.test.ts`) e **fio real pi-ai** (Anthropic/OpenAI) não exercitado.
+3. **Inferência local serializada**: coberta só pelo **adaptador-dublê** (R11); `llama-server --parallel 1` **não** provisionado/testado.
+4. **Desktop** (superfície nativa) não exercitado.
+5. **1.º clique no Stop** pode ser perdido por reflow do cartão (achado F2-08; E2E usa `clickWhenStable`).
+6. **Compat preflight é macOS-only** (`df -g`, checagem de VM) — em Linux exige o shim descrito no §Z.4.
+7. **`ROADMAP.md` deixou de ser byte-idêntico ao original** (F0-02) por esta anotação autorizada pelo titular — registrar a exceção no F5-RC (§Z.7).
+
+### Z.7 Nota sobre a edição deste arquivo
+
+Este `ROADMAP.md` era **imutável** desde a F0-02 (critério de evidência: hash `sha256 3692a73daff83542aa367960047a34c9e2c591571d515bb287012362dbe6f9f2`). Em **2026-12-05** o titular pediu explicitamente a anotação do estado no próprio arquivo para retomar depois; as alterações são **somente**: (a) esta seção §Z; (b) o bloco de aviso e as 2 linhas do cabeçalho; (c) o quadro **§8.8** (marcações/prs). Nenhum texto de tarefa, critério, prompt ou apêndice foi alterado. O F5-RC deve registrar essa exceção no relatório do RC.
+
 
 ## Índice
 
@@ -1512,64 +1617,66 @@ O líder cria as tarefas **na ordem topológica emitida**, chamando `team_task_c
 
 Marque `[x]` **somente** com todos os critérios de aceite evidenciados.
 
+> **Atualizado em 2026-12-05** (pausa): 51/56 marcados; F5-02/F5-07 em andamento (branches preservadas); F5-RC/F5-08/F5-09 pendentes. Evidência consolidada em [§Z.1](#z1-o-que-foi-feito-evidência) e nos gates `docs/gates/`.
+
 | Concluída | ID | Título | Responsável | Data | PR/commit |
 |:-:|---|---|---|---|---|
-| [ ] | [F0-01](#f0-01) | Mac mini — verificar se o DSH está atualizado e, se não estiver, atualizar |  |  |  |
-| [ ] | [F0-02](#f0-02) | Repositório — git init, governança open-source e remote privado |  |  |  |
-| [ ] | [F0-03](#f0-03) | Clone no Mac, ritual da skill macmini e scripts de execução remota |  |  |  |
-| [ ] | [F0-04](#f0-04) | Scaffold do pacote dual Host+Client, toolchain e build do cliente |  |  |  |
-| [ ] | [F0-05](#f0-05) | Contract lock — contratos do DSH travados, testes de contrato e banimento de APIs proibidas |  |  |  |
-| [ ] | [F0-06](#f0-06) | Instância de desenvolvimento isolada do DSH no Mac (btw-dev) e scripts de E2E |  |  |  |
-| [ ] | [F1-05](#f1-05) | Modelo de custo e métricas de cache (tabela verificada, hit-rate, custo estimado) |  |  |  |
-| [ ] | [F0-08](#f0-08) | Spike zero-write — efeitos de sessionId e purpose (session-log-deepseek, checkpoint) e decisão do ADR-04 |  |  |  |
-| [ ] | [F1-01](#f1-01) | dsh-compat (Host) — detecção de recursos, degradação segura e engines.dsh |  |  |  |
-| [ ] | [F1-02](#f1-02) | balancedPrefixLength — corte balanceado puro com testes de tabela e de propriedade (≥ 1.000) |  |  |  |
-| [ ] | [F0-07](#f0-07) | Spike Typert fora do monorepo (Planos A/B/C) e decisão do ADR-02 |  |  |  |
-| [ ] | [F0-10](#f0-10) | Spike do cliente — plugin mínimo no alpha.3 (gatilho /btw, cartão no dock, modo expandido) e ADR-07 |  |  |  |
-| [ ] | [F0-09](#f0-09) | Spike de viabilidade de cache com a API real (Q1–Q11) e decisões dos ADR-03/05/06 |  |  |  |
-| [ ] | [F1-06](#f1-06) | Kit de testes do Host — ScriptedAdapter, construtores de Session e harness de composição real |  |  |  |
-| [ ] | [F1-04](#f1-04) | Rastreador de atividade em curso (inflight) — resumo factual do passo aberto |  |  |  |
-| [ ] | [F0-GATE](#f0-gate) | Porta F0 — fundação, ambiente, contratos e spikes decididos |  |  |  |
-| [ ] | [F1-03](#f1-03) | Construtor do pedido lateral cache-safe — prefixo, sufixo e framing |  |  |  |
-| [ ] | [F1-07](#f1-07) | BtwSidecarService.ask() — núcleo (prepareCall/stream, bloqueio de ferramentas, abort, subagente, usage) |  |  |  |
-| [ ] | [F1-08](#f1-08) | Resiliência do ask() — retry próprio, limites, watchdog e concorrência |  |  |  |
-| [ ] | [F2-01](#f2-01) | Serviço Remote (Typert) — ask em stream, list, clear, status, autorização e empacotamento |  |  |  |
-| [ ] | [F1-09](#f1-09) | Suíte de invariantes do núcleo — zero-write real, paridade byte-a-byte, turno aberto, tool bloqueada |  |  |  |
-| [ ] | [F1-10](#f1-10) | Validação real do núcleo no Mac — cache hit pelo serviço, custo e K2 |  |  |  |
-| [ ] | [F2-02](#f2-02) | Cliente — esqueleto, montagem, compat do cliente, store por sessão, i18n e build do artefato |  |  |  |
-| [ ] | [F3-01](#f3-01) | Fio lateral — janela de 20 trocas, follow-up no sufixo, list/clear e persistência memory/none |  |  |  |
-| [ ] | [F1-GATE](#f1-gate) | Porta F1 — núcleo Host cache-safe verificado |  |  |  |
-| [ ] | [F2-03](#f2-03) | Interceptação /btw — fonte ui-input-trigger com claim/submit, reabrir e recusas |  |  |  |
-| [ ] | [F2-04](#f2-04) | Cartão do dock — streaming, raciocínio colapsável, Markdown seguro, métricas e degradação |  |  |  |
-| [ ] | [F4-04](#f4-04) | Matriz de compatibilidade no Mac — alpha.2 × alpha.3 (+ rc.5 se viável) e range de engines.dsh |  |  |  |
-| [ ] | [F3-02](#f3-02) | Persistência private-jsonl — permissões 0700/0600, TTL, máximo de registros e testes de FS |  |  |  |
-| [ ] | [F3-04](#f3-04) | Promoção (Host) — promoteToFork via subagents.startActivation com testes de permissões e erros |  |  |  |
-| [ ] | [F3-06](#f3-06) | Configuração (schema), i18n pt-BR/en/zh e detalhe do plugin (DETAIL.md, ícone, preview) |  |  |  |
-| [ ] | [F5-03](#f5-03) | Suíte com modelo real opt-in (test:live) — cache, custo e teto de gasto |  |  |  |
-| [ ] | [F2-07](#f2-07) | Robustez do cliente e do Remote — ids sem randomUUID (LAN), autorização por sessão, ordem de fontes e recusas |  |  |  |
-| [ ] | [F2-05](#f2-05) | Modo expandido e cessão de foco (aprovações/perguntas) conforme ADR-07 |  |  |  |
-| [ ] | [F2-06](#f2-06) | Não bloqueante e cancelamento — Stop/Esc → AbortSignal e concorrência com o agente em execução |  |  |  |
-| [ ] | [F4-01](#f4-01) | ctx.btw público, tipos e comando de fallback opt-in para TUI/CLI |  |  |  |
-| [ ] | [F5-10](#f5-10) | Job noturno real no Mac — serviço, preflight anti falso-verde e relatório (opção GitHub Actions documentada) |  |  |  |
-| [ ] | [F2-08](#f2-08) | E2E de browser (lane B): infraestrutura, LLM falso e fases básicas |  |  |  |
-| [ ] | [F3-03](#f3-03) | Cliente — follow-up, reabrir, atalhos c/x/Esc, inserir no rascunho e histórico lateral |  |  |  |
-| [ ] | [F4-02](#f4-02) | Política por provedor — DeepSeek × pi-ai (Anthropic/OpenAI), sideEffort e tool_choice opt-in |  |  |  |
-| [ ] | [F4-05](#f4-05) | Harness TUI/CLI headless e guia de integração para terceiros |  |  |  |
-| [ ] | [F2-09](#f2-09) | E2E de browser (lane B): fases avançadas, estabilidade 3× e relatório de fumaça |  |  |  |
-| [ ] | [F3-05](#f3-05) | Promoção (UX) — atalho f e botão, aviso de aprovações, fluxo de resultado e degradação de tool-call |  |  |  |
-| [ ] | [F5-05](#f5-05) | Desempenho e soak — latência p95, memória, concorrência e 100 perguntas |  |  |  |
-| [ ] | [F2-GATE](#f2-gate) | Porta F2 — transporte Typert e superfície Web/Desktop funcionando |  |  |  |
-| [ ] | [F4-03](#f4-03) | Resiliência operacional — 429/402/503/504, indicador de fila, timeouts configuráveis e UX de erro |  |  |  |
-| [ ] | [F5-04](#f5-04) | Revisão de segurança e privacidade com testes (XSS, prompt injection, autorização, FS, logs, dependências) |  |  |  |
-| [ ] | [F3-GATE](#f3-gate) | Porta F3 — paridade de UX e promoção verificadas |  |  |  |
-| [ ] | [F5-01](#f5-01) | Suítes determinísticas — fluxos do pai com replay e lateral com mock (ocioso, turno aberto, cancelamento, erro, promoção) |  |  |  |
-| [ ] | [F5-02](#f5-02) | Suíte complementar de browser (lane B): follow-up, atalhos, promoção, retry, reload/reinício e corpus XSS no DOM real |  |  |  |
-| [ ] | [F4-GATE](#f4-gate) | Porta F4 — multi-superfície e resiliência verificadas em duas versões do DSH |  |  |  |
-| [ ] | [F5-06](#f5-06) | Documentação — README en/pt-BR, ARCHITECTURE, FAQ, TROUBLESHOOTING, comparação, Model Experience e KV Cache effect, CHANGELOG |  |  |  |
-| [ ] | [F5-07](#f5-07) | Empacotamento — lib/ pré-compilado, check-lib, npm pack, instalação em perfil limpo e fluxo do Desktop |  |  |  |
-| [ ] | [F5-RC](#f5-rc) | Release candidate — tudo verde no Mac, K1–K9 e checklist manual |  |  |  |
-| [ ] | [F5-08](#f5-08) | Publicação (HITL) — visibilidade, tag, npm, GitHub release, Discussions e tópico |  |  |  |
-| [ ] | [F5-09](#f5-09) | Pós-release — instalar no perfil web do Mac (HITL), monitoramento e propostas ao núcleo do DSH |  |  |  |
+| [x] | [F0-01](#f0-01) | Mac mini — verificar se o DSH está atualizado e, se não estiver, atualizar | lead+subagentes | 2026-12-04 | commit 4030264 (squash; ver §Z.1) |
+| [x] | [F0-02](#f0-02) | Repositório — git init, governança open-source e remote privado | lead+subagentes | 2026-12-04 | commit 4030264 (squash; ver §Z.1) |
+| [x] | [F0-03](#f0-03) | Clone no Mac, ritual da skill macmini e scripts de execução remota | lead+subagentes | 2026-12-05 | PR #1 (squash; ver §Z.1) |
+| [x] | [F0-04](#f0-04) | Scaffold do pacote dual Host+Client, toolchain e build do cliente | lead+subagentes | 2026-12-05 | PR #2 (squash; ver §Z.1) |
+| [x] | [F0-05](#f0-05) | Contract lock — contratos do DSH travados, testes de contrato e banimento de APIs proibidas | lead+subagentes | 2026-12-05 | PR #4 (squash; ver §Z.1) |
+| [x] | [F0-06](#f0-06) | Instância de desenvolvimento isolada do DSH no Mac (btw-dev) e scripts de E2E | lead+subagentes | 2026-12-05 | PR #5 (squash; ver §Z.1) |
+| [x] | [F1-05](#f1-05) | Modelo de custo e métricas de cache (tabela verificada, hit-rate, custo estimado) | lead+subagentes | 2026-12-05 | PR #3 (squash; ver §Z.1) |
+| [x] | [F0-08](#f0-08) | Spike zero-write — efeitos de sessionId e purpose (session-log-deepseek, checkpoint) e decisão do ADR-04 | lead+subagentes | 2026-12-05 | PR #8 (squash; ver §Z.1) |
+| [x] | [F1-01](#f1-01) | dsh-compat (Host) — detecção de recursos, degradação segura e engines.dsh | lead+subagentes | 2026-12-05 | PR #6 (squash; ver §Z.1) |
+| [x] | [F1-02](#f1-02) | balancedPrefixLength — corte balanceado puro com testes de tabela e de propriedade (≥ 1.000) | lead+subagentes | 2026-12-05 | PR #7 (squash; ver §Z.1) |
+| [x] | [F0-07](#f0-07) | Spike Typert fora do monorepo (Planos A/B/C) e decisão do ADR-02 | lead+subagentes | 2026-12-05 | PR #12 (squash; ver §Z.1) |
+| [x] | [F0-10](#f0-10) | Spike do cliente — plugin mínimo no alpha.3 (gatilho /btw, cartão no dock, modo expandido) e ADR-07 | lead+subagentes | 2026-12-05 | PR #13 (squash; ver §Z.1) |
+| [x] | [F0-09](#f0-09) | Spike de viabilidade de cache com a API real (Q1–Q11) e decisões dos ADR-03/05/06 | lead+subagentes | 2026-12-05 | PR #11 (squash; ver §Z.1) |
+| [x] | [F1-06](#f1-06) | Kit de testes do Host — ScriptedAdapter, construtores de Session e harness de composição real | lead+subagentes | 2026-12-05 | PR #10 (squash; ver §Z.1) |
+| [x] | [F1-04](#f1-04) | Rastreador de atividade em curso (inflight) — resumo factual do passo aberto | lead+subagentes | 2026-12-05 | PR #9 (squash; ver §Z.1) |
+| [x] | [F0-GATE](#f0-gate) | Porta F0 — fundação, ambiente, contratos e spikes decididos | lead+subagentes | 2026-12-05 | PR #14 (squash; ver §Z.1) |
+| [x] | [F1-03](#f1-03) | Construtor do pedido lateral cache-safe — prefixo, sufixo e framing | lead+subagentes | 2026-12-05 | PR #15 (squash; ver §Z.1) |
+| [x] | [F1-07](#f1-07) | BtwSidecarService.ask() — núcleo (prepareCall/stream, bloqueio de ferramentas, abort, subagente, usage) | lead+subagentes | 2026-12-05 | PR #16 (squash; ver §Z.1) |
+| [x] | [F1-08](#f1-08) | Resiliência do ask() — retry próprio, limites, watchdog e concorrência | lead+subagentes | 2026-12-05 | PR #17 (squash; ver §Z.1) |
+| [x] | [F2-01](#f2-01) | Serviço Remote (Typert) — ask em stream, list, clear, status, autorização e empacotamento | lead+subagentes | 2026-12-05 | PR #18 (squash; ver §Z.1) |
+| [x] | [F1-09](#f1-09) | Suíte de invariantes do núcleo — zero-write real, paridade byte-a-byte, turno aberto, tool bloqueada | lead+subagentes | 2026-12-05 | PR #26 (squash; ver §Z.1) |
+| [x] | [F1-10](#f1-10) | Validação real do núcleo no Mac — cache hit pelo serviço, custo e K2 | lead+subagentes | 2026-12-05 | PR #20 (squash; ver §Z.1) |
+| [x] | [F2-02](#f2-02) | Cliente — esqueleto, montagem, compat do cliente, store por sessão, i18n e build do artefato | lead+subagentes | 2026-12-05 | PR #21 (squash; ver §Z.1) |
+| [x] | [F3-01](#f3-01) | Fio lateral — janela de 20 trocas, follow-up no sufixo, list/clear e persistência memory/none | lead+subagentes | 2026-12-05 | PR #19 (squash; ver §Z.1) |
+| [x] | [F1-GATE](#f1-gate) | Porta F1 — núcleo Host cache-safe verificado | lead+subagentes | 2026-12-05 | PR #41 (squash; ver §Z.1) |
+| [x] | [F2-03](#f2-03) | Interceptação /btw — fonte ui-input-trigger com claim/submit, reabrir e recusas | lead+subagentes | 2026-12-05 | PR #23 (squash; ver §Z.1) |
+| [x] | [F2-04](#f2-04) | Cartão do dock — streaming, raciocínio colapsável, Markdown seguro, métricas e degradação | lead+subagentes | 2026-12-05 | PR #30 (squash; ver §Z.1) |
+| [x] | [F4-04](#f4-04) | Matriz de compatibilidade no Mac — alpha.2 × alpha.3 (+ rc.5 se viável) e range de engines.dsh | lead+subagentes | 2026-12-05 | PR #29 (squash; ver §Z.1) |
+| [x] | [F3-02](#f3-02) | Persistência private-jsonl — permissões 0700/0600, TTL, máximo de registros e testes de FS | lead+subagentes | 2026-12-05 | PR #22 (squash; ver §Z.1) |
+| [x] | [F3-04](#f3-04) | Promoção (Host) — promoteToFork via subagents.startActivation com testes de permissões e erros | lead+subagentes | 2026-12-05 | PR #24 (squash; ver §Z.1) |
+| [x] | [F3-06](#f3-06) | Configuração (schema), i18n pt-BR/en/zh e detalhe do plugin (DETAIL.md, ícone, preview) | lead+subagentes | 2026-12-05 | PR #27 (squash; ver §Z.1) |
+| [x] | [F5-03](#f5-03) | Suíte com modelo real opt-in (test:live) — cache, custo e teto de gasto | lead+subagentes | 2026-12-05 | PR #28 (squash; ver §Z.1) |
+| [x] | [F2-07](#f2-07) | Robustez do cliente e do Remote — ids sem randomUUID (LAN), autorização por sessão, ordem de fontes e recusas | lead+subagentes | 2026-12-05 | PR #25 (squash; ver §Z.1) |
+| [x] | [F2-05](#f2-05) | Modo expandido e cessão de foco (aprovações/perguntas) conforme ADR-07 | lead+subagentes | 2026-12-05 | PR #31 (squash; ver §Z.1) |
+| [x] | [F2-06](#f2-06) | Não bloqueante e cancelamento — Stop/Esc → AbortSignal e concorrência com o agente em execução | lead+subagentes | 2026-12-05 | PR #32 (squash; ver §Z.1) |
+| [x] | [F4-01](#f4-01) | ctx.btw público, tipos e comando de fallback opt-in para TUI/CLI | lead+subagentes | 2026-12-05 | PR #33 (squash; ver §Z.1) |
+| [x] | [F5-10](#f5-10) | Job noturno real no Mac — serviço, preflight anti falso-verde e relatório (opção GitHub Actions documentada) | lead+subagentes | 2026-12-05 | PR #34 (squash; ver §Z.1) |
+| [x] | [F2-08](#f2-08) | E2E de browser (lane B): infraestrutura, LLM falso e fases básicas | lead+subagentes | 2026-12-05 | PR #42 (squash; ver §Z.1) |
+| [x] | [F3-03](#f3-03) | Cliente — follow-up, reabrir, atalhos c/x/Esc, inserir no rascunho e histórico lateral | lead+subagentes | 2026-12-05 | PR #38 (squash; ver §Z.1) |
+| [x] | [F4-02](#f4-02) | Política por provedor — DeepSeek × pi-ai (Anthropic/OpenAI), sideEffort e tool_choice opt-in | lead+subagentes | 2026-12-05 | PR #37 (squash; ver §Z.1) |
+| [x] | [F4-05](#f4-05) | Harness TUI/CLI headless e guia de integração para terceiros | lead+subagentes | 2026-12-05 | PR #36 (squash; ver §Z.1) |
+| [x] | [F2-09](#f2-09) | E2E de browser (lane B): fases avançadas, estabilidade 3× e relatório de fumaça | lead+subagentes | 2026-12-05 | PR #46 (squash; ver §Z.1) |
+| [x] | [F3-05](#f3-05) | Promoção (UX) — atalho f e botão, aviso de aprovações, fluxo de resultado e degradação de tool-call | lead+subagentes | 2026-12-05 | PR #40 (squash; ver §Z.1) |
+| [x] | [F5-05](#f5-05) | Desempenho e soak — latência p95, memória, concorrência e 100 perguntas | lead+subagentes | 2026-12-05 | PR #47 (squash; ver §Z.1) |
+| [x] | [F2-GATE](#f2-gate) | Porta F2 — transporte Typert e superfície Web/Desktop funcionando | lead+subagentes | 2026-12-05 | PR #48 (squash; ver §Z.1) |
+| [x] | [F4-03](#f4-03) | Resiliência operacional — 429/402/503/504, indicador de fila, timeouts configuráveis e UX de erro | lead+subagentes | 2026-12-05 | PR #44 (squash; ver §Z.1) |
+| [x] | [F5-04](#f5-04) | Revisão de segurança e privacidade com testes (XSS, prompt injection, autorização, FS, logs, dependências) | lead+subagentes | 2026-12-05 | PR #43 (squash; ver §Z.1) |
+| [x] | [F3-GATE](#f3-gate) | Porta F3 — paridade de UX e promoção verificadas | lead+subagentes | 2026-12-05 | PR #49 (squash; ver §Z.1) |
+| [x] | [F5-01](#f5-01) | Suítes determinísticas — fluxos do pai com replay e lateral com mock (ocioso, turno aberto, cancelamento, erro, promoção) | lead+subagentes | 2026-12-05 | PR #45 (squash; ver §Z.1) |
+| [ ] | [F5-02](#f5-02) | Suíte complementar de browser (lane B): follow-up, atalhos, promoção, retry, reload/reinício e corpus XSS no DOM real | subagente | — | **EM ANDAMENTO (pausa)** — branch `test/f5-02-browser-suite` @ `dc84ce3`; PR ainda não aberto — ver §Z.2 |
+| [x] | [F4-GATE](#f4-gate) | Porta F4 — multi-superfície e resiliência verificadas em duas versões do DSH | lead+subagentes | 2026-12-05 | PR #50 (squash; ver §Z.1) |
+| [x] | [F5-06](#f5-06) | Documentação — README en/pt-BR, ARCHITECTURE, FAQ, TROUBLESHOOTING, comparação, Model Experience e KV Cache effect, CHANGELOG | lead+subagentes | 2026-12-05 | PR #51 (squash; ver §Z.1) |
+| [ ] | [F5-07](#f5-07) | Empacotamento — lib/ pré-compilado, check-lib, npm pack, instalação em perfil limpo e fluxo do Desktop | subagente | — | **EM ANDAMENTO (pausa)** — branch `feat/f5-07-packaging` @ `1549e5b`; PR ainda não aberto — ver §Z.2 |
+| [ ] | [F5-RC](#f5-rc) | Release candidate — tudo verde no Mac, K1–K9 e checklist manual | — | — | **pendente** — ver §Z.3 |
+| [ ] | [F5-08](#f5-08) | Publicação (HITL) — visibilidade, tag, npm, GitHub release, Discussions e tópico | — | — | **pendente** — ver §Z.3 |
+| [ ] | [F5-09](#f5-09) | Pós-release — instalar no perfil web do Mac (HITL), monitoramento e propostas ao núcleo do DSH | — | — | **pendente** — ver §Z.3 |
 
 ### 8.9 Matriz de rastreabilidade (requisito → tarefas)
 
