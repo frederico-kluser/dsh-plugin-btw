@@ -1,9 +1,12 @@
 # ADR-0004 — Política de `sessionId`
 
-- **Status:** 🟡 Provisório — o padrão **D1** (omitir `sessionId`) vale até F0-09/F0-GATE
+- **Status:** ✅ **Aceito — D1 (omitir `sessionId`)**, decidido no spike **F0-09**
+  (Q5: Δ = +0,015 p.p. < 5 p.p.) e consolidado no **F0-GATE**; **V1 proibida**
 - **Fonte:** ROADMAP.md §5.1 (`ADR-04`)
-- **Status no ROADMAP:** 🟡 (D1)
-- **Tarefas afetadas:** **F0-08**, F0-09; teste F1-09
+- **Status no ROADMAP:** 🟡 (D1) → ✅
+- **Tarefas afetadas:** F0-08 (spike), F0-09 (Q5), **F1-01** (detecta
+  `registerExclusion`), **F1-07** (registra a exclusão se D0 for adotado), **F1-09**
+  (teste de composição obrigatório), F5-01
 
 ## Contexto
 
@@ -120,7 +123,25 @@ Números que sustentam a decisão:
   real com `pendingToolCall` e `partialParallelBatch` (HTTP 200).
 
 Portanto: a F0-08 **não** descarta D0 (V2 em C0 cumpre e `registerExclusion`
-existe); o status segue **Provisório — D1** até a F0-09/F0-GATE medir o ganho de
-*hit-rate*. O teste obrigatório da F1-09 é o de composição real descrito na
-Decisão (0 eventos/0 `delivery-accepted`/sem campo), nos caminhos D1 e D0, com o
-controle K1.
+existe), mas a F0-09 mediu o ganho e ele ficou abaixo do limiar: a chamada
+"pass-and-exclude" deu **99,65%** de hit e a "omit" deu **99,63%** (n=10+10) ⇒
+**Δ = +0,015 p.p. < 5 p.p.** ⇒ **D1 (omitir `sessionId`)**. D0 continua
+documentado como alternativa e só pode ser adotado se (i) `typeof
+ctx.sessionLogDeepSeek?.registerExclusion === 'function'` e (ii) um novo spike
+medir Δ ≥ 5 p.p. na rota oficial. O teste obrigatório da F1-09 é o de composição
+real descrito na Decisão (0 eventos/0 `delivery-accepted`/sem campo), nos
+caminhos D1 e D0, com o controle K1.
+
+## Evidência (F0-09)
+
+- Q5 em `docs/spikes/cache-viability.md`: `pass-and-exclude` 99,65% × `omit`
+  99,63% (n=10+10) ⇒ Δ **+0,015 p.p.**; o veredito é conservador porque a rota
+  OpenRouter usada na medição não transporta o header
+  `x-deepseek-harness-session-id` — o efeito literal do header fica para a
+  revalidação na API oficial (F1-10/F5-03).
+- Matriz 4×4 de `docs/spikes/zero-write.md` (F0-08): V1/V4 violam o R2
+  (`delivery-accepted` no log do pai, `dsh_session_log` presente, `bodyBytes`
+  3354/1114×2 contra 777 B); V2 (D0 com exclusão) é zero-write mas custa 1
+  `flush` por chamada; V3 (D1) é zero-write sem `flush`.
+- Custo real da medição: US$ 1,2338 (113/113 repetições válidas; ver a seção
+  "Desvio de rota" do gate). A decisão **não muda** o padrão provisório.
