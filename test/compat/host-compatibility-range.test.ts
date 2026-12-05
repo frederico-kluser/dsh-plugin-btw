@@ -68,9 +68,13 @@ function accepts(version: string): boolean {
   return semver.satisfies(version, range(), OPTS)
 }
 
-/** `semver.minVersion` com prereleases. */
+/**
+ * `semver.minVersion` com prereleases. O `@types/semver` declara o 2.º parâmetro
+ * como `boolean | Options` (sem `includePrerelease`) embora a implementação use
+ * `RangeOptions`; o cast documentado mantém o comportamento real do semver.
+ */
 function minimum(rangeText: string): SemVer | null {
-  return semver.minVersion(rangeText, OPTS)
+  return semver.minVersion(rangeText, OPTS as unknown as Parameters<typeof semver.minVersion>[1])
 }
 
 describe('engines.dsh — forma declarada', () => {
