@@ -17,7 +17,13 @@
 # O perfil descartável monta o modelo falso `e2e-mock` pelo próprio
 # cordis.patch.yml (por isso um home preparado já funciona sem --patch):
 #   - id: agent-default-model  config { provider: e2e-mock, model: e2e-mock }
-#   - insert: dsh-btw-e2e-mock-llm, name: <caminho absoluto de mock-llm.mjs>
+#   - insert: dsh-btw-e2e-mock-llm, name: $E2E_ROOT/tools/mock-llm.mjs
+#     (CÓPIA do mock FORA do repo: o `client-modules` do DSH resolve uma linha do
+#     Loader que é caminho pelo `package.json` mais próximo — o mock dentro do repo
+#     viraria a linha cliente `dsh-btw-sidecar` no shell; pegadinha do F0-10)
+#   - id: workspace-controller config documentsDirectory: $E2E_ROOT/home/Documents
+#     (o DSH criaria `~/Documents/deepseek-harness/default-workspace` no disco
+#     interno do Mac na 1.ª sessão; G2/G9 e risco #11 do F0-GATE)
 # No perfil web entram também os DOIS pinos de apps/web/tests/pin-browse-picker.overlay.yml
 # (directory-picker desativado + variantes *-browse): sem eles, no macOS o seletor de
 # diretório resolve para o chooser NATIVO, que uma página Playwright não consegue acionar.
@@ -47,7 +53,7 @@ repo=$(cd "$here/../.." && pwd)
 . "$here/common.sh"
 
 usage() {
-  sed -n '2,45p' "$0"
+  sed -n '2,47p' "$0"
 }
 
 NO_PLUGIN=0
@@ -77,13 +83,29 @@ e2e_check_paths
 : "${E2E_LLM:=mock}"
 
 bin="$DSH_CHECKOUT/apps/cli/lib/bin.js"
-mock="$repo/scripts/e2e/mock-llm.mjs"
+# O mock é COPIADO para fora do repo (F0-10): um caminho dentro do repo faz o
+# `client-modules` do DSH resolver a linha pelo package.json do plugin e o shell
+# ganha uma linha cliente `dsh-btw-sidecar` indevida.
+mock_src="$repo/scripts/e2e/mock-llm.mjs"
+mock="$E2E_ROOT/tools/mock-llm.mjs"
 
 # --- helpers (definidos antes de qualquer uso) ------------------------------
 
 # YAML com aspas simples: um ' interno é dobrado ('').
 yaml_q() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"
+}
+
+# Copia o mock para `$E2E_ROOT/tools/` (sem package.json ancestral). Idempotente:
+# reescreve a cópia a cada preparo para refletir o mock do repo.
+install_mock_copy() {
+  [ "$E2E_LLM" = real ] && return 0
+  [ -f "$mock_src" ] ||
+    e2e_die "mock-llm.mjs ausente: $mock_src" "o script deve existir no repo (scripts/e2e/mock-llm.mjs)"
+  mkdir -p "$E2E_ROOT/tools" ||
+    e2e_die "não foi possível criar $E2E_ROOT/tools" "verifique o HD externo e as permissões de $E2E_ROOT"
+  cp "$mock_src" "$mock" ||
+    e2e_die "não foi possível copiar o mock para $mock" "verifique as permissões de $E2E_ROOT"
 }
 
 write_profile_patch() {
@@ -97,6 +119,10 @@ write_profile_patch() {
     printf '%s\n' '- insert:'
     printf '%s\n' '    - id: dsh-btw-e2e-mock-llm'
     printf '      name: %s\n' "$(yaml_q "$mock")"
+    printf '%s\n' '# O workspace padrão do primeiro uso nasce no HD externo, nunca em ~/Documents.'
+    printf '%s\n' '- id: workspace-controller'
+    printf '%s\n' '  config:'
+    printf '    documentsDirectory: %s\n' "$(yaml_q "$DSH_HOME/Documents")"
     if [ "$p" = web ]; then
       # Mesmo pino de apps/web/tests/pin-browse-picker.overlay.yml no checkout:
       # o chooser NATIVO do macOS (darwin + loopback) não é acionável por Playwright.
@@ -234,6 +260,24 @@ process.exit(requests >= 1 && withPurpose >= 1 ? 0 : 1)
 # --- idempotência ------------------------------------------------------------
 if [ -f "$DSH_HOME/profiles/web/package.json" ] && [ -f "$DSH_HOME/profiles/headless/package.json" ]; then
   if ((!FORCE)); then
+    # Home reaproveitado de uma execução anterior: garante a cópia ATUAL do mock
+    # fora do repo e regrava os overlays se eles ainda apontarem para o repo (ou
+    # não tiverem o `documentsDirectory`) — rodar de novo é seguro (G9).
+    install_mock_copy
+    if [ "$E2E_LLM" != real ]; then
+      overlays_current=1
+      for p in web headless; do
+        f="$DSH_HOME/profiles/$p/cordis.patch.yml"
+        if [ ! -f "$f" ] || ! grep -qF -- "$mock" "$f" || ! grep -q 'documentsDirectory' "$f"; then
+          overlays_current=0
+        fi
+      done
+      if [ "$overlays_current" = 0 ]; then
+        write_profile_patch web
+        write_profile_patch headless
+        printf 'setup-isolated-home: overlays atualizados (mock fora do repo + documentsDirectory)\n'
+      fi
+    fi
     printf 'setup-isolated-home: já preparado em %s\n' "$E2E_ROOT"
     if ((SELFTEST)); then
       selftest
@@ -285,7 +329,7 @@ done
 
 # --- (e) overlay do perfil: modelo falso e pinos do seletor de diretório -----
 if [ "$E2E_LLM" != real ]; then
-  [ -f "$mock" ] || e2e_die "mock-llm.mjs ausente: $mock" "o script deve existir no repo (scripts/e2e/mock-llm.mjs)"
+  install_mock_copy
   write_profile_patch web
   write_profile_patch headless
 fi
