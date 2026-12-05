@@ -40,7 +40,7 @@ import type {
 import { BTW_NAMESPACE } from '../shared/wire.ts'
 import { DEFAULT_BTW_CONFIG } from '../shared/config.ts'
 import type { BtwErrorChunk, BtwErrorDetails } from '../shared/errors.ts'
-import { errorChunk } from '../shared/errors.ts'
+import { BtwError, errorChunk } from '../shared/errors.ts'
 
 /** Teto (em chars) do id de sessão aceito no fio. */
 const SESSION_ID_MAX = 200
@@ -63,7 +63,7 @@ const INTERNAL_MESSAGE = 'Erro interno do serviço /btw.'
 const UNFINISHED_MESSAGE = 'O núcleo encerrou sem concluir a resposta.'
 /** Mensagem do cancelamento explícito. */
 const CANCELLED_MESSAGE = 'A troca lateral foi cancelada.'
-/** Mensagem do stub `promote` até a F3-04. */
+/** Mensagem de `promote` sem a porta ligada (perfil sem promoção). */
 const PROMOTION_DISABLED_MESSAGE = 'A promoção para subagente ainda não está disponível.'
 /** Mensagem de `promote` com id fora da forma aceita. */
 const PROMOTE_INVALID_ID_MESSAGE = 'Identificador de troca inválido.'
@@ -138,8 +138,17 @@ export interface BtwThreadPort {
   effectiveMode?(): BtwStatus['persistence']
 }
 
-/** Promoção `f` (F3-04 implementa; sem `signal` — ADR-10). */
+/**
+ * Promoção `f` (F3-04 implementa; sem `signal` — ADR-10/Q13). A porta é
+ * opcional: sem ela o `promote` do Remote recusa com `btw/disabled`.
+ */
 export interface BtwPromotePort {
+  /**
+   * Estado observável da promoção para a sessão (F3-04, opcional): o `status`
+   * o usa em `promotion`. Ausente ⇒ `'available'` quando a porta existe.
+   */
+  availability?(sessionId: string): 'available' | 'unavailable'
+  /** Promove a troca; devolve `{ childId, name }` ou lança `btw/*`. */
   promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt>
 }
 
@@ -173,7 +182,7 @@ export interface BtwRemoteApi {
   clear(sessionId: string): Promise<void>
   /** Estado observável do serviço para a sessão. */
   status(sessionId: string): Promise<BtwStatus>
-  /** Promoção `f` (stub `btw/disabled` até a F3-04). */
+  /** Promoção `f` (`btw/disabled` sem porta ligada; F3-04). */
   promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt>
   /** Aborta tudo e recusa chamadas seguintes (idempotente). */
   dispose(): void
@@ -465,7 +474,8 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
       compat: deps.core.compat,
       busy: deps.core.isBusy(sessionId),
       persistence: deps.thread?.effectiveMode?.() ?? config.persistence,
-      promotion: deps.promote === undefined ? 'unavailable' : 'available',
+      promotion: deps.promote?.availability?.(sessionId)
+        ?? (deps.promote === undefined ? 'unavailable' : 'available'),
       history: { max: config.history?.maxExchanges ?? DEFAULT_BTW_CONFIG.history.maxExchanges },
       promotionDelivery: config.promotion?.delivery ?? DEFAULT_BTW_CONFIG.promotion.delivery,
     }
@@ -480,7 +490,12 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
     if (port === undefined) return reject('btw/disabled', PROMOTION_DISABLED_MESSAGE, false, 'promotion-disabled')
     try {
       return await port.promote(sessionId, exchangeId)
-    } catch {
+    } catch (error) {
+      // Conversor erro-de-domínio → RemoteError (F3-04): a porta lança `BtwError`
+      // com código/`retryable`/`reason`; uma falha crua continua `btw/internal`.
+      if (error instanceof BtwError) {
+        return reject(error.code, error.message, error.retryable, error.reason)
+      }
       return reject('btw/internal', INTERNAL_MESSAGE, false, 'promote-failed')
     }
   }
