@@ -720,7 +720,7 @@ function buildAsserts({ results, attempts, measuredAttempts, options, live }) {
       ? 'preço desconhecido (n/a)'
       : `medido ${results.k3.official.measured?.toExponential(4)} × preservado ${results.k3.official.preserved?.toExponential(4)} = ${results.k3.official.vsPreserved?.toFixed(3)}×; quebrado/medido = ${results.k3.official.brokenOverMeasured?.toFixed(2)}×; rota (preço próprio): ${results.k3.route.pass === null ? 'n/a' : results.k3.route.pass ? 'PASS' : 'FAIL'} (${results.k3.route.brokenOverMeasured?.toFixed(2)}×)`,
   })
-  const retryOk = results.retries.every(retry => retry.attempt <= 2 && !String(retry.code).startsWith('btw/'))
+  const retriesOk = results.retries.every(retry => retry.attempt <= 2 && !String(retry.code).startsWith('btw/'))
   asserts.push({
     id: '(vi)',
     label: 'retry ≤ 2 por pergunta e só para erro de provedor (nunca mascarando asserção)',

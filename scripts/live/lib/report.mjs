@@ -91,9 +91,9 @@ export function summaryBlock(results) {
       pass: results.k2.pass,
     },
     k3: {
-      pass: results.k3.official.pass,
+      pass: results.k3.official.pass ?? null,
       basis: 'official-table-projection',
-      routePass: results.k3.route.pass,
+      routePass: results.k3.route.pass ?? null,
     },
     zeroWrite: results.zeroWrite,
     spendUsd: round(results.spendUsd, 6),
@@ -211,7 +211,9 @@ export function renderReport(results) {
   lines.push('| Base de preço | mediana preservado | mediana quebrado | mediana medida | vs preservado | quebrado/medido | PASS |')
   lines.push('|---|---|---|---|---|---|---|')
   for (const [name, k3] of [['Tabela oficial §3.6 (projeção)', results.k3.official], ['Preço efetivo da rota', results.k3.route]]) {
-    lines.push(`| ${name} | ${usd(k3.preserved)} | ${usd(k3.broken)} | ${usd(k3.measured)} | ${k3.vsPreserved === null ? 'n/a' : `${k3.vsPreserved.toFixed(3)}×`} | ${k3.brokenOverMeasured === null ? 'n/a' : `${k3.brokenOverMeasured.toFixed(2)}×`} | ${k3.pass === null ? 'n/a' : k3.pass ? 'PASS' : 'FAIL'} |`)
+    const ratio = value => (typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(3)}×` : 'n/a')
+    const brokenRatio = value => (typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(2)}×` : 'n/a')
+    lines.push(`| ${name} | ${usd(k3.preserved)} | ${usd(k3.broken)} | ${usd(k3.measured)} | ${ratio(k3.vsPreserved)} | ${brokenRatio(k3.brokenOverMeasured)} | ${k3.pass === true ? 'PASS' : k3.pass === false ? 'FAIL' : 'n/a'} |`)
   }
   lines.push('')
   lines.push('## Custo')

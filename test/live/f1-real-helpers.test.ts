@@ -245,8 +245,8 @@ describe('f1-real · SpendTracker (teto e guarda de 90 %)', () => {
 
   test('pessimisticEstimate = prefixo × miss + saída × out (pior caso)', () => {
     const estimate = pessimisticEstimate({ prefixTokens: 100_000, maxOutputTokens: 1000, route: { model: 'deepseek-flash' } })
-    // 100000 × 0.15/M + 1000 × 0.60/M = 0.015 + 0.0006
-    assert.ok(Math.abs(estimate - 0.0156) < 1e-9, String(estimate))
+    // pior caso: 100000 × 0.30/M (pico) + 1000 × 1.20/M = 0.03 + 0.0012
+    assert.ok(Math.abs(estimate - 0.0312) < 1e-9, String(estimate))
   })
 })
 
