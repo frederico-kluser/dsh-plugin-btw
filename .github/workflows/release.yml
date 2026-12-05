@@ -1,0 +1,246 @@
+# =============================================================================
+# release.yml — publicação do `dsh-btw-sidecar` (F5-07; ADR-13)
+#
+# ESTE WORKFLOW NÃO FOI EXECUTADO NA F5-07. Ele é escrito e validado
+# sintaticamente (lint YAML + `oss-pin-actions.sh --check`) e só roda na F5-08,
+# depois do release candidate aprovado:
+#   * push de tag `v*`      → `verify` + `stage` (npm stage publish; o TITULAR
+#     aprova com `npm stage approve <id>` + 2FA);
+#   * workflow_dispatch     → `dry-run` (padrão), `stage` ou `publish`
+#     (publicação direta só por dispatch explícito).
+#
+# Garantias de segurança:
+#   * `permissions: {}` no topo; cada job declara só o necessário;
+#   * `id-token: write` SÓ no job `publish` (provenance/OIDC) — o job `verify`
+#     roda testes e build do tarball com `contents: read` apenas;
+#   * o job `publish` NÃO faz checkout e NÃO instala dependências: nenhum
+#     código de devDependency roda ao alcance do token OIDC — ele baixa o
+#     artefato `package-tarball`, reconfere o SHA-256 e publica o .tgz;
+#   * toda `uses:` é fixada por SHA (`oss-pin-actions.sh`), com a tag no
+#     comentário;
+#   * nunca `pull_request_target`;
+#   * `provenance: true` no `publishConfig` (package.json) faz um
+#     `npm publish` local acidental FALHAR em vez de publicar sem atestado;
+#   * o repositório precisa ser PÚBLICO antes da primeira publicação com
+#     provenance — a visibilidade é HITL da F5-08, não deste workflow.
+#
+# NUNCA adicione segredos de npm ao ambiente de `verify`; o token (quando
+# existir) só entra no processo do npm no job `publish` e nunca é impresso.
+# =============================================================================
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run valida o pipeline; stage envia ao staging do npm; publish publica (irreversível)"
+        type: choice
+        options:
+          - dry-run
+          - stage
+          - publish
+        default: dry-run
+
+# Privilégio mínimo no topo: os jobs declaram o que precisam.
+permissions: {}
+
+# Nunca cancelar uma publicação em andamento: um abort entre `npm stage
+# publish` e a aprovação deixaria um artefato pendurado. A fila serializa por
+# ref de tag.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # O runner nunca deve reportar à telemetria de produção.
+  DSH_TELEMETRY_DISABLED: "1"
+
+jobs:
+  # verify: roda tudo o que não precisa do checkout do DSH, empacota o tarball
+  # e o deixa como artefato. NÃO tem id-token e NÃO tem environment.
+  verify:
+    name: verify
+    if: github.repository == 'frederico-kluser/dsh-plugin-btw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (histórico completo para o teste de ancestralidade)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Guarda — o commit já está em origin/main
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          echo "commit $GITHUB_SHA contido em origin/main"
+
+      - name: Guarda — tag e versão do manifesto
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          MODE_INPUT: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$EVENT_NAME" = "push" ]; then
+            test "$REF_NAME" = "v$VERSION" || {
+              echo "::error::tag $REF_NAME != v$VERSION (package.json#version)"; exit 1;
+            }
+          elif [ "${MODE_INPUT:-dry-run}" != "dry-run" ]; then
+            test "$REF_TYPE" = "tag" || {
+              echo "::error::mode ${MODE_INPUT} exige uma tag v* imutável (ref_type=${REF_TYPE})"; exit 1;
+            }
+            test "$REF_NAME" = "v$VERSION" || {
+              echo "::error::tag $REF_NAME != v$VERSION (package.json#version)"; exit 1;
+            }
+          fi
+          echo "modo=$([ "$EVENT_NAME" = "push" ] && echo stage || echo "${MODE_INPUT:-dry-run}")"
+          echo "versão=$VERSION"
+
+      - name: pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Testes (node:test)
+        run: pnpm test
+
+      - name: Guarda do lib/ commitado
+        run: pnpm run check:lib
+
+      - name: Pacote (tarball + publint + attw)
+        run: pnpm run check:pkg
+
+      - name: Empacotar o artefato da release
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          npm pack --ignore-scripts --pack-destination out
+          cd out
+          sha256sum ./*.tgz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publicar o artefato do job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package-tarball
+          path: |
+            out/*.tgz
+            out/SHA256SUMS
+          retention-days: 14
+          if-no-files-found: error
+
+  # publish: baixa o artefato verificado, reconfere o SHA-256 e publica.
+  # SEM checkout e SEM pnpm install — o token OIDC não fica ao alcance de
+  # código de devDependency. `environment: npm-publish` (criado na F5-08)
+  # segura o segredo NPM_TOKEN da primeira publicação (token granular).
+  publish:
+    name: publish
+    needs: [verify]
+    if: github.repository == 'frederico-kluser/dsh-plugin-btw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Baixar o artefato da release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-tarball
+          path: dist
+
+      - name: Node (registry npm; sem cache — nada é instalado aqui)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Garantir npm >= 11.15.0 (npm stage)
+        run: |
+          set -euo pipefail
+          CURRENT="$(npm --version)"
+          if [ "$(printf '%s\n%s\n' "11.15.0" "$CURRENT" | sort -V | head -n1)" != "11.15.0" ]; then
+            npm install -g "npm@^11.15.0"
+          fi
+          npm --version
+
+      - name: Reconfirmar o SHA-256 do artefato
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check SHA256SUMS
+
+      - name: Determinar o modo efetivo
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MODE_INPUT: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            echo "mode=stage" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=${MODE_INPUT:-dry-run}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: npm stage publish --dry-run (ensaio)
+        if: steps.mode.outputs.mode == 'dry-run'
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
+          npm stage publish dist/*.tgz --dry-run --access public
+
+      - name: npm stage publish (staging; aprovação com 2FA do titular)
+        if: steps.mode.outputs.mode == 'stage'
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
+          npm stage publish dist/*.tgz --provenance --access public
+
+      - name: npm publish (publicação direta — só por dispatch explícito)
+        if: steps.mode.outputs.mode == 'publish'
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
+          npm publish dist/*.tgz --provenance --access public
+
+      - name: Resumo do job
+        if: always()
+        run: |
+          {
+            echo "## release — modo efetivo: ${{ steps.mode.outputs.mode }}"
+            echo
+            echo "Pacote publicado a partir do artefato \`package-tarball\` (SHA-256 reconferido)."
+            echo
+            if [ "${{ steps.mode.outputs.mode }}" = "stage" ]; then
+              echo "**Aprovação (titular, 2FA):** \`npm stage list dsh-btw-sidecar\` → \`npm stage approve <id>\`"
+            elif [ "${{ steps.mode.outputs.mode }}" = "publish" ]; then
+              echo "**Publicação direta** por \`workflow_dispatch\` com \`mode=publish\`."
+            else
+              echo "Ensaio (\`dry-run\`): nada foi enviado ao registro."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
