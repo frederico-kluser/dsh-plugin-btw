@@ -378,8 +378,10 @@ test('M10: jsdom + React montam o cartão no DOM e ele some oculto', async (t) =
   assert.equal(dom.document.querySelector('[role="dialog"]'), null, 'nunca role=dialog')
 
   view.visible = false
+  // `BtwCard` é `React.memo`: um objeto de props NOVO força a re-renderização
+  // (no shell real quem re-renderiza é a assinatura do `useBtw`).
   await act(async () => {
-    root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, props))
+    root.render(createElement(BtwCard as (props: BtwCardProps) => ReactElement, { ...props }))
   })
   assert.equal(container.querySelector('[data-btw-card]'), null, 'desmonta quando oculto')
   await act(async () => { root.unmount() })
