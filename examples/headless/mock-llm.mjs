@@ -257,8 +257,8 @@ function behaviorFor(ctx) {
   if (ctx.purpose === null) {
     const last = lastMessageOf(ctx.options.messages ?? [])
     if (last !== undefined && typeof last === 'object' && last.role === 'tool') {
-      // Passo 2: ecoa o resultado da ferramenta.
-      return () => echoToolResult(ctx, cleanText(blockTexts(last.content).join('\n')))
+      // Passo 2: ecoa o resultado da ferramenta SEM normalizar (o relatório é JSON).
+      return () => echoToolResult(ctx, blockTexts(last.content).join('\n'))
     }
     const lastUser = lastUserTextOf(ctx.options.messages ?? [])
     const match = lastUser.match(SENTINEL_RE)

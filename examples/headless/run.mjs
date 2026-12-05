@@ -73,7 +73,7 @@ function assertConcluded(label, invocation) {
     )
   }
   if (invocation.final === undefined) {
-    fail(`${label}: o NDJSON não trouxe evento 'final'`, 'um erro fora do turno gera 'error' no lugar; veja a saída', invocation)
+    fail(`${label}: o NDJSON não trouxe evento 'final'`, 'um erro fora do turno gera um evento error no lugar; veja a saída', invocation)
   }
 }
 
