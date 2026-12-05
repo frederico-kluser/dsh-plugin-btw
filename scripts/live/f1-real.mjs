@@ -279,6 +279,7 @@ async function measureAsk(input) {
     hitRate,
     costUsd,
     openTurn: accepted === undefined ? null : accepted.openTurn === true,
+    route: accepted === undefined ? null : accepted.route,
     degraded: degraded ?? null,
     error: error === undefined ? null : { code: error.code, message: error.message },
     zeroWrite: diff.identical,
@@ -378,6 +379,11 @@ async function run(options) {
       ? `OpenRouter + \`${model}\` via \`llm-pi-ai\`, provedor pinado **Wafer** (pelo proxy de pin loopback; ` +
         '`provider.order=[Wafer]`, `allow_fallbacks=false`). Desvio de rota registrado abaixo.'
       : 'mock local (`llm-mock-server`), sem rede e sem custo',
+    hitl: 'Titular, por instrução ao lead do Agent Teams em **2026-12-04T23:05:44-03:00**: autorizada a'
+      + ' execução real do ROADMAP (incluindo F1-10) com **teto de US$ 0,50** e a **rota OpenRouter**'
+      + ' (`deepseek/deepseek-v4.1-flash`, provedor pinado Wafer), porque a chave oficial DeepSeek do ambiente'
+      + ' do Mac está **inválida (HTTP 401)**. A chave é lida só por presença (`DEEPSEEK_API_KEY`, mapeada por'
+      + ' `scripts/live/with-keys.mjs --key-env OPENROUTER_API_KEY`) e nunca é impressa nem gravada.',
     routePricingNote: pricingNote,
     fixture: { seed, nonce: `${seed}-${nonceLabel}`, turns: 0, estimatedTokens: 0, slack: 0 },
     attempts: [],
@@ -507,6 +513,8 @@ async function run(options) {
       attempts.push(...results.openTurn.attempts)
     }
     // ── aggregates ────────────────────────────────────────────────────────
+    const firstRoute = attempts.find(attempt => attempt.route !== null && attempt.route !== undefined)?.route
+    if (firstRoute !== null && firstRoute !== undefined) results.effort = firstRoute.effort ?? 'inherit'
     results.requests = composition.wire.records.length
     results.spendUsd = spend === null ? 0 : spend.total()
     results.spendGuardTripped = false
