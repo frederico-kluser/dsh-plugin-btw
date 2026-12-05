@@ -157,9 +157,10 @@ function yamlQuote(value) {
  *   (`false` no modo bundle do E7, em que a camada `dsh.bundle.patch` o monta).
  * @param {string} [options.sidecarEntry] - entry alternativo do plugin.
  * @param {string[]} [options.extraInserts] - linhas `- insert:` adicionais (YAML já formatado).
+ * @param {string[]} [options.extraLines] - patches de topo adicionais (YAML já formatado).
  * @returns {string} caminho absoluto do overlay.
  */
-export function writeOverlay({ dir, dshRoot, withSidecar = true, sidecarEntry, extraInserts = [] }) {
+export function writeOverlay({ dir, dshRoot, withSidecar = true, sidecarEntry, extraInserts = [], extraLines = [] }) {
   mkdirSync(dir, { recursive: true })
   const path = join(dir, 'overlay.yml')
   const mock = join(HEADLESS_DIR, 'mock-llm.mjs')
@@ -178,7 +179,7 @@ export function writeOverlay({ dir, dshRoot, withSidecar = true, sidecarEntry, e
   ]
   if (withSidecar) lines.push('    - id: dsh-btw-sidecar', `      name: ${yamlQuote(sidecar)}`)
   lines.push('    - id: dsh-btw-headless-probe', `      name: ${yamlQuote(probe)}`)
-  lines.push(...extraInserts)
+  lines.push(...extraInserts, ...extraLines)
   writeFileSync(path, `${lines.join('\n')}\n`)
   return path
 }
