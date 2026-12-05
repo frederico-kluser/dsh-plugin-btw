@@ -1,0 +1,52 @@
+{
+  "generatedBy": "spikes/cache/fixtures.ts",
+  "phase": "q11",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "mode": "live",
+  "route": "openrouter-http",
+  "provider": "Wafer",
+  "prefixTokens": 50000,
+  "generatedAt": "2026-12-05T01:12:47.074Z",
+  "records": [
+    {
+      "repId": "q11",
+      "phase": "Q11",
+      "valid": true,
+      "candidates": [
+        {
+          "model": "deepseek/deepseek-v4.1-flash",
+          "accepted": true,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 26,
+            "outputTokens": 3,
+            "cacheReadTokens": 128,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0000050518
+        },
+        {
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "accepted": true,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 154,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.000007044
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "accepted": false,
+          "finishKind": "error",
+          "usd": 0
+        }
+      ],
+      "durationMs": 1252
+    }
+  ]
+}

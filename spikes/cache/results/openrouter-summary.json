@@ -1,0 +1,27 @@
+{
+  "mode": "live",
+  "route": "openrouter-http",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "provider": "Wafer",
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "scale": 1,
+  "prefixTokens": 50000,
+  "seed": 20261205,
+  "runTag": "mx9prcf3-1tw8",
+  "finishedAt": "2026-12-05T01:10:59.740Z",
+  "exitCode": 0,
+  "ledger": {
+    "capUsd": 2,
+    "spentUsd": 1.23412646,
+    "calls": 1492
+  },
+  "records": 113,
+  "invalidReps": 0,
+  "pricing": {
+    "prompt": 5.03e-8,
+    "completion": 4.8e-7,
+    "cacheRead": 1.8e-8
+  },
+  "resultsFile": "/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/cache/results/live-openrouter-deepseek-deepseek-v4-1-flash.jsonl",
+  "deviation": "rota OpenRouter autorizada pelo titular; usage/custo vêm da resposta HTTP (não do adaptador DSH)"
+}

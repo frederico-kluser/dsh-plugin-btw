@@ -1,0 +1,5857 @@
+{
+  "generatedBy": "spikes/cache/fixtures.ts",
+  "phase": "f2",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "mode": "live",
+  "route": "openrouter-http",
+  "provider": "Wafer",
+  "prefixTokens": 50000,
+  "generatedAt": "2026-12-05T01:12:47.076Z",
+  "records": [
+    {
+      "repId": "f2-b-live-1",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52442,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9064,
+            "outputTokens": 18,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 8718,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8673,
+            "outputTokens": 33,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          {
+            "inputTokens": 8856,
+            "outputTokens": 33,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          {
+            "inputTokens": 8599,
+            "outputTokens": 30,
+            "cacheReadTokens": 35072,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 8635,
+            "outputTokens": 3,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 104,
+            "outputTokens": 84,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 218,
+            "outputTokens": 25,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "a562d9ce22c3",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "43df584a97eb",
+            "e2b5993a388e",
+            "70665aab728e",
+            "3f19a658cfef",
+            "70665aab728e",
+            "446a5af8d970",
+            "70665aab728e",
+            "1921c8a236f6",
+            "70665aab728e",
+            "b8ea5f583f1c",
+            "70665aab728e",
+            "643ba156bb8a",
+            "70665aab728e",
+            "14d2ab16bb9d",
+            "bccd1859f77c",
+            "702173118124"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04233360780401563,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9479249655971609,
+          "ttfbMs": 890.2808329998516,
+          "totalMs": 1453.0265829998534,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2876,
+            "outputTokens": 192,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 161
+          },
+          "usd": 0.0011791588,
+          "estimatedCost": false,
+          "outputChars": 85,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259760,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9902585734011765,
+          "ttfbMs": 688.1052500000224,
+          "totalMs": 829.9502920000814,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 515,
+            "outputTokens": 41,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 9
+          },
+          "usd": 0.0009879205,
+          "estimatedCost": false,
+          "outputChars": 68,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248605,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22743
+    },
+    {
+      "repId": "f2-b-live-2",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52457,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9091,
+            "outputTokens": 53,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 51
+          },
+          {
+            "inputTokens": 8561,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8754,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8770,
+            "outputTokens": 26,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 8668,
+            "outputTokens": 73,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 71
+          },
+          {
+            "inputTokens": 8782,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 122,
+            "outputTokens": 110,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 55
+          },
+          {
+            "inputTokens": 233,
+            "outputTokens": 24,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "118fc4a7addd",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "359ba8fc989b",
+            "beb62ca1ee14",
+            "70665aab728e",
+            "384a47354d48",
+            "70665aab728e",
+            "cc0c249f59cf",
+            "70665aab728e",
+            "ad2a954a0744",
+            "70665aab728e",
+            "843120979376",
+            "70665aab728e",
+            "fca6d4a44373",
+            "70665aab728e",
+            "6612d5afc158",
+            "16d38230aece",
+            "86b2b7bf1ae1"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04180316734067502,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9509141314392361,
+          "ttfbMs": 1052.827791000018,
+          "totalMs": 1394.3376249999274,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2709,
+            "outputTokens": 136,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 108
+          },
+          "usd": 0.0011461827,
+          "estimatedCost": false,
+          "outputChars": 71,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259650,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9927172987799111,
+          "ttfbMs": 718.642332999967,
+          "totalMs": 1206.7564999999013,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 385,
+            "outputTokens": 187,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 160
+          },
+          "usd": 0.0010537655,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248582,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22757
+    },
+    {
+      "repId": "f2-b-live-3",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52495,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9091,
+            "outputTokens": 18,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 8676,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8745,
+            "outputTokens": 21,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 19
+          },
+          {
+            "inputTokens": 8770,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8686,
+            "outputTokens": 3,
+            "cacheReadTokens": 35072,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8688,
+            "outputTokens": 34,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 32
+          },
+          {
+            "inputTokens": 157,
+            "outputTokens": 80,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 143,
+            "outputTokens": 25,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "648f4b2e0ef8",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "c5241307c004",
+            "baf1b71125f9",
+            "70665aab728e",
+            "bad5f4f1f0e2",
+            "70665aab728e",
+            "cd3a37f93ff7",
+            "70665aab728e",
+            "f355ae5873c5",
+            "70665aab728e",
+            "10990fd86ff5",
+            "70665aab728e",
+            "15be7c6749d2",
+            "70665aab728e",
+            "e2f6b2f7f8c1",
+            "899170fccd22",
+            "15f9c2f4e8c3"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04233517465250136,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9491255674316821,
+          "ttfbMs": 700.2071249999572,
+          "totalMs": 812.7861250001006,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2813,
+            "outputTokens": 33,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0011019739,
+          "estimatedCost": false,
+          "outputChars": 87,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259726,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9914607420841834,
+          "ttfbMs": 692.235040999949,
+          "totalMs": 1007.8642499998678,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 452,
+            "outputTokens": 141,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 108
+          },
+          "usd": 0.0010350556,
+          "estimatedCost": false,
+          "outputChars": 74,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248626,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22276
+    },
+    {
+      "repId": "f2-b-live-4",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52537,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9118,
+            "outputTokens": 23,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 21
+          },
+          {
+            "inputTokens": 8655,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8691,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8782,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8738,
+            "outputTokens": 36,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 34
+          },
+          {
+            "inputTokens": 8730,
+            "outputTokens": 3,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 71,
+            "outputTokens": 73,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 185,
+            "outputTokens": 25,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "3ae7b121f8ed",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "f01bc45baf31",
+            "9bb55f35c145",
+            "70665aab728e",
+            "2ef143e21866",
+            "70665aab728e",
+            "3dbf13d9e996",
+            "70665aab728e",
+            "fef0f0c13529",
+            "70665aab728e",
+            "e42ca5c52e3c",
+            "70665aab728e",
+            "5ac1560e6f20",
+            "70665aab728e",
+            "9dc912c111a4",
+            "9885b5d937d0",
+            "962c4ffb2f17"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.041549103161439116,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9491255674316821,
+          "ttfbMs": 682.5094169999938,
+          "totalMs": 1248.860417000018,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2813,
+            "outputTokens": 172,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 144
+          },
+          "usd": 0.0011686939,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259741,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9906746705931212,
+          "ttfbMs": 917.0380419997964,
+          "totalMs": 1084.7367089998443,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 494,
+            "outputTokens": 57,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 27
+          },
+          "usd": 0.0009968482,
+          "estimatedCost": false,
+          "outputChars": 72,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248636,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22561
+    },
+    {
+      "repId": "f2-b-live-5",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52474,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9131,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8663,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8681,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8785,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8638,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8803,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 142,
+            "outputTokens": 55,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 122,
+            "outputTokens": 23,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "502ec9e0a8f8",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "9d01357642ba",
+            "2121e4fb16a5",
+            "70665aab728e",
+            "323295ade347",
+            "70665aab728e",
+            "18ad4dfd629a",
+            "70665aab728e",
+            "b1abdbec2f33",
+            "70665aab728e",
+            "5722464584d0",
+            "70665aab728e",
+            "55883e5b14fb",
+            "70665aab728e",
+            "aef7d9e96b2f",
+            "3dddbadc2d61",
+            "284efa06069a"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.041767786568319476,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9503114587860351,
+          "ttfbMs": 748.4112499998882,
+          "totalMs": 1571.4397499999031,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2744,
+            "outputTokens": 298,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 271
+          },
+          "usd": 0.0012257032,
+          "estimatedCost": false,
+          "outputChars": 71,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259553,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9920792453543545,
+          "ttfbMs": 664.6241669999436,
+          "totalMs": 906.3502089998219,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 419,
+            "outputTokens": 69,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 40
+          },
+          "usd": 0.0009988357,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248457,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22249
+    },
+    {
+      "repId": "f2-b-live-6",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52304,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9057,
+            "outputTokens": 18,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 8679,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8765,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8640,
+            "outputTokens": 16,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 14
+          },
+          {
+            "inputTokens": 8643,
+            "outputTokens": 33,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          {
+            "inputTokens": 8757,
+            "outputTokens": 26,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 97,
+            "outputTokens": 83,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 208,
+            "outputTokens": 24,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "c6a097c918c3",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "e32b0e69deaa",
+            "9efce111e4c5",
+            "70665aab728e",
+            "dbd41eeb6277",
+            "70665aab728e",
+            "fe800520c42b",
+            "70665aab728e",
+            "b3cdec08ae82",
+            "70665aab728e",
+            "2e27c1fe2b50",
+            "70665aab728e",
+            "4e6fb92cc0a9",
+            "70665aab728e",
+            "c281aca12db6",
+            "565f787a60de",
+            "1691799d5606"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04214780715741495,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9481997930170488,
+          "ttfbMs": 728.845750000095,
+          "totalMs": 1360.3383750000503,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2853,
+            "outputTokens": 314,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 285
+          },
+          "usd": 0.0012342579,
+          "estimatedCost": false,
+          "outputChars": 73,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259535,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9903476001744638,
+          "ttfbMs": 696.199666999979,
+          "totalMs": 817.2922920000274,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 509,
+            "outputTokens": 72,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 40
+          },
+          "usd": 0.0010001947,
+          "estimatedCost": false,
+          "outputChars": 74,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248435,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22884
+    },
+    {
+      "repId": "f2-b-live-7",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52141,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9094,
+            "outputTokens": 23,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 21
+          },
+          {
+            "inputTokens": 8594,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8593,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8632,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8618,
+            "outputTokens": 28,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          {
+            "inputTokens": 8598,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 65,
+            "outputTokens": 97,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 43
+          },
+          {
+            "inputTokens": 173,
+            "outputTokens": 30,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 8
+          }
+        ],
+        "parentWire": {
+          "systemSha": "6b1f0105e94a",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "60abf64b8dd1",
+            "ecb87bf249a9",
+            "70665aab728e",
+            "e80951f4578c",
+            "70665aab728e",
+            "866c62d4afd6",
+            "70665aab728e",
+            "d6691ec43d97",
+            "70665aab728e",
+            "d16524bf1c06",
+            "70665aab728e",
+            "e71c394d2eb9",
+            "70665aab728e",
+            "38a4bf33d7c5",
+            "7a6ce9829292",
+            "a35856d8136c"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04202043182828319,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9489253187613843,
+          "ttfbMs": 710.6008750000037,
+          "totalMs": 1311.3219169999938,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2804,
+            "outputTokens": 187,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 160
+          },
+          "usd": 0.0011685292,
+          "estimatedCost": false,
+          "outputChars": 71,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259644,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9909457505896675,
+          "ttfbMs": 854.718292000005,
+          "totalMs": 1046.720542000141,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 476,
+            "outputTokens": 73,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 44
+          },
+          "usd": 0.0009967108,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248524,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-live",
+      "durationMs": 22189
+    },
+    {
+      "repId": "f2-b-hold-1",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52569,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9111,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8682,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8752,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8712,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8692,
+            "outputTokens": 53,
+            "cacheReadTokens": 35072,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 51
+          },
+          {
+            "inputTokens": 8762,
+            "outputTokens": 3,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 103,
+            "outputTokens": 57,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 217,
+            "outputTokens": 25,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "280dde478d6d",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "2e912da079cc",
+            "5c3c3fa741c7",
+            "70665aab728e",
+            "b2512186342c",
+            "70665aab728e",
+            "a0072920f555",
+            "70665aab728e",
+            "34c721c8d068",
+            "70665aab728e",
+            "25119e477f32",
+            "70665aab728e",
+            "000279b8c1e9",
+            "70665aab728e",
+            "79db40d50664",
+            "f921eeefe303",
+            "6167e3d775e5"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.041066146824758176,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9491598994411387,
+          "ttfbMs": 805.9990419999231,
+          "totalMs": 1203.996583999833,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2811,
+            "outputTokens": 173,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 144
+          },
+          "usd": 0.0011690733,
+          "estimatedCost": false,
+          "outputChars": 71,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259585,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9902260462658968,
+          "ttfbMs": 636.2228330001235,
+          "totalMs": 869.7471670000814,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 518,
+            "outputTokens": 62,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          "usd": 0.0010004554,
+          "estimatedCost": false,
+          "outputChars": 85,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248507,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 23555
+    },
+    {
+      "repId": "f2-b-hold-2",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52254,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9055,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8725,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8562,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8726,
+            "outputTokens": 3,
+            "cacheReadTokens": 26112,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8637,
+            "outputTokens": 3,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8703,
+            "outputTokens": 28,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          {
+            "inputTokens": 172,
+            "outputTokens": 82,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          {
+            "inputTokens": 158,
+            "outputTokens": 25,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "8b536ce4aa16",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "45b535340565",
+            "9c30c6f3c92c",
+            "70665aab728e",
+            "33311a836393",
+            "70665aab728e",
+            "7d9a8989d205",
+            "70665aab728e",
+            "832f1381b602",
+            "70665aab728e",
+            "f1dfdff5171e",
+            "70665aab728e",
+            "fabe15b744fe",
+            "70665aab728e",
+            "1d6a08201b08",
+            "02b806f4cc13",
+            "8ae48a1b4383"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04168785363281913,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9497690321172663,
+          "ttfbMs": 814.689000000013,
+          "totalMs": 1134.481708999956,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2762,
+            "outputTokens": 131,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 99
+          },
+          "usd": 0.0011418406,
+          "estimatedCost": false,
+          "outputChars": 87,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259655,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9914568857500854,
+          "ttfbMs": 593.7657500000205,
+          "totalMs": 758.4247500000056,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 450,
+            "outputTokens": 63,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 32
+          },
+          "usd": 0.000992907,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248562,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 25846
+    },
+    {
+      "repId": "f2-b-hold-3",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52295,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9049,
+            "outputTokens": 18,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 8699,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8767,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8621,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8729,
+            "outputTokens": 3,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8616,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 85,
+            "outputTokens": 103,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 47
+          },
+          {
+            "inputTokens": 199,
+            "outputTokens": 25,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "9873836a15d0",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "d5f2b1a93c9c",
+            "b74f22147a45",
+            "70665aab728e",
+            "76931ce0d932",
+            "70665aab728e",
+            "7606f806206e",
+            "70665aab728e",
+            "a18f8c682d58",
+            "70665aab728e",
+            "be91c8f2565a",
+            "70665aab728e",
+            "a50a44882b0d",
+            "70665aab728e",
+            "5a8754e15e5b",
+            "477f065e0bc8",
+            "9eb3e7aa9dbe"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04277854993888486,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9479072131266563,
+          "ttfbMs": 724.330125000095,
+          "totalMs": 1316.4507919999305,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2870,
+            "outputTokens": 252,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 225
+          },
+          "usd": 0.001205353,
+          "estimatedCost": false,
+          "outputChars": 58,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259562,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9906857630655411,
+          "ttfbMs": 631.220792000182,
+          "totalMs": 781.5163340000436,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 491,
+            "outputTokens": 54,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 30
+          },
+          "usd": 0.0009906493,
+          "estimatedCost": false,
+          "outputChars": 45,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248465,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 22549
+    },
+    {
+      "repId": "f2-b-hold-4",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52349,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9022,
+            "outputTokens": 30,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 8659,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8724,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8732,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8617,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8670,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 139,
+            "outputTokens": 81,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 25
+          },
+          {
+            "inputTokens": 125,
+            "outputTokens": 25,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "a2aff6615aa2",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "91501815574e",
+            "5c07a5e6f0f5",
+            "70665aab728e",
+            "a6b5e0fb4c14",
+            "70665aab728e",
+            "f265deb17cc4",
+            "70665aab728e",
+            "6125729e4eac",
+            "70665aab728e",
+            "957493cac1fd",
+            "70665aab728e",
+            "ce6fa5ec2c33",
+            "70665aab728e",
+            "b4a0b217fbe6",
+            "e73e9e26506b",
+            "218a15e226d1"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.041977041506156554,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9497822931785196,
+          "ttfbMs": 707.4048750000075,
+          "totalMs": 942.9679580000229,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2768,
+            "outputTokens": 104,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 73
+          },
+          "usd": 0.0011314864,
+          "estimatedCost": false,
+          "outputChars": 85,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259629,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9917593346846761,
+          "ttfbMs": 710.7887919999193,
+          "totalMs": 805.6514579998329,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 435,
+            "outputTokens": 63,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          "usd": 0.0009944565,
+          "estimatedCost": false,
+          "outputChars": 87,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248535,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 21418
+    },
+    {
+      "repId": "f2-b-hold-5",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52272,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9108,
+            "outputTokens": 14,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 12
+          },
+          {
+            "inputTokens": 8585,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8588,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8626,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8637,
+            "outputTokens": 26,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 8729,
+            "outputTokens": 21,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 19
+          },
+          {
+            "inputTokens": 68,
+            "outputTokens": 76,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 176,
+            "outputTokens": 23,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "a1aa6faf3d58",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "584b817976da",
+            "082818d1e3f8",
+            "70665aab728e",
+            "c5f4dfa54339",
+            "70665aab728e",
+            "9ae83b9e797c",
+            "70665aab728e",
+            "6cf1a619b2a1",
+            "70665aab728e",
+            "4f4d2b8e558c",
+            "70665aab728e",
+            "183df6ddc0b8",
+            "70665aab728e",
+            "47df8d9f6897",
+            "177b12f368bb",
+            "4d83b3bf1ed2"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.0420255259763721,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9489234123739438,
+          "ttfbMs": 622.8347910000011,
+          "totalMs": 1002.1698330000509,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2811,
+            "outputTokens": 176,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 149
+          },
+          "usd": 0.0011659053,
+          "estimatedCost": false,
+          "outputChars": 71,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259647,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9909489383503159,
+          "ttfbMs": 720.5252079998609,
+          "totalMs": 820.2663749998901,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 477,
+            "outputTokens": 59,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 29
+          },
+          "usd": 0.0009923451,
+          "estimatedCost": false,
+          "outputChars": 87,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248561,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 21775
+    },
+    {
+      "repId": "f2-b-hold-6",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52270,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9055,
+            "outputTokens": 21,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 19
+          },
+          {
+            "inputTokens": 8782,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8727,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8628,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8677,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8603,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 69,
+            "outputTokens": 75,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 174,
+            "outputTokens": 178,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 137
+          }
+        ],
+        "parentWire": {
+          "systemSha": "f48f6c656f50",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "e5957349b716",
+            "0858154e80a8",
+            "70665aab728e",
+            "4fefbfad94ba",
+            "70665aab728e",
+            "a64bf14080af",
+            "70665aab728e",
+            "5892fb234a3e",
+            "70665aab728e",
+            "0af8cd87a96c",
+            "70665aab728e",
+            "f58266c5f089",
+            "70665aab728e",
+            "98a78854961c",
+            "59e51964318f",
+            "b3653706cba1"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.04257379314381482,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.948337540176869,
+          "ttfbMs": 856.3128749998286,
+          "totalMs": 955.5542500000447,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2845,
+            "outputTokens": 30,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0010975355,
+          "estimatedCost": false,
+          "outputChars": 87,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259664,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9909113333206838,
+          "ttfbMs": 847.5712909998838,
+          "totalMs": 941.4023750000633,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 479,
+            "outputTokens": 53,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          "usd": 0.0009895657,
+          "estimatedCost": false,
+          "outputChars": 72,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248582,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 22599
+    },
+    {
+      "repId": "f2-b-hold-7",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52307,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9080,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 18
+          },
+          {
+            "inputTokens": 8818,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8631,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8674,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8701,
+            "outputTokens": 22,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 20
+          },
+          {
+            "inputTokens": 8760,
+            "outputTokens": 47,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 45
+          },
+          {
+            "inputTokens": 100,
+            "outputTokens": 69,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 14
+          },
+          {
+            "inputTokens": 211,
+            "outputTokens": 24,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "5f493d79d7f8",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "cb1812c2fd1e",
+            "ebf9233e2927",
+            "70665aab728e",
+            "2124ac6a36d7",
+            "70665aab728e",
+            "f502f36d7901",
+            "70665aab728e",
+            "c599dc6d9f57",
+            "70665aab728e",
+            "0f523450a12d",
+            "70665aab728e",
+            "5010940d83b9",
+            "70665aab728e",
+            "c4f19a7fcdf7",
+            "e70144a5d999",
+            "4941020ed268"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "user",
+        "scriptOk": true,
+        "delta": 0.041631048863765674,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9487165513106981,
+          "ttfbMs": 735.5712499998044,
+          "totalMs": 891.3575420000125,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 2823,
+            "outputTokens": 68,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 42
+          },
+          "usd": 0.0011146689,
+          "estimatedCost": false,
+          "outputChars": 58,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 259661,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9903476001744638,
+          "ttfbMs": 606.4824999999255,
+          "totalMs": 704.0067090000957,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 509,
+            "outputTokens": 68,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 38
+          },
+          "usd": 0.0009982747,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 248535,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "b-hold",
+      "durationMs": 21404
+    },
+    {
+      "repId": "f2-c-1",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52215,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9061,
+            "outputTokens": 18,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 8739,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8622,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8673,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8663,
+            "outputTokens": 52,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 50
+          },
+          {
+            "inputTokens": 52068,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 142,
+            "outputTokens": 54,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 119,
+            "outputTokens": 96,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 75
+          }
+        ],
+        "parentWire": {
+          "systemSha": "b532a96053e8",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "de4d350bbd28",
+            "263f63599dc2",
+            "70665aab728e",
+            "0024c9a117ce",
+            "70665aab728e",
+            "224c74d58632",
+            "70665aab728e",
+            "e91c7b1bc33f",
+            "70665aab728e",
+            "52baacae7407",
+            "70665aab728e",
+            "92f649d23551",
+            "70665aab728e",
+            "9ba7e372470c",
+            "dac7513a46f3",
+            "c727689f5f4d"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.0002664714012567959,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9971359835032649,
+          "ttfbMs": 628.0120000001043,
+          "totalMs": 1154.1938750001136,
+          "finishKind": "tool_calls",
+          "usage": {
+            "inputTokens": 150,
+            "outputTokens": 204,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 154
+          },
+          "usd": 0.001045497,
+          "estimatedCost": false,
+          "outputChars": 0,
+          "toolCallAttempted": true,
+          "wire": {
+            "requestBytes": 247289,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9968695121020081,
+          "ttfbMs": 879.5554580001626,
+          "totalMs": 1168.4620000000577,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 164,
+            "outputTokens": 85,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 57
+          },
+          "usd": 0.0009890812,
+          "estimatedCost": false,
+          "outputChars": 61,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247332,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 24072
+    },
+    {
+      "repId": "f2-c-2",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52348,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9111,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8669,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8751,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8623,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8666,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8681,
+            "outputTokens": 30,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 147,
+            "outputTokens": 92,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 39
+          },
+          {
+            "inputTokens": 124,
+            "outputTokens": 22,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "d72093785bef",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "fbf610fd064b",
+            "4a539b29d09d",
+            "70665aab728e",
+            "ef4b056cdc22",
+            "70665aab728e",
+            "53d633e78f76",
+            "70665aab728e",
+            "0822f6a657f8",
+            "70665aab728e",
+            "7577d31a0653",
+            "70665aab728e",
+            "2cce8b805962",
+            "70665aab728e",
+            "6e7474c554e0",
+            "393ad7b0dc73",
+            "6699a0af6918"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.000265773160774585,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9970480126459329,
+          "ttfbMs": 905.392540999921,
+          "totalMs": 1689.0920829998795,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 155,
+            "outputTokens": 287,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 258
+          },
+          "usd": 0.0010878925,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247355,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9967822394851583,
+          "ttfbMs": 638.4847919999156,
+          "totalMs": 788.3526249998249,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 169,
+            "outputTokens": 88,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 60
+          },
+          "usd": 0.0009930767,
+          "estimatedCost": false,
+          "outputChars": 61,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247398,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 24113
+    },
+    {
+      "repId": "f2-c-3",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52375,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9101,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8696,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8713,
+            "outputTokens": 24,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 8636,
+            "outputTokens": 65,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 63
+          },
+          {
+            "inputTokens": 43557,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8704,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 43,
+            "outputTokens": 82,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 151,
+            "outputTokens": 23,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "78a203eb50f3",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "39ab896e9826",
+            "1ddb749eb2f1",
+            "70665aab728e",
+            "afc5c4352414",
+            "70665aab728e",
+            "cf733a427536",
+            "70665aab728e",
+            "4918de2ea4ef",
+            "70665aab728e",
+            "d7a423c0c1d7",
+            "70665aab728e",
+            "50e05e7f0b4d",
+            "70665aab728e",
+            "0a7752ac5afa",
+            "c6ff9ae2b866",
+            "cfa2a93350b8"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.0002654697610023904,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9964786721738965,
+          "ttfbMs": 958.7669579999056,
+          "totalMs": 3894.222792000044,
+          "finishKind": "length",
+          "usage": {
+            "inputTokens": 185,
+            "outputTokens": 1024,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1024
+          },
+          "usd": 0.0014431615,
+          "estimatedCost": false,
+          "outputChars": 0,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247221,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9962132024128941,
+          "ttfbMs": 699.0206659999676,
+          "totalMs": 897.1069999998435,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 199,
+            "outputTokens": 121,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 91
+          },
+          "usd": 0.0010104257,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247264,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 26424
+    },
+    {
+      "repId": "f2-c-4",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52454,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9098,
+            "outputTokens": 19,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 8632,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8735,
+            "outputTokens": 22,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 20
+          },
+          {
+            "inputTokens": 8655,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8735,
+            "outputTokens": 24,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 8651,
+            "outputTokens": 36,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 34
+          },
+          {
+            "inputTokens": 119,
+            "outputTokens": 71,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 230,
+            "outputTokens": 24,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "5b635cfd9d11",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "89f08b742fb5",
+            "b4f72c479318",
+            "70665aab728e",
+            "6e01e1d530df",
+            "70665aab728e",
+            "dacf96875663",
+            "70665aab728e",
+            "35548771c209",
+            "70665aab728e",
+            "720fe8f0739c",
+            "70665aab728e",
+            "c455ec1df185",
+            "70665aab728e",
+            "cf674df32de7",
+            "c55bc8863b7b",
+            "0bb92afd8354"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.0026972245009994067,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9973583686501074,
+          "ttfbMs": 677.0412079999223,
+          "totalMs": 691.8400830000173,
+          "finishKind": "tool_calls",
+          "usage": {
+            "inputTokens": 139,
+            "outputTokens": 53,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0009770717,
+          "estimatedCost": false,
+          "outputChars": 2,
+          "toolCallAttempted": true,
+          "wire": {
+            "requestBytes": 247314,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.994661144149108,
+          "ttfbMs": 682.0061250000726,
+          "totalMs": 682.9453750001267,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 281,
+            "outputTokens": 24,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0009679903,
+          "estimatedCost": false,
+          "outputChars": 40,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247357,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 24224
+    },
+    {
+      "repId": "f2-c-5",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52198,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9103,
+            "outputTokens": 19,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 8600,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8613,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8634,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8696,
+            "outputTokens": 26,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 8663,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 128,
+            "outputTokens": 72,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 20
+          },
+          {
+            "inputTokens": 102,
+            "outputTokens": 21,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "c47455cba448",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "faa1b5d04d27",
+            "f5685255dce6",
+            "70665aab728e",
+            "4806e21972be",
+            "70665aab728e",
+            "6736f221780b",
+            "70665aab728e",
+            "174593ab6dd7",
+            "70665aab728e",
+            "8351203bc24c",
+            "70665aab728e",
+            "d20eabe1d736",
+            "70665aab728e",
+            "063c602eee1f",
+            "0e422fa7ce8a",
+            "383e1a59b44a"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.0027109157626438174,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9975169041525003,
+          "ttfbMs": 657.5722919998225,
+          "totalMs": 3637.0013749999925,
+          "finishKind": "length",
+          "usage": {
+            "inputTokens": 130,
+            "outputTokens": 1024,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1024
+          },
+          "usd": 0.001438091,
+          "estimatedCost": false,
+          "outputChars": 0,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247298,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9948059883898565,
+          "ttfbMs": 756.4829169998411,
+          "totalMs": 1076.389374999795,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 272,
+            "outputTokens": 99,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 72
+          },
+          "usd": 0.0009989296,
+          "estimatedCost": false,
+          "outputChars": 80,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247341,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 25010
+    },
+    {
+      "repId": "f2-c-6",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52404,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9126,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8672,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8675,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8772,
+            "outputTokens": 39,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 37
+          },
+          {
+            "inputTokens": 8711,
+            "outputTokens": 26,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 8613,
+            "outputTokens": 50,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 48
+          },
+          {
+            "inputTokens": 78,
+            "outputTokens": 74,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 180,
+            "outputTokens": 21,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "601443b06814",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "9a982a312c8e",
+            "3786942862d2",
+            "70665aab728e",
+            "aa808f3e1c34",
+            "70665aab728e",
+            "e67b883afc5c",
+            "70665aab728e",
+            "f9bc283648a6",
+            "70665aab728e",
+            "f202893cdee8",
+            "70665aab728e",
+            "26458f8dab99",
+            "70665aab728e",
+            "e4f6b5d2e24d",
+            "d1ae3cff0fa4",
+            "50c57183b0f4"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.00026523750620921493,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9960426179604261,
+          "ttfbMs": 585.6297079999931,
+          "totalMs": 2557.2654999999795,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 208,
+            "outputTokens": 521,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 496
+          },
+          "usd": 0.0012028784,
+          "estimatedCost": false,
+          "outputChars": 66,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247273,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9957773804542169,
+          "ttfbMs": 586.5821670000441,
+          "totalMs": 830.1062080000993,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 222,
+            "outputTokens": 71,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 45
+          },
+          "usd": 0.0009875826,
+          "estimatedCost": false,
+          "outputChars": 68,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247316,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 23671
+    },
+    {
+      "repId": "f2-c-7",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52550,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9111,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8703,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8637,
+            "outputTokens": 3,
+            "cacheReadTokens": 17792,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8689,
+            "outputTokens": 13,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 11
+          },
+          {
+            "inputTokens": 8789,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8747,
+            "outputTokens": 33,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          {
+            "inputTokens": 87,
+            "outputTokens": 89,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 34
+          },
+          {
+            "inputTokens": 198,
+            "outputTokens": 24,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "069ab67f2fb2",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "1d362f8db6e4",
+            "692f92232494",
+            "70665aab728e",
+            "6627b8f8382f",
+            "70665aab728e",
+            "ba70eae49e04",
+            "70665aab728e",
+            "79a5d97af906",
+            "70665aab728e",
+            "1695b998c3a2",
+            "70665aab728e",
+            "4572e47a782e",
+            "70665aab728e",
+            "74c59e5bc5b0",
+            "62341e9a218e",
+            "4476d3302fe1"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "assistant-open",
+        "scriptOk": true,
+        "delta": -0.002692476304137714,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9979702172057289,
+          "ttfbMs": 576.0740000000224,
+          "totalMs": 2549.53291599988,
+          "finishKind": "tool_calls",
+          "usage": {
+            "inputTokens": 107,
+            "outputTokens": 689,
+            "cacheReadTokens": 52608,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 637
+          },
+          "usd": 0.0012830461,
+          "estimatedCost": false,
+          "outputChars": 0,
+          "toolCallAttempted": true,
+          "wire": {
+            "requestBytes": 247351,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9952777409015912,
+          "ttfbMs": 640.0041670000646,
+          "totalMs": 1128.9013340000529,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 249,
+            "outputTokens": 174,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 143
+          },
+          "usd": 0.0010406847,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247394,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "c",
+      "durationMs": 23689
+    },
+    {
+      "repId": "f2-d-1",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52553,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9141,
+            "outputTokens": 19,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 8715,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8640,
+            "outputTokens": 3,
+            "cacheReadTokens": 17792,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8697,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8846,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8634,
+            "outputTokens": 54,
+            "cacheReadTokens": 43776,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 52
+          },
+          {
+            "inputTokens": 99,
+            "outputTokens": 76,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 201,
+            "outputTokens": 21,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "8afd0b73a1d6",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "bb9f918616c0",
+            "fe65a6dcc2cc",
+            "70665aab728e",
+            "ae2905f9d333",
+            "70665aab728e",
+            "201855f58123",
+            "70665aab728e",
+            "0ad4bcc11a15",
+            "70665aab728e",
+            "d73b0a745f66",
+            "70665aab728e",
+            "7d00d998e01d",
+            "70665aab728e",
+            "8189d08220dc",
+            "6e40eee08c27",
+            "eb38b64c3e5e"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.0026907946769960667,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9974025974025974,
+          "ttfbMs": 639.6425840000011,
+          "totalMs": 1405.378417,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 137,
+            "outputTokens": 248,
+            "cacheReadTokens": 52608,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 222
+          },
+          "usd": 0.0010728751,
+          "estimatedCost": false,
+          "outputChars": 68,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247419,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9947118027256013,
+          "ttfbMs": 733.8117920000004,
+          "totalMs": 1145.026249999999,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 279,
+            "outputTokens": 154,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 125
+          },
+          "usd": 0.0010325937,
+          "estimatedCost": false,
+          "outputChars": 72,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247462,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 24387
+    },
+    {
+      "repId": "f2-d-2",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52145,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9143,
+            "outputTokens": 19,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 8662,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8702,
+            "outputTokens": 19,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 8689,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8672,
+            "outputTokens": 3,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8610,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 75,
+            "outputTokens": 78,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          {
+            "inputTokens": 177,
+            "outputTokens": 143,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 123
+          }
+        ],
+        "parentWire": {
+          "systemSha": "02373a56c666",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "000f77690aa8",
+            "cf6762b30403",
+            "70665aab728e",
+            "0d0898704b08",
+            "70665aab728e",
+            "546fc2262a24",
+            "70665aab728e",
+            "10173491084a",
+            "70665aab728e",
+            "473f26e5374c",
+            "70665aab728e",
+            "4443215a4093",
+            "70665aab728e",
+            "94e8ae0f488d",
+            "78d372e90d1c",
+            "31302779ca87"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.0027118827303864723,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9978409156046392,
+          "ttfbMs": 630.6992499999978,
+          "totalMs": 1397.329291999995,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 113,
+            "outputTokens": 286,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 258
+          },
+          "usd": 0.0010829959,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247399,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9951290328742527,
+          "ttfbMs": 623.3218750000015,
+          "totalMs": 834.9387090000018,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 255,
+            "outputTokens": 80,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 50
+          },
+          "usd": 0.0009889545,
+          "estimatedCost": false,
+          "outputChars": 74,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247442,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 24595
+    },
+    {
+      "repId": "f2-d-3",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52212,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9127,
+            "outputTokens": 10,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 8
+          },
+          {
+            "inputTokens": 8565,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8709,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8632,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8652,
+            "outputTokens": 26,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          {
+            "inputTokens": 8681,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 145,
+            "outputTokens": 73,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 116,
+            "outputTokens": 20,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "a0efa75261b9",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "0a11e026cb50",
+            "b4d3ebbcaa35",
+            "70665aab728e",
+            "6e3a0e6f5cf9",
+            "70665aab728e",
+            "61f3e9d94ec2",
+            "70665aab728e",
+            "b137b23bdb6f",
+            "70665aab728e",
+            "c047297b216e",
+            "70665aab728e",
+            "3f8cd8441ae5",
+            "70665aab728e",
+            "46bb11c3a67c",
+            "826c3ab6af5b",
+            "3b3b1edf373f"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.0002662070648916659,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9966412213740458,
+          "ttfbMs": 732.8901249999908,
+          "totalMs": 1899.4387500000012,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 176,
+            "outputTokens": 394,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 368
+          },
+          "usd": 0.0011380048,
+          "estimatedCost": false,
+          "outputChars": 75,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247411,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9963750143091541,
+          "ttfbMs": 813.3220419999998,
+          "totalMs": 988.3183340000105,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 190,
+            "outputTokens": 64,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 34
+          },
+          "usd": 0.000980309,
+          "estimatedCost": false,
+          "outputChars": 83,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247454,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 22944
+    },
+    {
+      "repId": "f2-d-4",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52314,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9125,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 18
+          },
+          {
+            "inputTokens": 8689,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8597,
+            "outputTokens": 3,
+            "cacheReadTokens": 17728,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8679,
+            "outputTokens": 3,
+            "cacheReadTokens": 26304,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8679,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8583,
+            "outputTokens": 3,
+            "cacheReadTokens": 43584,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 49,
+            "outputTokens": 98,
+            "cacheReadTokens": 52160,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 45
+          },
+          {
+            "inputTokens": 154,
+            "outputTokens": 29,
+            "cacheReadTokens": 52160,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 8
+          }
+        ],
+        "parentWire": {
+          "systemSha": "34e5a35bd8fd",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "d25124b53306",
+            "e119f6104b57",
+            "70665aab728e",
+            "ba3e31e6cc1f",
+            "70665aab728e",
+            "aae4e1a8cc24",
+            "70665aab728e",
+            "75cbca8d5478",
+            "70665aab728e",
+            "2680a982bfda",
+            "70665aab728e",
+            "b1a5c355185a",
+            "70665aab728e",
+            "7fce024d9c52",
+            "67a93bbedb53",
+            "b89cb988a028"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.0014842333921738504,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9969910493239383,
+          "ttfbMs": 643.6947919999948,
+          "totalMs": 1431.1418330000015,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 158,
+            "outputTokens": 239,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 214
+          },
+          "usd": 0.0010650034,
+          "estimatedCost": false,
+          "outputChars": 61,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247406,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9955068159317645,
+          "ttfbMs": 1060.3685419999965,
+          "totalMs": 1624.6397080000024,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 236,
+            "outputTokens": 142,
+            "cacheReadTokens": 52288,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 114
+          },
+          "usd": 0.0010212148,
+          "estimatedCost": false,
+          "outputChars": 75,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247449,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 23881
+    },
+    {
+      "repId": "f2-d-5",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52308,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9097,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8720,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8644,
+            "outputTokens": 3,
+            "cacheReadTokens": 17792,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8661,
+            "outputTokens": 51,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 49
+          },
+          {
+            "inputTokens": 8642,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8649,
+            "outputTokens": 3,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 113,
+            "outputTokens": 102,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 51
+          },
+          {
+            "inputTokens": 212,
+            "outputTokens": 54,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 35
+          }
+        ],
+        "parentWire": {
+          "systemSha": "2f73181a35ed",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "253d1b397a2c",
+            "fc00affb917e",
+            "70665aab728e",
+            "0bff8c30d9eb",
+            "70665aab728e",
+            "92031062dcd2",
+            "70665aab728e",
+            "a01d90ca44ce",
+            "70665aab728e",
+            "5cfeddb699c8",
+            "70665aab728e",
+            "330f890efe20",
+            "70665aab728e",
+            "7b6e9db61593",
+            "9c9e58844f3a",
+            "8b0090b0110e"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.0027035154651315896,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9972569338616275,
+          "ttfbMs": 732.0547090000036,
+          "totalMs": 1445.9364170000044,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 144,
+            "outputTokens": 284,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 258
+          },
+          "usd": 0.0010858992,
+          "estimatedCost": false,
+          "outputChars": 80,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247451,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9945534183964959,
+          "ttfbMs": 664.0752079999947,
+          "totalMs": 1008.5364160000026,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 286,
+            "outputTokens": 114,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 87
+          },
+          "usd": 0.0010091378,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247494,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 25363
+    },
+    {
+      "repId": "f2-d-6",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52196,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9094,
+            "outputTokens": 18,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 8600,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8629,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8598,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8659,
+            "outputTokens": 40,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 38
+          },
+          {
+            "inputTokens": 8661,
+            "outputTokens": 28,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          {
+            "inputTokens": 126,
+            "outputTokens": 80,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 228,
+            "outputTokens": 21,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "192343996687",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "c47b2d23b970",
+            "7eef6d8e249a",
+            "70665aab728e",
+            "645532450c7b",
+            "70665aab728e",
+            "d22f15773bdf",
+            "70665aab728e",
+            "dbc19f237830",
+            "70665aab728e",
+            "2147786ecffa",
+            "70665aab728e",
+            "7dca8250d1d0",
+            "70665aab728e",
+            "dbbdb9fcf96c",
+            "d639159e8d97",
+            "767840448c03"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.002708983877894533,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9968695121020081,
+          "ttfbMs": 840.6874160000007,
+          "totalMs": 1927.8584580000024,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 164,
+            "outputTokens": 366,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 338
+          },
+          "usd": 0.0011239612,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247388,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9941605282241136,
+          "ttfbMs": 725.1530829999829,
+          "totalMs": 1081.255749999982,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 306,
+            "outputTokens": 122,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 94
+          },
+          "usd": 0.0010116798,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247431,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 25749
+    },
+    {
+      "repId": "f2-d-7",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52084,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9050,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8629,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8666,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8645,
+            "outputTokens": 3,
+            "cacheReadTokens": 26112,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8709,
+            "outputTokens": 3,
+            "cacheReadTokens": 34688,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8541,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 136,
+            "outputTokens": 74,
+            "cacheReadTokens": 51840,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 20
+          },
+          {
+            "inputTokens": 116,
+            "outputTokens": 56,
+            "cacheReadTokens": 51968,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 34
+          }
+        ],
+        "parentWire": {
+          "systemSha": "c9e1e8773208",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "6d4b7d57c8d0",
+            "fdc0e428199d",
+            "70665aab728e",
+            "9cfc8201c6a6",
+            "70665aab728e",
+            "24baa3284ba7",
+            "70665aab728e",
+            "10ea787b7116",
+            "70665aab728e",
+            "4687a7373061",
+            "70665aab728e",
+            "331c954de528",
+            "70665aab728e",
+            "e6d346bda92b",
+            "d5107dfc8897",
+            "efdcd65b6b43"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "partial-parallel-batch",
+        "scriptOk": true,
+        "delta": -0.00026673409215804966,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9964042536913779,
+          "ttfbMs": 655.1985419999983,
+          "totalMs": 1470.567584000004,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 188,
+            "outputTokens": 239,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 211
+          },
+          "usd": 0.0010619044,
+          "estimatedCost": false,
+          "outputChars": 73,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247366,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9961375195992198,
+          "ttfbMs": 986.1527089999872,
+          "totalMs": 1093.172458999994,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 202,
+            "outputTokens": 59,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 29
+          },
+          "usd": 0.0009762086,
+          "estimatedCost": false,
+          "outputChars": 82,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247409,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "d",
+      "durationMs": 23813
+    },
+    {
+      "repId": "f2-e-1",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52330,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9016,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8676,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8699,
+            "outputTokens": 12,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 10
+          },
+          {
+            "inputTokens": 8771,
+            "outputTokens": 24,
+            "cacheReadTokens": 26112,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 22
+          },
+          {
+            "inputTokens": 8705,
+            "outputTokens": 63,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 61
+          },
+          {
+            "inputTokens": 8655,
+            "outputTokens": 35,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 33
+          },
+          {
+            "inputTokens": 123,
+            "outputTokens": 71,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 16
+          },
+          {
+            "inputTokens": 234,
+            "outputTokens": 120,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 97
+          }
+        ],
+        "parentWire": {
+          "systemSha": "f86eb29cb21f",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "2323acd959af",
+            "58043631d26f",
+            "70665aab728e",
+            "a18245e8ac38",
+            "70665aab728e",
+            "550a303ce520",
+            "70665aab728e",
+            "997844fb9ef6",
+            "70665aab728e",
+            "de8cfbab9e55",
+            "70665aab728e",
+            "dfbf2d94c184",
+            "70665aab728e",
+            "ba656eec0cd9",
+            "d10309bde509",
+            "1abf1277d721"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": 0.00024604383639181826,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9952851711026616,
+          "ttfbMs": 755.3264579998795,
+          "totalMs": 839.5544999998529,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 248,
+            "outputTokens": 55,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 27
+          },
+          "usd": 0.0009812104,
+          "estimatedCost": false,
+          "outputChars": 72,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247684,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9955312149390534,
+          "ttfbMs": 1052.7849589998368,
+          "totalMs": 1278.307083999971,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 235,
+            "outputTokens": 52,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          "usd": 0.0009791165,
+          "estimatedCost": false,
+          "outputChars": 49,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247499,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 25202
+    },
+    {
+      "repId": "f2-e-2",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52324,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9099,
+            "outputTokens": 33,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          {
+            "inputTokens": 8642,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8699,
+            "outputTokens": 25,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 23
+          },
+          {
+            "inputTokens": 8685,
+            "outputTokens": 33,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 31
+          },
+          {
+            "inputTokens": 8724,
+            "outputTokens": 31,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 29
+          },
+          {
+            "inputTokens": 8653,
+            "outputTokens": 51,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 49
+          },
+          {
+            "inputTokens": 120,
+            "outputTokens": 81,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 27
+          },
+          {
+            "inputTokens": 228,
+            "outputTokens": 23,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "5eb91af0d9fb",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "91e959917bb9",
+            "63aff7c5fa50",
+            "70665aab728e",
+            "62257eef01c1",
+            "70665aab728e",
+            "500e9145e141",
+            "70665aab728e",
+            "83cde780191c",
+            "70665aab728e",
+            "bb5633fa4380",
+            "70665aab728e",
+            "1479d1ae74cb",
+            "70665aab728e",
+            "db8e277ddfd8",
+            "d0597d776225",
+            "e64262f45697"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": -0.0021884610614506528,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9955122841712938,
+          "ttfbMs": 875.4355409999844,
+          "totalMs": 882.125665999949,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 236,
+            "outputTokens": 20,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0009638068,
+          "estimatedCost": false,
+          "outputChars": 30,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247683,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9933238231098431,
+          "ttfbMs": 872.2957910001278,
+          "totalMs": 2086.3024160000496,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 351,
+            "outputTokens": 500,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 474
+          },
+          "usd": 0.0011976873,
+          "estimatedCost": false,
+          "outputChars": 70,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247500,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 24938
+    },
+    {
+      "repId": "f2-e-3",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52299,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9050,
+            "outputTokens": 22,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 20
+          },
+          {
+            "inputTokens": 8725,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8659,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8627,
+            "outputTokens": 19,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 17
+          },
+          {
+            "inputTokens": 8669,
+            "outputTokens": 21,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 19
+          },
+          {
+            "inputTokens": 8764,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 101,
+            "outputTokens": 53,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 203,
+            "outputTokens": 21,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "d2ac10365e4d",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "06a44309e50c",
+            "ae858caba157",
+            "70665aab728e",
+            "895cd86f6143",
+            "70665aab728e",
+            "14daa008e38f",
+            "70665aab728e",
+            "ee5515dc9cc1",
+            "70665aab728e",
+            "9919dd14d96f",
+            "70665aab728e",
+            "290e9ef75bec",
+            "70665aab728e",
+            "5fba467730fb",
+            "482bc44ab314",
+            "45f75bdb0588"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": -0.0021898288547076428,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9962132024128941,
+          "ttfbMs": 1433.5916669999715,
+          "totalMs": 1945.891416999977,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 199,
+            "outputTokens": 18,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0009609857,
+          "estimatedCost": false,
+          "outputChars": 30,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247708,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9940233735581865,
+          "ttfbMs": 1422.156915999949,
+          "totalMs": 3029.6139579999726,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 314,
+            "outputTokens": 48,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 23
+          },
+          "usd": 0.0009788662,
+          "estimatedCost": false,
+          "outputChars": 57,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247523,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 25685
+    },
+    {
+      "repId": "f2-e-4",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52363,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9036,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 18
+          },
+          {
+            "inputTokens": 8698,
+            "outputTokens": 3,
+            "cacheReadTokens": 8960,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8735,
+            "outputTokens": 3,
+            "cacheReadTokens": 17536,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8718,
+            "outputTokens": 27,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 25
+          },
+          {
+            "inputTokens": 8736,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8560,
+            "outputTokens": 22,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 20
+          },
+          {
+            "inputTokens": 156,
+            "outputTokens": 104,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 49
+          },
+          {
+            "inputTokens": 139,
+            "outputTokens": 65,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 42
+          }
+        ],
+        "parentWire": {
+          "systemSha": "dc57dea80123",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "7f653abacb13",
+            "45dc245fac52",
+            "70665aab728e",
+            "e5a41188dc38",
+            "70665aab728e",
+            "3ca3ab3b8cc6",
+            "70665aab728e",
+            "1ff7b09f26b5",
+            "70665aab728e",
+            "b878c70a9d30",
+            "70665aab728e",
+            "5096eb7c2a86",
+            "70665aab728e",
+            "16860d4d53dd",
+            "a8d8cd6e0abe",
+            "63dcf327e02b"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": 0.00024573536438499133,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.994661144149108,
+          "ttfbMs": 730.8896669999231,
+          "totalMs": 824.5224579998758,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 281,
+            "outputTokens": 30,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 10
+          },
+          "usd": 0.0009708703,
+          "estimatedCost": false,
+          "outputChars": 30,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247676,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.994906879513493,
+          "ttfbMs": 715.6260829998646,
+          "totalMs": 1054.107917000074,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 268,
+            "outputTokens": 122,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 96
+          },
+          "usd": 0.0010143764,
+          "estimatedCost": false,
+          "outputChars": 49,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247493,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 23664
+    },
+    {
+      "repId": "f2-e-5",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52254,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9139,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8644,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8665,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8691,
+            "outputTokens": 3,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8685,
+            "outputTokens": 37,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 35
+          },
+          {
+            "inputTokens": 8719,
+            "outputTokens": 3,
+            "cacheReadTokens": 43392,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 56,
+            "outputTokens": 79,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 27
+          },
+          {
+            "inputTokens": 158,
+            "outputTokens": 21,
+            "cacheReadTokens": 52096,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "56a1888b73ad",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "c9d1f619430f",
+            "b3f802bf312c",
+            "70665aab728e",
+            "8bfbd3f14077",
+            "70665aab728e",
+            "141078d5ef04",
+            "70665aab728e",
+            "031a76e4f3cf",
+            "70665aab728e",
+            "81626cc12856",
+            "70665aab728e",
+            "cdd0d69d8183",
+            "70665aab728e",
+            "f95291f46701",
+            "e7056fe86f15",
+            "0feec0a231ac"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": 0.00024632197451224247,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.994629185235973,
+          "ttfbMs": 740.9943749997765,
+          "totalMs": 840.6939579998143,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 282,
+            "outputTokens": 25,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0009662166,
+          "estimatedCost": false,
+          "outputChars": 70,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247782,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9948755072104852,
+          "ttfbMs": 713.8194579998963,
+          "totalMs": 1382.3859580000862,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 269,
+            "outputTokens": 121,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 99
+          },
+          "usd": 0.0010116427,
+          "estimatedCost": false,
+          "outputChars": 56,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247599,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 23619
+    },
+    {
+      "repId": "f2-e-6",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52412,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9101,
+            "outputTokens": 3,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8663,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8642,
+            "outputTokens": 3,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8775,
+            "outputTokens": 30,
+            "cacheReadTokens": 26240,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 8679,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8745,
+            "outputTokens": 50,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 48
+          },
+          {
+            "inputTokens": 83,
+            "outputTokens": 81,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          {
+            "inputTokens": 188,
+            "outputTokens": 22,
+            "cacheReadTokens": 52224,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "6a7803cddb1f",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "181dc74bda34",
+            "e138d2f898a9",
+            "70665aab728e",
+            "aac10cd12a6f",
+            "70665aab728e",
+            "75555837e701",
+            "70665aab728e",
+            "9a87c8973269",
+            "70665aab728e",
+            "3657b09980b5",
+            "70665aab728e",
+            "d78a3df96a2f",
+            "70665aab728e",
+            "a9f55f4f55f3",
+            "6cd99c45a0b5",
+            "fe75b9fb626a"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d1",
+          "d0"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": 0.00024539019117597594,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9939624074425669,
+          "ttfbMs": 775.8739589997567,
+          "totalMs": 968.1757499999367,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 318,
+            "outputTokens": 19,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          "usd": 0.0009674514,
+          "estimatedCost": false,
+          "outputChars": 30,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247701,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.9942077976337429,
+          "ttfbMs": 638.9131660000421,
+          "totalMs": 1374.5236249999143,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 305,
+            "outputTokens": 146,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 121
+          },
+          "usd": 0.0010277575,
+          "estimatedCost": false,
+          "outputChars": 70,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247516,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 23648
+    },
+    {
+      "repId": "f2-e-7",
+      "phase": "F2",
+      "valid": true,
+      "base": {
+        "precedingInput": 52531,
+        "cut": 17,
+        "messageCount": 17,
+        "firstCacheRead": 0,
+        "requests": 8,
+        "turnUsages": [
+          {
+            "inputTokens": 9140,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 18
+          },
+          {
+            "inputTokens": 8704,
+            "outputTokens": 3,
+            "cacheReadTokens": 9088,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8577,
+            "outputTokens": 28,
+            "cacheReadTokens": 17792,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 26
+          },
+          {
+            "inputTokens": 8633,
+            "outputTokens": 3,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8767,
+            "outputTokens": 3,
+            "cacheReadTokens": 34944,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 8740,
+            "outputTokens": 3,
+            "cacheReadTokens": 43648,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          },
+          {
+            "inputTokens": 77,
+            "outputTokens": 75,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 23
+          },
+          {
+            "inputTokens": 179,
+            "outputTokens": 21,
+            "cacheReadTokens": 52352,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 1
+          }
+        ],
+        "parentWire": {
+          "systemSha": "968a6927593e",
+          "toolsSha": "edc123c237b3",
+          "toolsCount": 2,
+          "messageCount": 16,
+          "messageShas": [
+            "bf71a37fdec8",
+            "988c699ac28b",
+            "70665aab728e",
+            "7d48ff55eba7",
+            "70665aab728e",
+            "15336a378c27",
+            "70665aab728e",
+            "b4b25464a537",
+            "70665aab728e",
+            "e5e0aad817be",
+            "70665aab728e",
+            "065468d81645",
+            "70665aab728e",
+            "6abc67ab76e6",
+            "99008e0ca989",
+            "b7f675ab743f"
+          ]
+        }
+      },
+      "pair": {
+        "order": [
+          "d0",
+          "d1"
+        ],
+        "tailKind": "tool-result",
+        "scriptOk": true,
+        "delta": 0.0002449379135847085,
+        "d0": {
+          "framing": "d0",
+          "omitTools": false,
+          "hitRate": 0.9942595153742683,
+          "ttfbMs": 978.9366250000894,
+          "totalMs": 1147.3849589996971,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 303,
+            "outputTokens": 52,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 28
+          },
+          "usd": 0.0009848409,
+          "estimatedCost": false,
+          "outputChars": 70,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247635,
+            "wireMessageCount": 21,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 21
+            }
+          }
+        },
+        "d1": {
+          "framing": "d1",
+          "omitTools": false,
+          "hitRate": 0.994504453287853,
+          "ttfbMs": 974.6181660001166,
+          "totalMs": 1132.957791000139,
+          "finishKind": "stop",
+          "usage": {
+            "inputTokens": 290,
+            "outputTokens": 41,
+            "cacheReadTokens": 52480,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 24
+          },
+          "usd": 0.000978907,
+          "estimatedCost": false,
+          "outputChars": 30,
+          "toolCallAttempted": false,
+          "wire": {
+            "requestBytes": 247450,
+            "wireMessageCount": 18,
+            "parity": {
+              "identical": true,
+              "systemEqual": true,
+              "toolsEqual": true,
+              "commonMessages": 16,
+              "parentMessages": 16,
+              "lateralMessages": 18
+            }
+          }
+        }
+      },
+      "scenario": "e",
+      "durationMs": 24154
+    }
+  ]
+}

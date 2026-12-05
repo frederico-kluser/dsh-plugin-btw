@@ -1,0 +1,20 @@
+{
+  "mode": "mock",
+  "model": "deepseek-flash",
+  "scale": 1,
+  "prefixTokens": 50000,
+  "seed": 20261204,
+  "startedAt": "2026-12-04T23:40:11.553Z",
+  "elapsedMs": 54693,
+  "exitCode": 0,
+  "ledger": {
+    "capUsd": 2,
+    "spentUsd": 0.0003267,
+    "calls": 198
+  },
+  "records": 8,
+  "invalidReps": 0,
+  "providerRequests": 34,
+  "resultsFile": "/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/cache/results/mock-deepseek-flash.jsonl",
+  "dshCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness"
+}

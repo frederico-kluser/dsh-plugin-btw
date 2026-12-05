@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-12-05T00:00:37.639Z",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "tokens": 50000,
+  "waitMs": 8000,
+  "chosenProvider": "Baidu",
+  "pricing": {
+    "prompt": 5.01e-8,
+    "completion": 2.004e-7,
+    "cacheRead": 1.002e-9
+  },
+  "providers": [
+    {
+      "provider": "Baidu",
+      "pricing": {
+        "prompt": 5.01e-8,
+        "completion": 2.004e-7,
+        "cacheRead": 1.002e-9
+      },
+      "status": 200,
+      "finish": "stop",
+      "prompt1": 42791,
+      "cached1": 0,
+      "prompt2": 42791,
+      "cached2": 42752,
+      "hit2": 0.9990885933958076,
+      "costUsd": 0.002192628504,
+      "costDetails": {
+        "upstream_inference_cost": 0.000046595004,
+        "upstream_inference_prompt_cost": 0.000044791404,
+        "upstream_inference_completions_cost": 0.0000018036
+      },
+      "ttfbMs": 2530.078834,
+      "totalMs": 2530.894542
+    },
+    {
+      "provider": "Wafer",
+      "pricing": {
+        "prompt": 5.03e-8,
+        "completion": 4.8e-7,
+        "cacheRead": 1.8e-8
+      },
+      "status": 200,
+      "finish": "stop",
+      "prompt1": 42955,
+      "cached1": 0,
+      "prompt2": 42955,
+      "cached2": 42880,
+      "hit2": 0.9982539867302992,
+      "costUsd": 0.002950649,
+      "costDetails": {
+        "upstream_inference_cost": 0.0007823325,
+        "upstream_inference_prompt_cost": 0.0007756125,
+        "upstream_inference_completions_cost": 0.00000672
+      },
+      "ttfbMs": 652.7816669999993,
+      "totalMs": 689.9034170000014
+    },
+    {
+      "provider": "Alibaba",
+      "pricing": {
+        "prompt": 9e-8,
+        "completion": 3.6e-7,
+        "cacheRead": 1.8e-9
+      },
+      "status": 200,
+      "finish": "length",
+      "prompt1": 42871,
+      "cached1": 0,
+      "prompt2": 42871,
+      "cached2": 42752,
+      "hit2": 0.9972242308320309,
+      "costUsd": 0.0079115472,
+      "costDetails": {
+        "upstream_inference_cost": 0.0001868472,
+        "upstream_inference_prompt_cost": 0.0001753272,
+        "upstream_inference_completions_cost": 0.00001152
+      },
+      "ttfbMs": 8135.9512500000055,
+      "totalMs": 8194.078416000004
+    }
+  ],
+  "toolFacts": {
+    "skipped": true
+  },
+  "ledger": {
+    "capUsd": 2,
+    "spentUsd": 0.021499044704,
+    "calls": 220
+  }
+}
