@@ -310,7 +310,18 @@ describe('lint-banned-apis: CLI', () => {
   it('o src/ real do repositório passa com exit 0', () => {
     const result = runCli([])
     assert.equal(result.status, 0, `esperado exit 0, veio ${result.status}: ${result.stdout}${result.stderr}`)
-    assert.equal(result.stdout, '')
+    // A partir da F4-02 o repositório tem UM waiver auditado (R13: o enum do
+    // opt-in `toolChoice` no fio). O lint LISTA waivers aplicados; nenhum
+    // achado pode sobrar. Cada linha restante tem de ser um waiver no formato
+    // `waiver <arquivo>:<linha> Rxx — <motivo>`.
+    const lines = result.stdout.split('\n').filter(line => line !== '')
+    for (const line of lines) {
+      assert.match(line, /^waiver src\/(?:host|shared)\/[^:]+:\d+ R\d{2} — .+$/, `linha inesperada do lint: ${line}`)
+    }
+    // O ÚNICO waiver conhecido deste marco é o enum do `status` no fio (R13).
+    const r13 = lines.filter(line => line.includes('R13'))
+    assert.equal(r13.length, 1, `waivers R13: ${lines.join(' | ')}`)
+    assert.match(r13[0] as string, /^waiver src\/shared\/wire\.ts:\d+ R13 — /)
   })
 
   it('--list imprime as 17 regras', () => {

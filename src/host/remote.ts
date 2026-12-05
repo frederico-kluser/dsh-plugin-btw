@@ -43,6 +43,7 @@ import type {
   BtwExchange,
   BtwPromoteReceipt,
   BtwPromotionDelivery,
+  BtwProviderPolicyInfo,
   BtwStartResult,
   BtwStatus,
 } from '../shared/wire.ts'
@@ -135,6 +136,12 @@ export interface BtwCorePort {
     readonly history?: { readonly maxExchanges: number }
     readonly promotion?: { readonly delivery: BtwPromotionDelivery }
   }
+  /**
+   * Estado do opt-in de `tool_choice` por rota (F4-02; opcional): núcleos
+   * anteriores à tarefa não o expõem e o `status` apenas OMITE o campo aditivo
+   * `providerPolicy`.
+   */
+  readonly providerPolicy?: () => BtwProviderPolicyInfo
 }
 
 /** Fio lateral (F3-01 implementa): `list`/`clear` por sessão. */
@@ -479,6 +486,8 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
   const status = async (sessionId: string): Promise<BtwStatus> => {
     if (!isSessionId(sessionId)) return reject('btw/invalid-request', INVALID_REQUEST_MESSAGE, false, 'wire')
     const config = deps.core.config
+    // F4-02: campo ADITIVO do fio; núcleos sem o seam apenas o omitem.
+    const providerPolicy = deps.core.providerPolicy?.()
     return {
       enabled: config.enabled,
       compat: deps.core.compat,
@@ -488,6 +497,7 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
         ?? (deps.promote === undefined ? 'unavailable' : 'available'),
       history: { max: config.history?.maxExchanges ?? DEFAULT_BTW_CONFIG.history.maxExchanges },
       promotionDelivery: config.promotion?.delivery ?? DEFAULT_BTW_CONFIG.promotion.delivery,
+      ...providerPolicy === undefined ? {} : { providerPolicy },
     }
   }
 

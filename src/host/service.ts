@@ -32,6 +32,7 @@ import type { FinishReason, GenerateOptions, LlmCallConfig, PreparedLlmCall, Str
 import type { EpochHeader } from '@deepseek-ai/dsh-session'
 import {
   getAgent,
+  getDeepSeekApiExtensions,
   getLlm,
   getTurnBoundary,
   headersEqual,
@@ -50,11 +51,26 @@ import { classifyFailure, decideRetry } from './retry.ts'
 import type { RetryPolicyLike } from './retry.ts'
 import { armWatchdog, realScheduler } from './watchdog.ts'
 import type { Scheduler, Watchdog } from './watchdog.ts'
-import { applySideControls, buildSideRequest, BtwBuildError } from './request-builder.ts'
+import { buildSideRequest, BtwBuildError } from './request-builder.ts'
 import type { SideRequest, SideRequestConfig } from './request-builder.ts'
+import {
+  deriveProviderPolicy,
+  installToolChoiceExtension,
+  planSideCall,
+  providerPolicyInfo,
+  resolveRoute,
+} from './provider-policy.ts'
+import type { SidePlan, ToolChoiceExtensionHandle } from './provider-policy.ts'
 import { resolveConfig } from '../shared/config.ts'
 import type { BtwConfig, SessionIdPolicy } from '../shared/config.ts'
-import type { BtwChunk, BtwErrorCode, BtwExchange, BtwRoute, BtwUsage } from '../shared/wire.ts'
+import type {
+  BtwChunk,
+  BtwErrorCode,
+  BtwExchange,
+  BtwProviderPolicyInfo,
+  BtwRoute,
+  BtwUsage,
+} from '../shared/wire.ts'
 import { errorChunk, oneLine } from '../shared/errors.ts'
 
 /** Motivo de degradação da troca (`wire.ts`): sem ferramentas ou teto de saída. */
@@ -135,6 +151,13 @@ export interface BtwCoreDeps {
    * ele, o núcleo resolve o parcial recebido UMA vez (comportamento da F1-07).
    */
   getConfig?: () => BtwConfig
+  /**
+   * Logger de UMA linha para diagnóstico (F4-02): os avisos nomeados da
+   * política (`side-effort-unsupported`, `unknown-route-mirror`, …) passam por
+   * aqui; padrão `ctx.logger.warn` (última instância, silêncio). Injetável para
+   * os testes provarem a deduplicação sem depender do logger do Cordis.
+   */
+  warn?: (line: string) => void
 }
 
 /**
@@ -330,6 +353,11 @@ export class BtwCore {
   readonly #scheduler: Scheduler
   readonly #random: () => number
   readonly #onRetry: ((info: RetryNotice) => void) | undefined
+  readonly #warnOverride: ((line: string) => void) | undefined
+  /** Estado do opt-in experimental do `tool_choice: none` (F4-02). */
+  readonly #toolPolicy: ToolChoiceExtensionHandle
+  /** Avisos de política já logados (uma linha por aviso por instância ≈ processo). */
+  readonly #policyWarnings = new Set<string>()
   #trackerDispose: () => void = () => {}
   #exclusionDispose: () => void = () => {}
   #priceOverrideSource: unknown
@@ -365,12 +393,25 @@ export class BtwCore {
     this.#scheduler = deps.scheduler ?? realScheduler
     this.#random = deps.random ?? Math.random
     this.#onRetry = deps.onRetry
+    this.#warnOverride = deps.warn
 
     this.#tracker = deps.tracker ?? new InflightTracker()
     const trackerDispose = deps.tracker === undefined ? attachInflightTracker(ctx, this.#tracker) : undefined
     if (trackerDispose !== undefined) this.#trackerDispose = trackerDispose
 
     const initial = this.config
+    // F4-02: opt-in EXPERIMENTAL do `tool_choice: none` (DeepSeek oficial). A
+    // instalação lê o registro de extensões UMA vez; ausência/duplicata
+    // degrada para `unavailable` com UMA linha de aviso (nunca lança).
+    this.#toolPolicy = installToolChoiceExtension({
+      getExtensions: () => getDeepSeekApiExtensions(ctx),
+      effect: (body, label) => {
+        const effect = (ctx as unknown as { readonly effect?: unknown }).effect
+        if (typeof effect !== 'function') throw new Error('ctx.effect is unavailable')
+        ;(effect as (body: () => () => void, label?: string) => unknown).call(ctx, body, label)
+      },
+      logger: { warn: line => { this.#warn(line) } },
+    }, deriveProviderPolicy(initial))
     // Aviso de `pricingOverride` no load; o valor volátil é relido por pedido.
     void this.#priceTable(initial)
     if (initial.sessionIdPolicy === 'pass-and-exclude') {
@@ -409,6 +450,14 @@ export class BtwCore {
     if (this.#getConfig !== undefined) return this.#getConfig()
     if (this.#staticConfig === undefined) throw new Error('dsh-btw-sidecar: config is not initialized')
     return this.#staticConfig
+  }
+
+  /**
+   * Estado do opt-in EXPERIMENTAL de `tool_choice` (F4-02) — campo aditivo do
+   * `status()` no fio e na API pública. Nunca lança.
+   */
+  providerPolicy(): BtwProviderPolicyInfo {
+    return providerPolicyInfo(this.#toolPolicy.state())
   }
 
   /**
@@ -760,11 +809,47 @@ export class BtwCore {
 
   /** Uma linha de aviso (logger do Cordis quando existir; nunca lança). */
   #warn(line: string): void {
+    if (this.#warnOverride !== undefined) {
+      try {
+        this.#warnOverride(line)
+      } catch {
+        /* logger injetado que lança não derruba o fluxo */
+      }
+      return
+    }
     try {
       const logger = (this.#ctx as unknown as { readonly logger?: { readonly warn?: (text: string) => void } }).logger
       if (logger !== undefined && typeof logger.warn === 'function') logger.warn(line)
     } catch {
       /* diagnóstico nunca derruba o fluxo */
+    }
+  }
+
+  /**
+   * Política efetiva do pedido (F4-02), derivada do snapshot de config: a
+   * política de `sessionId` degrada para `omit` quando a exclusão do log não
+   * pôde ser registrada (ADR-04), como a F1-07 já fazia.
+   * @param config - snapshot do pedido.
+   * @returns a política pronta para `resolveRoute`/`planSideCall`.
+   */
+  #policyFor(config: BtwConfig) {
+    const effective: BtwConfig = config.sessionIdPolicy === 'pass-and-exclude' && !this.#exclusionRegistered
+      ? { ...config, sessionIdPolicy: 'omit' }
+      : config
+    return deriveProviderPolicy(effective)
+  }
+
+  /**
+   * Emite UMA linha `[dsh-btw] <aviso> (<provider>/<modelo>)` por aviso de
+   * política (deduplicado na instância ≈ processo).
+   * @param plan - plano da tentativa (ler o `outcome()` DEPOIS do `prepareCall`).
+   */
+  #emitPlanWarnings(plan: SidePlan): void {
+    const outcome = plan.outcome()
+    for (const warning of outcome.warnings) {
+      if (this.#policyWarnings.has(warning)) continue
+      this.#policyWarnings.add(warning)
+      this.#warn(`[dsh-btw] ${warning} (${plan.route.provider}/${plan.route.model})`)
     }
   }
 
@@ -847,16 +932,22 @@ export class BtwCore {
     let header: EpochHeader = input.header
     let prepared: PreparedLlmCall | undefined
     let fresh: SessionSnapshot | undefined
+    /** Plano da política por provedor (F4-02) da ÚLTIMA preparação do header. */
+    let plan: SidePlan | undefined
+    const providerPolicy = this.#policyFor(input.config)
     for (let round = 0; round < 2; round += 1) {
+      // Rota resolvida do cabeçalho ATUAL (refeita se ele mudar no `prepareCall`).
+      const candidatePlan = planSideCall(
+        resolveRoute(header.config, providerPolicy),
+        providerPolicy,
+        this.#toolPolicy.state(),
+      )
       let candidate: PreparedLlmCall
       try {
         candidate = await llm.prepareCall(
           header.config,
           input.signal,
-          controls => applySideControls(controls, {
-            maxTokens: input.config.model.maxTokens,
-            sideEffort: input.config.model.sideEffort,
-          }),
+          (controls, model) => candidatePlan.configure(controls, model),
         )
       } catch (error) {
         if (input.signal.aborted) return { kind: 'cancelled' }
@@ -882,6 +973,7 @@ export class BtwCore {
       if (headersEqual(header, read.snapshot.header)) {
         prepared = candidate
         fresh = read.snapshot
+        plan = candidatePlan
         break
       }
       if (round >= 1) {
@@ -912,6 +1004,19 @@ export class BtwCore {
         contentEmitted: false,
       }
     }
+    if (plan === undefined) {
+      return {
+        kind: 'failed',
+        failure: { code: 'btw/internal', message: 'could not resolve the provider policy' },
+        contentEmitted: false,
+      }
+    }
+    // F4-02: avisos nomeados da política, UMA linha por aviso por processo.
+    this.#emitPlanWarnings(plan)
+    // F4-02: a política EFETIVA de `sessionId` vem do plano (família × config),
+    // não do snapshot de admissão; `pass` mapeia para `pass-and-exclude`, que é
+    // o formato que o construtor (ADR-04) entende.
+    const sessionIdPolicy: SessionIdPolicy = plan.sessionId === 'pass' ? 'pass-and-exclude' : 'omit'
     /** Política de retry DESTA tentativa (sem `prepareCall` não há política). */
     const policy: RetryPolicyLike = prepared.retryPolicy
 
@@ -932,7 +1037,7 @@ export class BtwCore {
         question: input.question,
         sideHistory: input.sideHistory,
         inflight: summary,
-        config: input.sideConfig,
+        config: { ...input.sideConfig, sessionIdPolicy },
         signal: input.signal,
       })
     } catch (error) {

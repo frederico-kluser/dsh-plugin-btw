@@ -201,6 +201,24 @@ test('a partial override keeps the other nested defaults', () => {
   assert.deepEqual(config.promotion, DEFAULT_BTW_CONFIG.promotion)
 })
 
+test('providerPolicy passes the schema and readConfig keeps only the opt-in switches', () => {
+  const validated = validate({
+    providerPolicy: {
+      toolChoiceNone: true,
+      piAiSessionId: 'pass',
+      families: { 'acme-gateway': 'pi-ai' },
+      maxTokensByFamily: { 'pi-ai': 2048 },
+    },
+  })
+  const config = readConfig(validated)
+  assert.equal(config.providerPolicy.toolChoiceNone, true)
+  assert.equal(config.providerPolicy.piAiSessionId, 'pass')
+  assert.deepEqual(config.providerPolicy.families, { 'acme-gateway': 'pi-ai' })
+  assert.deepEqual(config.providerPolicy.maxTokensByFamily, { 'pi-ai': 2048 })
+  // O resto do bloco segue o padrão (tudo desligado).
+  assert.equal(readConfig(validate({})).providerPolicy.toolChoiceNone, false)
+})
+
 test('invalid values fail through readConfig with a path and the message format Erro … — Solução …', () => {
   const cases: Array<[DeepPartial<BtwConfig>, string]> = [
     [{ persistence: 'disk' as never }, 'persistence'],
@@ -208,6 +226,9 @@ test('invalid values fail through readConfig with a path and the message format 
     [{ limits: { maxQuestionChars: -1 } }, 'limits.maxQuestionChars'],
     [{ promotion: { delivery: 'both' as never } }, 'promotion.delivery'],
     [{ limits: { maxActivePerSession: 5, maxActiveGlobal: 2 } }, 'limits.maxActivePerSession'],
+    [{ providerPolicy: { piAiSessionId: 'side' as never } }, 'providerPolicy.piAiSessionId'],
+    [{ providerPolicy: { families: { 'acme-gateway': 'mainframe' as never } } }, 'providerPolicy.families.acme-gateway'],
+    [{ providerPolicy: { maxTokensByFamily: { deepseek: 8 } } }, 'providerPolicy.maxTokensByFamily.deepseek'],
   ]
   for (const [partial, path] of cases) {
     assert.throws(
@@ -310,6 +331,7 @@ test('analyzeConfig reports each documented warning and nothing else', () => {
     [{ model: { sideEffort: 'high' } }, ['model.sideEffort']],
     [{ sessionIdPolicy: 'pass-and-exclude' }, ['sessionIdPolicy']],
     [{ allowSubagentSessions: true }, ['allowSubagentSessions']],
+    [{ providerPolicy: { toolChoiceNone: true } }, ['providerPolicy.toolChoiceNone']],
     [{ persistence: 'private-jsonl' }, ["persistence='private-jsonl'"]],
     [
       { persistence: 'private-jsonl', privateJsonl: { maxRecords: 10 }, history: { maxExchanges: 20 } },

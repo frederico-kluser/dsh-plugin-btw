@@ -17,6 +17,7 @@ import {
   detectWebSurface,
   getAgent,
   getCommands,
+  getDeepSeekApiExtensions,
   getHomeDir,
   getLlm,
   getSessionLogDeepSeek,
@@ -69,6 +70,7 @@ interface FakeCtxOptions {
   commands?: unknown
   webApp?: unknown
   clientModules?: unknown
+  deepseekLlmApiExtensions?: unknown
   throwOn?: readonly string[]
 }
 
@@ -104,6 +106,7 @@ function fakeCtx(options: FakeCtxOptions = {}): FakeCtx {
     'commands',
     'webApp',
     'clientModules',
+    'deepseekLlmApiExtensions',
   ] as const
   for (const name of names) {
     const value = options[name]
@@ -1163,4 +1166,16 @@ test('U21: whenSettled espera loader.await(), resolve sem loader e engole rejei�
 
   // ctx.get('loader') lançando: resolve sem lançar
   await assert.doesNotReject(whenSettled(fakeCtx({ throwOn: ['loader'] })))
+})
+
+test('U22 (F4-02): getDeepSeekApiExtensions devolve o serviço só com register e tolera hostilidade', () => {
+  const extensions = { register: () => () => {} }
+  assert.equal(getDeepSeekApiExtensions(fakeCtx({ deepseekLlmApiExtensions: extensions })), extensions)
+  // Ausente / sem register / getter que lança ⇒ undefined (sem exceção).
+  assert.equal(getDeepSeekApiExtensions(fakeCtx()), undefined)
+  assert.equal(getDeepSeekApiExtensions(fakeCtx({ deepseekLlmApiExtensions: {} })), undefined)
+  assert.equal(getDeepSeekApiExtensions(fakeCtx({ deepseekLlmApiExtensions: { prepare: () => undefined } })), undefined)
+  assert.equal(getDeepSeekApiExtensions(fakeCtx({ throwOn: ['deepseekLlmApiExtensions'] })), undefined)
+  assert.doesNotThrow(() => getDeepSeekApiExtensions(undefined))
+  assert.equal(getDeepSeekApiExtensions(null), undefined)
 })
