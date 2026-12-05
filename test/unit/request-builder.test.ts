@@ -20,6 +20,7 @@ import type {
   Message,
   MessageId,
   ReasoningEffortId,
+  RequestMessage,
   ToolHistory,
   ToolSchema,
 } from '@deepseek-ai/dsh-llm'
@@ -252,7 +253,7 @@ function parentRequest(header: EpochHeader, messages: readonly Message[], toolHi
 }
 
 /** Confere igualdade por `JSON.stringify` elemento a elemento (estilo `sharedPrefix`). */
-function assertSameMessages(actual: readonly Message[], expected: readonly Message[], label: string): void {
+function assertSameMessages(actual: readonly RequestMessage[], expected: readonly Message[], label: string): void {
   assert.equal(actual.length, expected.length, `${label}: comprimento`)
   for (let index = 0; index < expected.length; index += 1) {
     assert.equal(JSON.stringify(actual[index]), JSON.stringify(expected[index]), `${label}: mensagem ${index}`)
