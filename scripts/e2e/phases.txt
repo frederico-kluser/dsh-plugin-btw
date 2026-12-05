@@ -19,3 +19,8 @@ cross-cancel
 parent-edit
 expanded
 tool-attempt
+errors
+light
+reload
+lan
+two-sessions
