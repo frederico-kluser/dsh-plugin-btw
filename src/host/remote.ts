@@ -18,10 +18,19 @@
  *   `btw/invalid-request` (nunca devolve dados alheios).
  * - **Ciclo de vida** — `dispose()` aborta as trocas em voo e recusa novos
  *   `start`/`watch` com `btw/disabled`.
- * - **O `signal` do `watch` cancela só o stream**: a troca continua no Host
- *   (`cancel` é o caminho explícito) — é o que faz a retomada após reload/
- *   queda da portadora funcionar. Parar o agente principal NÃO cancela um
- *   `/btw` aceito; descarregar o plugin cancela tudo.
+ *
+ * ## Regras de cancelamento (F2-06/N2 — `AbortSignal` de ponta a ponta, sem polling)
+ *
+ * 1. O `signal` do Remote cancela só o stream do `/btw`: abortar o `watch`
+ *    encerra o iterador, libera os listeners e **não** aborta a troca — o
+ *    buffer continua no Host para a retomada após reload/queda da portadora;
+ *    a parada explícita de uma troca é o unário `cancel` (é ele que aborta o
+ *    gerador do núcleo e libera o *slot* de concorrência).
+ * 2. Parar o agente principal **NÃO cancela um /btw aceito** (ele termina; o
+ *    watchdog é a rede de segurança). O caminho da pergunta lateral nunca
+ *    chama o cancelamento do agente, o *inbox* nem o log da sessão.
+ * 3. Descarregar o plugin cancela tudo: `dispose()` aborta as trocas em voo,
+ *    libera os buffers e recusa `start`/`watch` seguintes com `btw/disabled`.
  *
  * Este módulo NÃO importa valor do DSH e não tem decoradores: roda com
  * `node --test` direto no fonte (o serviço Cordis fica em `src/index.ts`).
