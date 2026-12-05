@@ -182,6 +182,8 @@ function main(): number {
       phase: name,
       model: summary.model,
       mode: summary.mode,
+      route: summary.route,
+      provider: summary.provider,
       prefixTokens: summary.prefixTokens,
       dshCheckout: summary.dshCheckout,
       generatedAt: new Date().toISOString(),
