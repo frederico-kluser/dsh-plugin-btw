@@ -11,6 +11,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { waitFor } from '../../e2e/lib/btw-page.mjs'
 
 /** A tarefa longa do agente-pai (casa com a entrada `async/await` do roteiro). */
 export const PROMPT = 'Migrate the payments service from callbacks to async/await and keep the tests green.'
@@ -68,6 +69,72 @@ export async function cardClip(page, options = {}) {
     width: Math.min(viewport.width - x, Math.ceil(box.width + margin * 2)),
     height: Math.min(viewport.height - y, Math.ceil(box.height + margin * 2 + (options.below ?? 0))),
   }
+}
+
+/**
+ * Fundo da barra de abas da conversa (`Chat` / `Trajectory`) em px CSS: o
+ * topo útil dos recortes de coluna (sem o título da sessão cortado ao meio).
+ * @param {object} page - página da demo.
+ * @returns {Promise<number>} o `y` do recorte, ou 0 sem a barra.
+ */
+export async function chatTop(page) {
+  return page.evaluate(() => {
+    let best = null
+    for (const node of document.body.querySelectorAll('*')) {
+      const text = node.textContent ?? ''
+      if (text.length > 200 || !text.includes('Chat') || !text.includes('Trajectory')) continue
+      const box = node.getBoundingClientRect()
+      if (box.height === 0 || box.top > 200) continue
+      if (best === null || box.width * box.height < best.width * best.height) best = box
+    }
+    return best === null ? 0 : Math.min(160, Math.ceil(best.bottom) + 1)
+  })
+}
+
+/**
+ * Recorte da coluna da conversa: do fundo das abas ao fim do viewport, com o
+ * cartão centrado e `margin` px CSS de cada lado (cartão e compositor ficam
+ * alinhados na mesma coluna). Meça com o cartão visível e reuse o recorte.
+ * @param {object} page - página da demo.
+ * @param {{ margin?: number }} [options] - margem lateral.
+ * @returns {Promise<{ x: number, y: number, width: number, height: number }>} o recorte em px CSS.
+ */
+export async function columnClip(page, options = {}) {
+  const margin = options.margin ?? 56
+  const box = await page.locator('[data-btw-card]').first().boundingBox()
+  if (box === null) throw new Error('Erro: cartão ausente para medir a coluna — Solução: meça com o cartão visível')
+  const viewport = page.viewportSize() ?? { width: 1440, height: 900 }
+  const y = await chatTop(page)
+  const x = Math.max(0, Math.floor(box.x - margin))
+  return { x, y, width: Math.min(viewport.width - x, Math.ceil(box.width + margin * 2)), height: viewport.height - y }
+}
+
+/**
+ * Esconde o cartão pelo botão `btw-hide` (o fio continua na memória).
+ * @param {object} page - página da demo.
+ * @returns {Promise<boolean>} `true` quando o cartão saiu da tela.
+ */
+export async function hideCard(page) {
+  await page.locator('[data-testid="btw-hide"]').first().click()
+  return Boolean(await waitFor(async () => {
+    const card = page.locator('[data-btw-card]').first()
+    return (await card.count()) === 0 || !(await card.isVisible())
+  }, 10000, 100))
+}
+
+/**
+ * Rola o transcript até o fim (roda do mouse sobre a coluna).
+ * @param {object} page - página da demo.
+ * @param {{ x: number, y: number, width: number }} column - recorte da coluna.
+ * @returns {Promise<void>} resolve com a rolagem assentada.
+ */
+export async function scrollChatToEnd(page, column) {
+  await page.mouse.move(column.x + column.width / 2, column.y + 160)
+  for (let step = 0; step < 6; step += 1) {
+    await page.mouse.wheel(0, 2400)
+    await hold(60)
+  }
+  await hold(500)
 }
 
 /**

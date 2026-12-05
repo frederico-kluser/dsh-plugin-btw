@@ -154,13 +154,29 @@ ${names.map((name) => `  it(${JSON.stringify(name)}, async () => {\n    await se
 }
 
 /**
+ * Pastas onde o projeto de brinquedo precisa existir: o workspace padrão que o
+ * DSH cria no primeiro uso (`<home>/Documents/deepseek-harness/default-workspace`,
+ * pelo `documentsDirectory` do `setup-isolated-home.sh` — é o cwd das
+ * ferramentas da sessão) e o `$E2E_WS`, que o `openApp` conecta quando o
+ * padrão não destrava o compositor.
+ * @param {{ E2E_ROOT?: string, E2E_WS?: string }} env - `h.env` da fase.
+ * @returns {string[]} as pastas (chame depois do `openApp`).
+ */
+export function demoWorkspaceRoots(env) {
+  if (typeof env.E2E_ROOT !== 'string' || env.E2E_ROOT === '' || typeof env.E2E_WS !== 'string' || env.E2E_WS === '') {
+    throw new Error('Erro: E2E_ROOT/E2E_WS ausentes — Solução: rode a fase via scripts/e2e/with-server.sh')
+  }
+  return [join(env.E2E_ROOT, 'home', 'Documents', 'deepseek-harness', 'default-workspace'), env.E2E_WS]
+}
+
+/**
  * Escreve o projeto de brinquedo em `root` (idempotente: sobrescreve os mesmos arquivos).
- * @param {string} root - `$E2E_WS`.
+ * @param {string} root - uma das pastas de {@link demoWorkspaceRoots}.
  * @returns {void}
  */
 export function writeDemoWorkspace(root) {
   if (typeof root !== 'string' || root === '') {
-    throw new Error('Erro: E2E_WS ausente — Solução: rode a fase via scripts/e2e/with-server.sh')
+    throw new Error('Erro: pasta do workspace ausente — Solução: use demoWorkspaceRoots(h.env)')
   }
   const files = {
     'package.json': `${JSON.stringify({

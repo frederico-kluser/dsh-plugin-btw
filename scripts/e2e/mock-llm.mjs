@@ -565,8 +565,14 @@ function realUserIndex(messages) {
 
 /** Conteúdo do ÚLTIMO `<side-question>…</side-question>` do pedido lateral. */
 function sideQuestionOf(text) {
-  const matches = [...String(text).matchAll(/<side-question>([\s\S]*?)<\/side-question>/g)]
-  return matches.length === 0 ? String(text) : matches[matches.length - 1][1].trim()
+  // A ÚLTIMA abertura: o preâmbulo cita `<side-question>` na regra 5, e um
+  // casamento a partir dali engoliria as trocas anteriores até a pergunta.
+  const source = String(text)
+  const start = source.lastIndexOf('<side-question>')
+  if (start === -1) return source
+  const body = source.slice(start + '<side-question>'.length)
+  const end = body.indexOf('</side-question>')
+  return (end === -1 ? body : body.slice(0, end)).trim()
 }
 
 /**

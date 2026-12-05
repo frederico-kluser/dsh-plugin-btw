@@ -4,8 +4,8 @@
  * Viewport 1440×780 em escala 1×, tema escuro, provedor falso em modo roteiro
  * (`BTW_E2E_DEMO`). Roteiro (~18 s): o agente-pai já está migrando o serviço de
  * pagamentos; o usuário digita `/btw …` no compositor, a resposta chega no
- * cartão enquanto o pai continua, vem um follow-up no campo do cartão e o pai
- * termina sem nenhum rastro da conversa lateral.
+ * cartão enquanto o pai continua, vem um follow-up no campo do cartão, o pai
+ * termina e o cartão se esconde: o transcript não tem rastro da conversa lateral.
  *
  * Grava os quadros em `<OUT_DIR>/demo/gif/` (`frames.ffconcat` com as durações
  * reais) e o recorte da coluna da conversa em `<OUT_DIR>/demo/gif.json`; o
@@ -24,8 +24,8 @@ import {
   waitFor,
 } from '../../e2e/lib/btw-page.mjs'
 import { SEL } from '../../e2e/lib/btw-sel.mjs'
-import { PROMPT, QUESTIONS, askFollowUp, demoPage, hold, startRecording, writeLayout } from '../lib/capture.mjs'
-import { writeDemoWorkspace } from '../lib/workspace.mjs'
+import { PROMPT, QUESTIONS, askFollowUp, columnClip, demoPage, hideCard, hold, startRecording, writeLayout } from '../lib/capture.mjs'
+import { demoWorkspaceRoots, writeDemoWorkspace } from '../lib/workspace.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
 export const meta = { name: 'showcase-gif', budgetMs: 300000 }
@@ -39,11 +39,11 @@ const VIEWPORT = { width: 1440, height: 780 }
  * @returns {Promise<void>} resolve com os quadros gravados.
  */
 export default async function run(h) {
-  writeDemoWorkspace(h.env.E2E_WS)
   const { page } = await demoPage(h, { ...VIEWPORT, scale: 1 })
   const tripwire = installBtwTripwire(page)
   await installStateTrail(page)
   await openApp(page)
+  for (const root of demoWorkspaceRoots(h.env)) writeDemoWorkspace(root)
 
   const parent = await sendParent(page, PROMPT)
   const working = await waitChatContains(page, 'green baseline', 30000)
@@ -60,16 +60,8 @@ export default async function run(h) {
   const first = await waitBtwState(page, 'done', 30000)
   h.check('showcase-gif: 1.ª pergunta respondida', first === 'done', `estado=${first}`)
 
-  // Recorte: a coluna da conversa (o cartão e o compositor alinhados nela).
-  const card = await page.locator(SEL.card).first().boundingBox()
-  if (card !== null) {
-    const margin = 56
-    const x = Math.max(0, Math.floor(card.x - margin))
-    writeLayout(h, 'gif', {
-      viewport: VIEWPORT,
-      crop: { x, y: 0, width: Math.min(VIEWPORT.width - x, Math.ceil(card.width + margin * 2)), height: VIEWPORT.height },
-    })
-  }
+  // Recorte: a coluna da conversa abaixo das abas (cartão e compositor alinhados nela).
+  writeLayout(h, 'gif', { viewport: VIEWPORT, crop: await columnClip(page) })
   await hold(1700)
 
   // Follow-up no campo do próprio cartão.
@@ -81,10 +73,12 @@ export default async function run(h) {
   h.check('showcase-gif: follow-up respondido', threaded !== false)
   await hold(1200)
 
-  // O pai termina; o transcript dele nunca viu as perguntas laterais.
+  // O pai termina; escondido o cartão, o transcript não tem rastro lateral.
   const finished = await waitChatContains(page, 'exactly as before', 90000)
   h.check('showcase-gif: o pai concluiu a tarefa', finished)
-  await hold(2600)
+  await hold(1800)
+  h.check('showcase-gif: cartão escondido no fim', await hideCard(page))
+  await hold(1600)
 
   const result = await recorder.stop(2200)
   h.check('showcase-gif: quadros gravados', result.count > 30, `quadros=${result.count} duração=${result.seconds}s`)
