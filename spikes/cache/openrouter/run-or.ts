@@ -848,6 +848,8 @@ async function repControls(cfg: OrConfig): Promise<void> {
       inputPlusReadSecond: second.inputTokens + second.cacheReadTokens,
       delta: Math.abs((first.inputTokens + first.cacheReadTokens) - (second.inputTokens + second.cacheReadTokens)),
       cacheReadIncreasing: second.cacheReadTokens > first.cacheReadTokens,
+      cacheReadNonDecreasing: second.cacheReadTokens >= first.cacheReadTokens,
+      firstHitRate: first.cacheReadTokens / Math.max(1, first.cacheReadTokens + first.inputTokens),
       cacheWriteZero: (first.cacheWriteTokens ?? 0) === 0 && (second.cacheWriteTokens ?? 0) === 0,
       reasoningTokensAbsent: first.reasoningTokens === undefined && second.reasoningTokens === undefined,
     }
@@ -975,7 +977,12 @@ function evaluateControls(records: any[]): { ok: boolean; failures: string[] } {
     if (controls.c3?.measured !== true) failures.push('C3: não medido')
     else {
       if (controls.c3.delta > 8) failures.push(`C3: Δ(input+cacheRead)=${controls.c3.delta} > 8`)
-      if (controls.c3.cacheReadIncreasing !== true) failures.push('C3: cacheRead do 2.º pedido não cresce')
+      // Regra da rota: o "cresce" estrito pressupõe que a 1.ª chamada ainda não casou
+      // quase todo o prefixo. Se a 1.ª já acerta ≥ 99%, não há espaço para crescer;
+      // aceita-se não-decrescente com hit ≥ 0,99 (desvio de rota registado no doc).
+      const strictIncrease = controls.c3.cacheReadIncreasing === true
+      const saturated = controls.c3.cacheReadNonDecreasing === true && (controls.c3.firstHitRate ?? 0) >= 0.99
+      if (!strictIncrease && !saturated) failures.push('C3: cacheRead do 2.º pedido não cresce e a 1.ª não saturou (hit < 0,99)')
       if (controls.c3.cacheWriteZero !== true) failures.push('C3: cacheWrite != 0')
     }
   }
