@@ -19,7 +19,7 @@ const LITERAL: BtwConfig = {
     maxActiveGlobal: 4,
     watchdogMs: 600000,
   },
-  model: { sideEffort: 'inherit', maxTokens: 16384 },
+  model: { sideEffort: 'inherit', maxTokens: 1536 },
   sessionIdPolicy: 'omit',
   suffixFraming: 'append',
   expanded: 'auto',
@@ -57,7 +57,7 @@ test('merge parcial muda só o que foi passado', () => {
   assert.equal(config.history.maxExchanges, 5)
   assert.equal(config.persistence, 'none')
   assert.equal(config.limits.maxQuestionChars, 8000)
-  assert.equal(config.model.maxTokens, 16384)
+  assert.equal(config.model.maxTokens, 1536)
 })
 
 test('resultado é congelado em profundidade e mutação lança TypeError', () => {
