@@ -1,6 +1,7 @@
 {
   "meta": {
-    "title": "BTW — pergunta lateral",
-    "description": "Pergunta lateral efêmera: sem ferramentas, sem escrever na sessão, preservando o prefixo de KV-cache."
+    "title": "Perguntas laterais (/btw)",
+    "description": "Faça uma pergunta lateral rápida sobre a conversa atual sem interromper o agente. Digite /btw <pergunta> no compositor (só /btw reabre a última troca); a resposta aparece em um cartão acima dele. Reaproveita o prefixo já em cache da conversa, então cada pergunta custa uma requisição extra pequena ao modelo; não usa ferramentas e não escreve nada na sessão. Continue com follow-ups (até 20 trocas), copie, insira no rascunho ou pressione f para seguir em um subagente que usa ferramentas, mas não pede aprovações. As trocas ficam só em memória por padrão. Com o plugin desligado, /btw … vai ao modelo como mensagem comum.",
+    "detail": "docs/DETAIL.pt.md"
   }
 }

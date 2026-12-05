@@ -13,7 +13,7 @@
  * API fixa: `transpileSrc(): { load<T>(rel): Promise<T>; dispose(): void }`.
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -78,6 +78,11 @@ export function transpileSrc(root = REPO_ROOT): TranspiledSrc {
     writeFileSync(target, result.outputText)
   }
   writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'btw-transpiled-src', private: true, type: 'module' })}\n`)
+  // F3-06: `src/host/config.ts` importa o schema Cordis VENDORIZADO
+  // (`vendor/schemastery/index.mjs`, cópia MIT commitada) por caminho relativo;
+  // a árvore temporária precisa da MESMA estrutura de diretórios.
+  const vendor = join(root, 'vendor')
+  if (existsSync(vendor)) cpSync(vendor, join(dir, 'vendor'), { recursive: true })
   const modules = join(root, 'node_modules')
   if (existsSync(modules)) symlinkSync(modules, join(dir, 'node_modules'), 'dir')
   let disposed = false

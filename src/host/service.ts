@@ -129,6 +129,12 @@ export interface BtwCoreDeps {
    * histórico é sempre `[]` (comportamento da F1-07) e nenhuma troca é retida.
    */
   thread?: BtwCoreThreadPort
+  /**
+   * Leitor reativo da config (F3-06): quando presente, `core.config` é lido a
+   * cada uso (campos voláteis valem na próxima operação, sem remontar). Sem
+   * ele, o núcleo resolve o parcial recebido UMA vez (comportamento da F1-07).
+   */
+  getConfig?: () => BtwConfig
 }
 
 /**
@@ -183,6 +189,10 @@ type AttemptOutcome =
 
 /** Entrada interna de `#attempt` (montada pela admissão de `ask`). */
 interface AttemptInput {
+  /** Snapshot ÚNICO da config deste pedido (F3-06: voláteis fixos até o fim). */
+  readonly config: BtwConfig
+  /** Controles do request builder montados do mesmo snapshot. */
+  readonly sideConfig: SideRequestConfig
   readonly agent: DshAgent
   readonly header: EpochHeader
   readonly question: string
@@ -193,6 +203,8 @@ interface AttemptInput {
 
 /** Entrada de `#completeExchange` (ponto ÚNICO em que a troca é montada). */
 interface CompleteExchangeInput {
+  /** Snapshot ÚNICO da config deste pedido (custo/uso). */
+  readonly config: BtwConfig
   readonly sessionId: string
   readonly exchangeId: string
   readonly question: string
@@ -303,9 +315,8 @@ function addUsage(total: TokenUsage | undefined, next: TokenUsage | undefined): 
  * (F4-01) e o Remote (F2-01) — o corpo só roda no 1.º `next()`.
  */
 export class BtwCore {
-  /** Configuração efetiva e congelada (`resolveConfig`). */
-  readonly config: BtwConfig
-
+  readonly #getConfig: (() => BtwConfig) | undefined
+  readonly #staticConfig: BtwConfig | undefined
   readonly #ctx: Context
   readonly #now: () => number
   readonly #newId: () => string
@@ -321,8 +332,8 @@ export class BtwCore {
   readonly #onRetry: ((info: RetryNotice) => void) | undefined
   #trackerDispose: () => void = () => {}
   #exclusionDispose: () => void = () => {}
+  #priceOverrideSource: unknown
   #priceOverride: PriceTable | undefined
-  #sideConfig: SideRequestConfig
   #exclusionRegistered = false
   readonly #tasks = new Set<ActiveTask>()
   readonly #lifecycle = new AbortController()
@@ -330,15 +341,17 @@ export class BtwCore {
   #disposed = false
 
   /**
-   * Monta o núcleo: resolve a config, o compat degradável, o tracker (com os
-   * observadores da F1-04), o override de preços e a política de `sessionId`
-   * (ADR-04). Registra a limpeza na fibra do Cordis (`ctx.effect`), se houver.
+   * Monta o núcleo: resolve a config (ou usa o leitor reativo da F3-06), o
+   * compat degradável, o tracker (com os observadores da F1-04) e a política de
+   * `sessionId` (ADR-04). Registra a limpeza na fibra do Cordis (`ctx.effect`).
    * @param ctx - contexto Cordis do plugin.
-   * @param config - parcial de `BtwConfig` (validado por `resolveConfig`).
+   * @param config - parcial de `BtwConfig` (validado por `resolveConfig`;
+   *   ignorado quando `deps.getConfig` é injetado).
    * @param deps - dependências injetáveis (relógio, ids, tracker, compat, seams).
    */
   constructor(ctx: Context, config?: Parameters<typeof resolveConfig>[0], deps: BtwCoreDeps = {}) {
-    this.config = resolveConfig(config)
+    this.#getConfig = deps.getConfig
+    this.#staticConfig = deps.getConfig === undefined ? resolveConfig(config) : undefined
     this.#ctx = ctx
     this.#now = deps.now ?? (() => Date.now())
     this.#newId = deps.newId ?? (() => `bx_${randomBytes(8).toString('hex')}`)
@@ -347,37 +360,26 @@ export class BtwCore {
     this.#onExchangeDone = deps.onExchangeDone
     this.#thread = deps.thread
     this.#compat = deps.compat ?? initDshCompat(ctx)
-    this.#limits = new LimitsGuard(this.config.limits)
+    // F3-06: limites VOLÁTEIS — o guard lê o bloco a cada admissão.
+    this.#limits = new LimitsGuard(() => this.config.limits)
     this.#scheduler = deps.scheduler ?? realScheduler
     this.#random = deps.random ?? Math.random
     this.#onRetry = deps.onRetry
-
-    const pricingOverride = this.config.cost.pricingOverride
-    if (pricingOverride !== undefined) {
-      const normalized = normalizePriceOverride(pricingOverride)
-      this.#priceOverride = normalized.table
-      if (normalized.problems.length > 0) {
-        this.#warn(`[dsh-btw] cost.pricingOverride: ${oneLine(normalized.problems.join('; '), 160)}`)
-      }
-    }
 
     this.#tracker = deps.tracker ?? new InflightTracker()
     const trackerDispose = deps.tracker === undefined ? attachInflightTracker(ctx, this.#tracker) : undefined
     if (trackerDispose !== undefined) this.#trackerDispose = trackerDispose
 
-    if (this.config.sessionIdPolicy === 'pass-and-exclude') {
+    const initial = this.config
+    // Aviso de `pricingOverride` no load; o valor volátil é relido por pedido.
+    void this.#priceTable(initial)
+    if (initial.sessionIdPolicy === 'pass-and-exclude') {
       const exclusion = registerBtwExclusion(ctx, 'btw')
       this.#exclusionDispose = exclusion.dispose
       this.#exclusionRegistered = exclusion.registered
       if (!exclusion.registered) {
         this.#warn('[dsh-btw] session-log exclusion is unavailable; side requests fall back to omitting the session id')
       }
-    }
-
-    this.#sideConfig = {
-      sessionIdPolicy: this.#effectivePolicy(),
-      suffixFraming: this.config.suffixFraming,
-      limits: { maxQuestionChars: this.config.limits.maxQuestionChars },
     }
 
     const effect = (ctx as unknown as { readonly effect?: unknown }).effect
@@ -396,6 +398,17 @@ export class BtwCore {
   /** Estado de compatibilidade do DSH: `'degraded'` faz `ask` recusar com `btw/compat`. */
   get compat(): 'ok' | 'degraded' {
     return this.#compat.degraded ? 'degraded' : 'ok'
+  }
+
+  /**
+   * Configuração efetiva e congelada. Com `deps.getConfig` (F3-06) cada leitura
+   * vem do leitor reativo (voláteis por operação); sem ele é o `resolveConfig`
+   * do construtor (comportamento da F1-07).
+   */
+  get config(): BtwConfig {
+    if (this.#getConfig !== undefined) return this.#getConfig()
+    if (this.#staticConfig === undefined) throw new Error('dsh-btw-sidecar: config is not initialized')
+    return this.#staticConfig
   }
 
   /**
@@ -470,12 +483,20 @@ export class BtwCore {
     try {
       // F3-01: hidratação da persistência (`private-jsonl`) ANTES da admissão.
       await this.#thread?.ready
+      // F3-06: SNAPSHOT ÚNICO por pedido — mudanças voláteis valem no próximo
+      // `ask`, nunca no meio deste ("a request captures its values once").
+      const config = this.config
+      const sideConfig: SideRequestConfig = {
+        sessionIdPolicy: this.#effectivePolicy(config),
+        suffixFraming: config.suffixFraming,
+        limits: { maxQuestionChars: config.limits.maxQuestionChars },
+      }
       // A. Admissão SÍNCRONA (sem `await` entre a checagem e a aquisição do slot).
       if (this.#disposed) {
         yield errorChunk('btw/disabled', 'o serviço /btw foi descarregado')
         return
       }
-      if (!this.config.enabled) {
+      if (!config.enabled) {
         yield errorChunk('btw/disabled', 'the /btw sidecar is disabled by configuration')
         return
       }
@@ -501,7 +522,7 @@ export class BtwCore {
         yield errorChunk('btw/invalid-request', 'session not found or not active')
         return
       }
-      if (!this.config.allowSubagentSessions && agent.session.header.origin === 'subagent') {
+      if (!config.allowSubagentSessions && agent.session.header.origin === 'subagent') {
         yield errorChunk('btw/subagent-unsupported', 'side questions in subagent sessions are disabled by configuration')
         return
       }
@@ -555,7 +576,7 @@ export class BtwCore {
       // `accepted`) + sinal combinado (chamador + ciclo de vida + tentativa +
       // watchdog) e `release` ligado ao `finally` E ao abort — gerador
       // abandonado não vaza slot/timer.
-      watchdog = armWatchdog(this.#scheduler, this.config.limits.watchdogMs)
+      watchdog = armWatchdog(this.#scheduler, config.limits.watchdogMs)
       const combined = AbortSignal.any([
         ...options.signal === undefined ? [] : [options.signal],
         this.#lifecycle.signal,
@@ -597,6 +618,8 @@ export class BtwCore {
         const fresh = readSessionSnapshot(agent.session)
         if (fresh.ok && fresh.snapshot.header !== undefined) header = fresh.snapshot.header
         const iterator = this.#attempt({
+          config,
+          sideConfig,
           agent,
           header,
           question,
@@ -613,7 +636,7 @@ export class BtwCore {
 
         // E. Terminal por tentativa: abort/recusa são finais; sucesso conclui.
         if (outcome.kind === 'cancelled') {
-          yield this.#terminalAbort(watchdog)
+          yield this.#terminalAbort(watchdog, config)
           return
         }
         if (outcome.kind === 'refused') {
@@ -631,6 +654,7 @@ export class BtwCore {
             ? 'tool-call-attempt'
             : outcome.budgetTruncated || outcome.finish?.kind === 'max-tokens' ? 'max-tokens' : undefined
           yield* this.#completeExchange({
+            config,
             sessionId,
             exchangeId,
             question,
@@ -660,14 +684,14 @@ export class BtwCore {
         })
         if (!verdict.retry) {
           // Abort que correu junto da falha: watchdog vence `btw/aborted`.
-          yield combined.aborted ? this.#terminalAbort(watchdog) : failureChunk(outcome.failure)
+          yield combined.aborted ? this.#terminalAbort(watchdog, config) : failureChunk(outcome.failure)
           return
         }
         this.#onRetry?.({ attempt: retriesDone + 2, delayMs: verdict.delayMs, code: outcome.failure.code })
         const slept = await this.#scheduler.sleep(verdict.delayMs, combined)
         if (!slept) {
           // Abort do chamador/ciclo de vida OU watchdog durante o backoff (W3/R8).
-          yield this.#terminalAbort(watchdog)
+          yield this.#terminalAbort(watchdog, config)
           return
         }
         retriesDone += 1
@@ -689,9 +713,31 @@ export class BtwCore {
   // ── internos ─────────────────────────────────────────────────────────────
 
   /** Política de `sessionId` efetiva: sem exclusão registrada, degrada para omitir (ADR-04). */
-  #effectivePolicy(): SessionIdPolicy {
-    if (this.config.sessionIdPolicy !== 'pass-and-exclude') return this.config.sessionIdPolicy
-    return this.#exclusionRegistered ? this.config.sessionIdPolicy : 'omit'
+  #effectivePolicy(config: BtwConfig): SessionIdPolicy {
+    if (config.sessionIdPolicy !== 'pass-and-exclude') return config.sessionIdPolicy
+    return this.#exclusionRegistered ? config.sessionIdPolicy : 'omit'
+  }
+
+  /**
+   * Tabela de override de preços do snapshot de config dado (volátil): normaliza
+   * uma vez por identidade do `pricingOverride` e avisa os problemas no load.
+   * @param config - snapshot do pedido efetivo.
+   * @returns a tabela normalizada (ou `undefined` sem override).
+   */
+  #priceTable(config: BtwConfig): PriceTable | undefined {
+    const raw = config.cost.pricingOverride
+    if (raw === this.#priceOverrideSource) return this.#priceOverride
+    this.#priceOverrideSource = raw
+    if (raw === undefined) {
+      this.#priceOverride = undefined
+      return undefined
+    }
+    const normalized = normalizePriceOverride(raw)
+    this.#priceOverride = normalized.table
+    if (normalized.problems.length > 0) {
+      this.#warn(`[dsh-btw] cost.pricingOverride: ${oneLine(normalized.problems.join('; '), 160)}`)
+    }
+    return this.#priceOverride
   }
 
   /**
@@ -700,9 +746,9 @@ export class BtwCore {
    * @param watchdog - watchdog desta pergunta (indefinido antes de armar).
    * @returns o chunk `error` terminal.
    */
-  #terminalAbort(watchdog: Watchdog | undefined): ErrorChunk {
+  #terminalAbort(watchdog: Watchdog | undefined, config: BtwConfig): ErrorChunk {
     if (watchdog?.expired === true) {
-      const seconds = Math.max(1, Math.round(this.config.limits.watchdogMs / 1000))
+      const seconds = Math.max(1, Math.round(config.limits.watchdogMs / 1000))
       return errorChunk(
         'btw/provider',
         `A resposta excedeu o limite de tempo (watchdog de ${seconds} s).`,
@@ -738,13 +784,14 @@ export class BtwCore {
   }
 
   /** Converte `TokenUsage` real em `BtwUsage` (hit-rate + custo quando mostrado). */
-  #toUsage(usage: TokenUsage, route: { readonly provider: string; readonly model: string }): BtwUsage {
-    const costUsd = this.config.cost.show
+  #toUsage(config: BtwConfig, usage: TokenUsage, route: { readonly provider: string; readonly model: string }): BtwUsage {
+    const priceOverride = this.#priceTable(config)
+    const costUsd = config.cost.show
       ? estimateCost(
         usage,
         route,
         this.#now(),
-        this.#priceOverride === undefined ? undefined : { pricingOverride: this.#priceOverride },
+        priceOverride === undefined ? undefined : { pricingOverride: priceOverride },
       )
       : null
     return Object.freeze({
@@ -765,7 +812,7 @@ export class BtwCore {
     const options = input.built.options
     const usage = input.usage === undefined
       ? undefined
-      : this.#toUsage(input.usage, { provider: options.provider, model: options.model })
+      : this.#toUsage(input.config, input.usage, { provider: options.provider, model: options.model })
     const exchange: BtwExchange = Object.freeze({
       id: input.exchangeId,
       question: input.question,
@@ -807,8 +854,8 @@ export class BtwCore {
           header.config,
           input.signal,
           controls => applySideControls(controls, {
-            maxTokens: this.config.model.maxTokens,
-            sideEffort: this.config.model.sideEffort,
+            maxTokens: input.config.model.maxTokens,
+            sideEffort: input.config.model.sideEffort,
           }),
         )
       } catch (error) {
@@ -885,7 +932,7 @@ export class BtwCore {
         question: input.question,
         sideHistory: input.sideHistory,
         inflight: summary,
-        config: this.#sideConfig,
+        config: input.sideConfig,
         signal: input.signal,
       })
     } catch (error) {
@@ -919,7 +966,7 @@ export class BtwCore {
     let usage: TokenUsage | undefined
     let finish: FinishReason | undefined
     let budgetTruncated = false
-    const budget = new AnswerBudget(this.config.limits.maxAnswerBytes)
+    const budget = new AnswerBudget(input.config.limits.maxAnswerBytes)
     try {
       for await (const chunk of stream) {
         if (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') {

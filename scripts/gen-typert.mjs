@@ -177,12 +177,17 @@ function workspaceManifest() {
   }
 }
 
-/** Copia `src/index.ts`, `src/host/` e `src/shared/` para o pacote do workspace. */
+/**
+ * Copia `src/index.ts`, `src/host/`, `src/shared/` e o `vendor/` (schema Cordis
+ * MIT empacotado, importado por caminho relativo pela F3-06) para o pacote do
+ * workspace — o analyzer do gerador precisa resolver o mesmo grafo de módulos.
+ */
 function syncSources(pkgDir) {
   const src = join(pkgDir, 'src')
   cpSync(join(ROOT, 'src', 'index.ts'), join(src, 'index.ts'))
   cpSync(join(ROOT, 'src', 'host'), join(src, 'host'), { recursive: true })
   cpSync(join(ROOT, 'src', 'shared'), join(src, 'shared'), { recursive: true })
+  cpSync(join(ROOT, 'vendor'), join(pkgDir, 'vendor'), { recursive: true })
 }
 
 /** Liga o `node_modules` do repositório (pacotes do checkout via `setup:dev`). */

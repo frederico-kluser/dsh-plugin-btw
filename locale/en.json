@@ -1,6 +1,7 @@
 {
   "meta": {
-    "title": "BTW — side question",
-    "description": "Ephemeral side question: no tools, nothing written to the session, KV-cache prefix preserved."
+    "title": "Side questions (/btw)",
+    "description": "Ask a quick side question about the current conversation without interrupting the agent. Type /btw <question> in the composer (just /btw reopens the last exchange); the answer streams into a card above it. It reuses the conversation's cached prefix, so each question costs one small extra model request; it uses no tools and writes nothing to the session. Follow up (up to 20 exchanges), copy, insert into the draft, or press f to continue in a sub-agent that can use tools but cannot ask for approvals. Exchanges stay in memory by default. With the plugin off, /btw … is sent to the model as an ordinary message.",
+    "detail": "docs/DETAIL.md"
   }
 }

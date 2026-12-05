@@ -57,15 +57,22 @@ export type AcquireVerdict = AcquiredSlot | Refusal
  * sem fila (`busy` é imediato). `release()` é idempotente por ticket.
  */
 export class LimitsGuard {
-  readonly #limits: BtwConfig['limits']
+  readonly #limits: BtwConfig['limits'] | (() => BtwConfig['limits'])
   readonly #slots = new Map<string, Set<object>>()
   #active = 0
 
   /**
-   * @param limits - bloco `limits` já resolvido por `resolveConfig`.
+   * @param limits - bloco `limits` já resolvido por `resolveConfig` **ou** um
+   *   getter (F3-06: o núcleo passa `() => this.config.limits`, então os campos
+   *   voláteis valem já na próxima operação, sem remontar o plugin).
    */
-  constructor(limits: BtwConfig['limits']) {
+  constructor(limits: BtwConfig['limits'] | (() => BtwConfig['limits'])) {
     this.#limits = limits
+  }
+
+  /** Bloco `limits` atual (lido por chamada quando o argumento é um getter). */
+  #current(): BtwConfig['limits'] {
+    return typeof this.#limits === 'function' ? this.#limits() : this.#limits
   }
 
   /**
@@ -78,7 +85,7 @@ export class LimitsGuard {
     if (typeof question !== 'string' || question.trim() === '') {
       return { ok: false, code: 'btw/invalid-request', message: 'a pergunta lateral está vazia', retryable: false }
     }
-    const max = this.#limits.maxQuestionChars
+    const max = this.#current().maxQuestionChars
     if (question.length > max) {
       return {
         ok: false,
@@ -97,7 +104,8 @@ export class LimitsGuard {
    * @returns o *slot* (com `release`) ou a recusa imediata (sem fila).
    */
   acquire(sessionId: string): AcquireVerdict {
-    if (this.activeCount(sessionId) >= this.#limits.maxActivePerSession) {
+    const limits = this.#current()
+    if (this.activeCount(sessionId) >= limits.maxActivePerSession) {
       return {
         ok: false,
         code: 'btw/busy',
@@ -106,7 +114,7 @@ export class LimitsGuard {
         scope: 'session',
       }
     }
-    if (this.#active >= this.#limits.maxActiveGlobal) {
+    if (this.#active >= limits.maxActiveGlobal) {
       return {
         ok: false,
         code: 'btw/busy',
