@@ -220,7 +220,9 @@ export default async function run(h) {
     `antes=${JSON.stringify(boxBefore)} foco=${JSON.stringify(boxFocused)} cliqueAcertou=${announced !== false}`,
   )
 
+  // Base nova: o aviso da cópia acima da barra já mudou a altura (esperado).
   const followField = page.locator(SEL.tid('btw-followup')).first()
+  const boxBeforeField = await cardBox()
   await followField.click()
   const hintInField = await hintVisibility()
   const boxInField = await cardBox()
@@ -231,8 +233,8 @@ export default async function run(h) {
     && document.activeElement?.tagName === 'BUTTON')
   h.check(
     'followup/fu7b: dica de teclas escondida no campo de follow-up e visível com foco de teclado num botão, sem mover o cartão',
-    hintInField === 'hidden' && hintOnButton === 'visible' && activeInCard && sameBox(boxBefore, boxInField) && sameBox(boxBefore, boxOnButton),
-    `campo=${hintInField} botão=${hintOnButton} focoNoCartão=${activeInCard} caixas=${JSON.stringify([boxInField, boxOnButton])}`,
+    hintInField === 'hidden' && hintOnButton === 'visible' && activeInCard && sameBox(boxBeforeField, boxInField) && sameBox(boxBeforeField, boxOnButton),
+    `campo=${hintInField} botão=${hintOnButton} focoNoCartão=${activeInCard} caixas=${JSON.stringify([boxBeforeField, boxInField, boxOnButton])}`,
   )
 
   await composer.focus()
