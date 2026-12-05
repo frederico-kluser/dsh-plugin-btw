@@ -103,7 +103,7 @@ interface E2eCase {
 const created: string[] = []
 
 /** Garante que o arquivo só executa com o runner. */
-function env(): { dshRoot: string; work: string } {
+function requireEnv(): { dshRoot: string; work: string } {
   assert.equal(SKIP_REASON, false)
   return { dshRoot: DSH_ROOT as string, work: WORK as string }
 }
@@ -116,7 +116,7 @@ function env(): { dshRoot: string; work: string } {
  * @returns o caso.
  */
 function newCase(name: string, withSidecar = true): E2eCase {
-  const { dshRoot, work } = env()
+  const { dshRoot, work } = requireEnv()
   const dir = join(work, name)
   rmSync(dir, { recursive: true, force: true })
   const { home, ws } = prepareCase(dir)
@@ -131,7 +131,7 @@ function newCase(name: string, withSidecar = true): E2eCase {
  * @returns o id da sessão e o resultado bruto da invocação.
  */
 function startSession(e2eCase: E2eCase): { sessionId: string; run: ReturnType<typeof runDsh> } {
-  const { dshRoot } = env()
+  const { dshRoot } = requireEnv()
   const run = runDsh({
     dshRoot,
     home: e2eCase.home,
@@ -211,7 +211,7 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
   })
 
   it('E1: --dump-config lista o mock, o dsh-btw-sidecar e o probe', () => {
-    const { dshRoot } = env()
+    const { dshRoot } = requireEnv()
     const e2eCase = dumpCase.value as E2eCase
     const dump = dumpConfig({ dshRoot, home: e2eCase.home, cwd: e2eCase.ws, patch: e2eCase.overlay })
     assert.equal(dump.status, 0, `--dump-config saiu com ${dump.status}: ${dump.stderr}`)
@@ -234,14 +234,14 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
 
     // G3/G8: o env passado ao filho NÃO pode conter chave alguma — e o filtro
     // tem de remover chaves mesmo que o chamador as tenha no ambiente.
-    const { dshRoot } = env()
-    const env = childEnv({ home: e2eCase.home, dshRoot })
-    assert.equal(env.DSH_HOME, e2eCase.home)
-    assert.equal(env.DSH_PERMISSION_MODE, 'danger-full-access')
-    for (const key of Object.keys(env)) {
+    const { dshRoot } = requireEnv()
+    const childEnvironment = childEnv({ home: e2eCase.home, dshRoot })
+    assert.equal(childEnvironment.DSH_HOME, e2eCase.home)
+    assert.equal(childEnvironment.DSH_PERMISSION_MODE, 'danger-full-access')
+    for (const key of Object.keys(childEnvironment)) {
       assert.ok(!/API_KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i.test(key), `env do filho contém ${key} (G3)`)
     }
-    assert.ok(!('DEEPSEEK_API_KEY' in env), 'DEEPSEEK_API_KEY não pode ser herdada (G8)')
+    assert.ok(!('DEEPSEEK_API_KEY' in childEnvironment), 'DEEPSEEK_API_KEY não pode ser herdada (G8)')
     const synthetic = cleanEnv({ ...process.env, DEEPSEEK_API_KEY: 'sk-e2e', GITHUB_TOKEN: 'e2e', OPENROUTER_API_KEY: 'e2e' })
     assert.equal(synthetic.DEEPSEEK_API_KEY, undefined, 'cleanEnv não removeu DEEPSEEK_API_KEY')
     assert.equal(synthetic.GITHUB_TOKEN, undefined, 'cleanEnv não removeu GITHUB_TOKEN')
@@ -251,7 +251,7 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
 
   it('E3: --session-id + E2E_BTW_ASK ⇒ resposta, usage e zero-escrita (R2)', () => {
     const e2eCase = askCase.value as E2eCase
-    const { dshRoot } = env()
+    const { dshRoot } = requireEnv()
     assert.notEqual(askCase.sessionId, undefined, 'E2 precisa rodar antes do E3')
     const run = runDsh({
       dshRoot,
@@ -271,7 +271,7 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
   it('E4: mundo do pai idêntico ao controle E2E_BTW_SKIP (0 command/*, 0 session-log-deepseek/*, 1 sessão)', () => {
     const ask = askCase.value as E2eCase
     const control = newCase('e4-control')
-    const { dshRoot } = env()
+    const { dshRoot } = requireEnv()
     const warmed = startSession(control)
     const skippedRun = runDsh({
       dshRoot,
@@ -305,7 +305,7 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
 
   it('E5: E2E_BTW_ABORT cancela em < 1 s, sem done, e o pai conclui', () => {
     const abortCase = newCase('e5-abort')
-    const { dshRoot } = env()
+    const { dshRoot } = requireEnv()
     const warmed = startSession(abortCase)
     const run = runDsh({
       dshRoot,
@@ -339,7 +339,7 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
 
   it('E6: E2E_BTW_429 vira erro btw/* tipado sem derrubar o pai', () => {
     const rateCase = newCase('e6-rate-limit')
-    const { dshRoot } = env()
+    const { dshRoot } = requireEnv()
     const warmed = startSession(rateCase)
     const run = runDsh({
       dshRoot,
@@ -364,7 +364,7 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
   })
 
   it('E7: pacote distribuído via dsh.bundle.patch (pnpm pack + dsh plugin add) passa E1–E3', () => {
-    const { dshRoot } = env()
+    const { dshRoot } = requireEnv()
     const bundleCase = newCase('e7-bundle', false)
     // 1. Pacote limpo e sem node_modules.
     const pkgRoot = join(bundleCase.dir, 'pkg')
