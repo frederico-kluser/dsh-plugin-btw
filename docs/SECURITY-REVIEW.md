@@ -218,6 +218,17 @@ Crítico/Alto foi encontrado; os dois Médios foram corrigidos nesta revisão.
 - Auditoria (`DSH_SECURITY_AUDIT=1 pnpm run test:security:audit`): `pnpm audit --prod` ⇒
   **high=0 / critical=0**; auditoria completa (dev) relatada como informativa.
 
+### Lacuna declarada (G11) — prova de renderização real no DOM do DSH
+
+O corpus ampliado é validado por três oráculos independentes (reparse mdast, renderizador
+pior-caso no jsdom e `marked`) e por L1–L4 sobre a saída do sanitizador; o cartão completo é
+exercitado em jsdom com a Factory de Markdown registrando o texto entregue. A prova de
+renderização **REAL** — uma imagem remota do corpus disparando (ou não) requisição no DOM do DSH —
+é a fase `xss-corpus` do E2E de **F5-02**, que ainda não existe (a infraestrutura de E2E de browser
+foi mesclada na F2-08, sem essa fase). **K9 só fecha no F5-RC**, quando o E2E de F5-02 iterar pelos
+mesmos `id` do corpus. O que já está provado: o renderizador recebe Markdown pré-sanitizado sem nós
+`image`/`html` e sem URL fora de `http(s)`/`mailto` (S1), e o E2E herda o mesmo corpus.
+
 ## 10. Como reexecutar
 
 ```bash
