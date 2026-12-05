@@ -114,7 +114,7 @@ toca a captura do cliente:
  "arch":"x64","kernel":"7.2.2-1-cachyos",
  "cpuModel":"Intel(R) Core(TM) i9-14900HX","cpus":32,"totalMemMiB":31786,
  "load":[1.92,2.67,2.72],"loadPerCpu":0.06,"maxLoad":2,"allowBusy":false,
- "dsh":{"checkout":"/home/ondokai/Projects/deepseek-harness",
+ "dsh":{"checkout":"<DSH_CHECKOUT>",
    "version":"0.2.3-alpha.3",
    "describe":"dsh-v0.2.3-alpha.3-1-gb6fb083065",
    "commit":"b6fb083065d74dad05538035c46b1600a8235760","built":true},
@@ -125,7 +125,7 @@ toca a captura do cliente:
  "arch":"x64","kernel":"7.2.2-1-cachyos",
  "cpuModel":"Intel(R) Core(TM) i9-14900HX","cpus":32,"totalMemMiB":31786,
  "load":[1.88,2.87,2.93],"loadPerCpu":0.05875,"maxLoad":2,"allowBusy":false,
- "dsh":{"checkout":"/home/ondokai/Projects/deepseek-harness",
+ "dsh":{"checkout":"<DSH_CHECKOUT>",
    "version":"0.2.3-alpha.3",
    "describe":"dsh-v0.2.3-alpha.3-1-gb6fb083065",
    "commit":"b6fb083065d74dad05538035c46b1600a8235760","built":true},
@@ -364,7 +364,7 @@ DSH_CHECKOUT=… E2E_ALLOW_ANY_ROOT=1 E2E_ROOT=/tmp/f5-05-e2e \
 sem `DSH_CHECKOUT` buildado, com `loadavg` > 2,0 ou com build concorrente. O
 relatório JSON da camada E vai para `OUT_DIR/transport-latency.json` (só
 métricas, sem URL/token). A camada E usa `scripts/e2e/with-server.sh`, então
-`E2E_ROOT` fora de `/Volumes/Ext2TB` exige `E2E_ALLOW_ANY_ROOT=1` fora do Mac.
+`E2E_ROOT` fora do diretório de estado padrão exige `E2E_ALLOW_ANY_ROOT=1`.
 
 ## 9. Política
 

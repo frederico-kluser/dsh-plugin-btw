@@ -3,7 +3,7 @@
 > **Medido no Mac mini** (ROADMAP §1.4/G1: editar no Acer, executar no Mac).
 > Este documento é a fonte humana da matriz; a fonte executável é
 > `scripts/compat/matrix.json` e os resultados estão em
-> `/Volumes/Ext2TB/State/dsh-plugin-btw/compat/results/<tag>.json`.
+> `<state>/compat/results/<tag>.json` (diretório de estado do runner).
 > O bloco entre `<!-- compat:matrix:start/end -->` é **gerado** por
 > `node scripts/compat/test-compat.mjs run` — não edite à mão.
 
@@ -27,7 +27,7 @@ Plano de medição (K7 / N3, ROADMAP §7.6 e §7.3):
   não há UI Web).
 - O **checkout principal do DSH nunca é alterado**: ele só serve a tag em que
   já está (hoje `dsh-v0.2.3-alpha.3`, já buildado); as demais tags rodam em
-  `git worktree` próprias sob `/Volumes/Ext2TB/Projects/deepseek-harness.worktrees/`.
+  `git worktree` próprias sob `<checkout>.worktrees/`.
   O runner prova `HEAD`, contagem de `git status --porcelain` e mtime/size de
   `apps/cli/lib/bin.js` idênticos antes×depois.
 
@@ -162,7 +162,7 @@ condicional por React 18/19 é feito (fora do escopo; registrado como proposta).
 
 ## 5. Como reproduzir (Mac mini)
 
-Tudo no HD externo (`TMPDIR=/Volumes/Ext2TB/tmp`), **um build por vez**
+Tudo no HD externo do Mac (`TMPDIR` apontando para o volume externo), **um build por vez**
 (o build do DSH usa até ~8 GiB de heap) e sem VMs ligadas:
 
 ```bash
@@ -182,13 +182,13 @@ node scripts/compat/k7.mjs; echo "k7=$?"
 # 3) suíte pura da faixa (sem DSH, segura no CI) + check:all
 node scripts/compat/test-compat.mjs preflight
 pnpm run test:compat:range
-DSH_CHECKOUT=/Volumes/Ext2TB/Projects/deepseek-harness pnpm run check:all
+DSH_CHECKOUT=<checkout-do-DSH> pnpm run check:all
 ```
 
 Worktrees: `node scripts/compat/worktree.mjs list` (o principal + as tags).
 Remover uma worktree criada por esta tarefa: `node scripts/compat/worktree.mjs remove <tag>`
 (só atua sob `worktreeRoot`; nunca no principal). Estado/resultados em
-`/Volumes/Ext2TB/State/dsh-plugin-btw/compat/` (logs TAP em `logs/<tag>/`).
+`<state>/compat/` (logs TAP em `logs/<tag>/`).
 
 ## 6. Política para novas tags
 
