@@ -232,7 +232,9 @@ Códigos estáveis (`BtwErrorCode`): `btw/no-header`, `btw/subagent-unsupported`
 - `btw/busy`/`btw/too-long`: erros de uso (§9), não são “problema de rede”;
 - se a F4-03 estiver integrada, o stream pode trazer chunks `status` (ex.:
   `{ retrying: … }`) antes do terminal: use-os para mostrar o estado, não para
-  decidir retry;
+  decidir retry; o chunk de erro pode então trazer também `reason` (ex.:
+  `'rate-limit'`) — mostre-o como detalhe do diagnóstico, sem mudar a decisão de
+  retry (que continua sendo do Host + botão manual);
 - sempre mostre `code` + `message` e um botão **manual** de nova tentativa.
 
 ## 8. O que NÃO fazer

@@ -269,6 +269,11 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
   })
 
   it('E4: mundo do pai idêntico ao controle E2E_BTW_SKIP (0 command/*, 0 session-log-deepseek/*, 1 sessão)', () => {
+    // Nota de decisão: `test/helpers/diff-session.ts` é o oráculo do kit para
+    // uma composição VIVA (`snapshotWorld`/`eventsOf` recebem um `Session`);
+    // aqui o headless roda em processo FILHO, então o mesmo oráculo é aplicado
+    // sobre o JSONL persistido (sequência de tipos + contagens), com o controle
+    // `E2E_BTW_SKIP` num home novo — nenhum filtro genérico, nenhum mascaramento.
     const ask = askCase.value as E2eCase
     const control = newCase('e4-control')
     const { dshRoot } = requireEnv()
@@ -388,7 +393,13 @@ describe('F4-05 E2E headless keyless do ctx.btw (E1–E7)', { skip: SKIP_REASON 
     assert.ok(linked.includes('@deepseek-ai/dsh-typert-protocol'), `symlinks insuficientes: ${JSON.stringify(linked)}`)
     // 3. Instala no perfil headless; a camada `dsh.bundle.patch` o monta.
     const spec = INSTALL_SPEC ?? `link:${packageDir}`
-    const install = spawnSync(process.execPath, [DSH_BIN, 'plugin', '--profile', 'headless', 'add', spec], {
+    const installArgs = INSTALL_SPEC === undefined
+      // `--offline` (repassado ao pnpm) prova que o E7 não depende de registro:
+      // o `link:` é local e o único pacote remoto referenciado (zod) já está no
+      // store do pnpm da instalação do plugin.
+      ? [DSH_BIN, 'plugin', '--profile', 'headless', 'add', '--offline', spec]
+      : [DSH_BIN, 'plugin', '--profile', 'headless', 'add', spec]
+    const install = spawnSync(process.execPath, installArgs, {
       cwd: bundleCase.ws,
       env: childEnv({ home: bundleCase.home, dshRoot }),
       encoding: 'utf8',
