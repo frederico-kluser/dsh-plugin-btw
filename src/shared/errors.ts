@@ -9,7 +9,7 @@
  * UI e podem acabar em log).
  */
 
-import type { BtwChunk, BtwErrorCode, BtwStatus } from './wire.ts'
+import type { BtwChunk, BtwErrorCode, BtwFailureReason, BtwStatus } from './wire.ts'
 import { BTW_ERROR_CODES } from './wire.ts'
 
 export { BTW_ERROR_CODES }
@@ -102,14 +102,42 @@ export const BTW_PROMOTE_REASONS = [
 export type BtwPromoteReason = (typeof BTW_PROMOTE_REASONS)[number]
 
 /**
+ * Campos ADITIVOS do chunk `error` (F4-03): motivo estável, status HTTP e
+ * `Retry-After` do provedor quando há. Tudo opcional — um Host antigo os omite
+ * e um cliente antigo os ignora.
+ */
+export interface BtwErrorChunkExtras {
+  /** Motivo estável do catálogo (`BtwFailureReason`). */
+  readonly reason?: BtwFailureReason
+  /** Status HTTP observado na falha. */
+  readonly httpStatus?: number
+  /** `Retry-After` do provedor em ms (para a UI mostrar a espera restante). */
+  readonly retryAfterMs?: number
+}
+
+/**
  * Monta o chunk terminal `error` (JSON-only, congelado).
  * @param code - código estável do fio.
  * @param message - mensagem acionável (a UI a exibe como está).
  * @param retryable - se repetir a pergunta faz sentido (padrão `false`).
+ * @param extras - `reason`/`httpStatus`/`retryAfterMs` (F4-03; ausentes = omitidos).
  * @returns o chunk `error` pronto para o gerador.
  */
-export function errorChunk(code: BtwErrorCode, message: string, retryable = false): BtwErrorChunk {
-  return Object.freeze({ kind: 'error' as const, code, message, retryable })
+export function errorChunk(
+  code: BtwErrorCode,
+  message: string,
+  retryable = false,
+  extras: BtwErrorChunkExtras = {},
+): BtwErrorChunk {
+  return Object.freeze({
+    kind: 'error' as const,
+    code,
+    message,
+    retryable,
+    ...extras.reason === undefined ? {} : { reason: extras.reason },
+    ...extras.httpStatus === undefined ? {} : { httpStatus: extras.httpStatus },
+    ...extras.retryAfterMs === undefined ? {} : { retryAfterMs: extras.retryAfterMs },
+  })
 }
 
 /** Teto padrão de uma linha de diagnóstico/mensagem de erro (chars). */

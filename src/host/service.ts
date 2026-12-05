@@ -13,8 +13,12 @@
  * (`limits.watchdogMs`) e limpeza total no `dispose()`.
  *
  * Contratos para as tarefas seguintes:
- * - F4-03 liga `deps.onRetry` ao indicador de espera (o hook é a única
- *   superfície daqui; a fila/indicador de verdade é da F4-03, RC-06);
+ * - F4-03 (esta tarefa) emite `status{retrying}` antes de cada espera,
+ *   `status{waiting}` no silêncio do provedor (`withStallTicks`), o terminal
+ *   `first-chunk-timeout` sem retry automático e o catálogo de `reason`/
+ *   `httpStatus`/`retryAfterMs` em todo `error`; a FILA (`status{queued}`, RC-06)
+ *   continua NÃO existindo: a admissão da F1-08 recusa `btw/busy` na hora;
+ * - `deps.onRetry` continua a superfície de diagnóstico (1 chamada por espera);
  * - F2-01 compõe o serviço Cordis `ctx.btw` sobre a MESMA instância e o mesmo
  *   gerador (sem transporte);
  * - F3-01 liga `onExchangeDone` ao *store* do fio lateral e relê
@@ -47,8 +51,9 @@ import type { InflightSummary } from './inflight.ts'
 import { estimateCost, hitRatio, normalizePriceOverride } from './cost.ts'
 import type { PriceTable } from './cost.ts'
 import { AnswerBudget, LimitsGuard } from './limits.ts'
-import { classifyFailure, decideRetry } from './retry.ts'
+import { decideRetry, retryAllowance } from './retry.ts'
 import type { RetryPolicyLike } from './retry.ts'
+import { FirstChunkTimeoutError, describeFailure, statusChunk, withStallTicks } from './errors.ts'
 import { armWatchdog, realScheduler } from './watchdog.ts'
 import type { Scheduler, Watchdog } from './watchdog.ts'
 import { buildSideRequest, BtwBuildError } from './request-builder.ts'
@@ -290,7 +295,8 @@ function failureOf(error: unknown): AttemptFailure | undefined {
 /**
  * Monta o chunk terminal de uma tentativa falha: falhas INTERNAS com código de
  * fio explícito (`btwCode`, ex.: `btw/compat`/`btw/internal` do serviço) vencem
- * o mapa; todas as demais passam por `classifyFailure` (tabela total da F1-08).
+ * o mapa; todas as demais passam por `describeFailure` (tabela total da F1-08 +
+ * `reason`/`httpStatus`/`retryAfterMs` da F4-03).
  * @param failure - a falha crua da tentativa.
  * @returns o chunk `error` pronto.
  */
@@ -298,8 +304,12 @@ function failureChunk(failure: AttemptFailure): ErrorChunk {
   if (failure.btwCode !== undefined) {
     return errorChunk(failure.btwCode, oneLine(failure.message), failure.retryable ?? false)
   }
-  const classified = classifyFailure(failure)
-  return errorChunk(classified.code, classified.message, classified.retryable)
+  const described = describeFailure(failure)
+  return errorChunk(described.code, described.message, described.retryable, {
+    ...described.reason === undefined ? {} : { reason: described.reason },
+    ...described.httpStatus === undefined ? {} : { httpStatus: described.httpStatus },
+    ...described.retryAfterMs === undefined ? {} : { retryAfterMs: described.retryAfterMs },
+  })
 }
 
 /** Soma dois contadores opcionais de `TokenUsage`. */
@@ -696,7 +706,9 @@ export class BtwCore {
         if (outcome.kind === 'completed') {
           const toolAttempt = outcome.toolAttempt || outcome.finish?.kind === 'tool-calls'
           if (!outcome.contentEmitted && !toolAttempt && outcome.finish?.kind !== 'max-tokens') {
-            yield errorChunk('btw/provider', 'the provider returned an empty answer', true)
+            yield errorChunk('btw/provider', 'the provider returned an empty answer', true, {
+              reason: 'empty-response',
+            })
             return
           }
           const degraded: DegradedReason | undefined = toolAttempt
@@ -736,6 +748,18 @@ export class BtwCore {
           yield combined.aborted ? this.#terminalAbort(watchdog, config) : failureChunk(outcome.failure)
           return
         }
+        // F4-03 (a): status VISÍVEL antes de dormir — `attempt` é o número da
+        // REPETIÇÃO (1 = 1.º retry; o 1.º pedido não emite status) e
+        // `maxAttempts` é o teto EFETIVO (teto próprio da F1-08 em `always`).
+        const described = describeFailure(outcome.failure)
+        yield statusChunk({
+          state: 'retrying',
+          attempt: retriesDone + 1,
+          maxAttempts: retryAllowance(policy),
+          retryAfterMs: verdict.delayMs,
+          ...described.reason === undefined ? {} : { reason: described.reason },
+          ...described.httpStatus === undefined ? {} : { httpStatus: described.httpStatus },
+        })
         this.#onRetry?.({ attempt: retriesDone + 2, delayMs: verdict.delayMs, code: outcome.failure.code })
         const slept = await this.#scheduler.sleep(verdict.delayMs, combined)
         if (!slept) {
@@ -802,6 +826,7 @@ export class BtwCore {
         'btw/provider',
         `A resposta excedeu o limite de tempo (watchdog de ${seconds} s).`,
         true,
+        { reason: 'timeout' },
       )
     }
     return errorChunk('btw/aborted', 'the side question was aborted', false)
@@ -1052,9 +1077,9 @@ export class BtwCore {
       }
     }
 
-    let stream: AsyncIterable<StreamChunk>
+    let source: AsyncIterable<StreamChunk>
     try {
-      stream = this.#streamSide(prepared, built.options)
+      source = this.#streamSide(prepared, built.options)
     } catch (error) {
       return {
         kind: 'failed',
@@ -1071,9 +1096,26 @@ export class BtwCore {
     let usage: TokenUsage | undefined
     let finish: FinishReason | undefined
     let budgetTruncated = false
+    /** F4-03 (b): o relógio de 1.º chunk estourou nesta tentativa (sem retry). */
+    let firstChunkTimedOut = false
     const budget = new AnswerBudget(input.config.limits.maxAnswerBytes)
     try {
-      for await (const chunk of stream) {
+      for await (const event of withStallTicks(source, this.#scheduler, input.config.resilience)) {
+        if (event.kind === 'tick') {
+          // Silêncio do provedor (keep-alive do SSE zera o idle timeout do
+          // adaptador): o relógio próprio avisa a UI com `waiting` e o tempo
+          // decorrido; não retenta, não conta como conteúdo.
+          yield statusChunk({ state: 'waiting', elapsedMs: event.elapsedMs })
+          continue
+        }
+        if (event.kind === 'timeout') {
+          // Aborta a tentativa (o abort chega ao adaptador) e termina SEM
+          // retry automático: `policy` fica indefinido no retorno abaixo.
+          firstChunkTimedOut = true
+          input.controller.abort()
+          break
+        }
+        const chunk = event.chunk
         if (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') {
           const pushed = budget.push(chunk.text)
           if (pushed.text !== '') {
@@ -1125,7 +1167,7 @@ export class BtwCore {
     } catch (error) {
       // O adapter do DSH normaliza falhas em `finish`, mas o seam é injetável:
       // exceção só vira falha se não for o abort que NÓS disparamos.
-      if (!toolAttempt && !budgetTruncated && !input.signal.aborted) {
+      if (!toolAttempt && !budgetTruncated && !firstChunkTimedOut && !input.signal.aborted) {
         return {
           kind: 'failed',
           failure: failureOf(error) ?? { code: 'btw/internal', message: messageOf(error) },
@@ -1133,6 +1175,18 @@ export class BtwCore {
           policy,
           ...usage === undefined ? {} : { usage },
         }
+      }
+    }
+
+    if (firstChunkTimedOut) {
+      // Terminal `first-chunk-timeout`: o código interno é reconhecido por
+      // `describeFailure` (reason `first-chunk-timeout`, retryable) e o laço de
+      // retry NÃO continua (sem `policy`).
+      const timeoutError = new FirstChunkTimeoutError(input.config.resilience.firstChunkTimeoutMs)
+      return {
+        kind: 'failed',
+        failure: failureOf(timeoutError) ?? { code: 'FIRST_CHUNK_TIMEOUT', message: timeoutError.message },
+        contentEmitted: false,
       }
     }
 
@@ -1174,7 +1228,9 @@ export class BtwCore {
     if (!contentEmitted && !toolAttempt && finishKind !== 'max-tokens') {
       return {
         kind: 'refused',
-        chunk: errorChunk('btw/provider', 'the provider returned an empty answer', true),
+        chunk: errorChunk('btw/provider', 'the provider returned an empty answer', true, {
+          reason: 'empty-response',
+        }),
       }
     }
     return {

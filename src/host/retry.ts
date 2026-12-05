@@ -246,6 +246,25 @@ export function classifyFailure(failure: FailureLike): ClassifiedFailure {
       message: 'Limite de requisições/concorrência do provedor (429); aguarde e tente de novo.',
     }
   }
+  // ⚑ F4-03: `HTTP_408` é o único 4xx TRANSITÓRIO (a F1-08 tratava todo
+  // `HTTP_4xx` como pedido inválido): timeout do cliente/gateway, retentável.
+  if (code === 'HTTP_408') {
+    return {
+      code: 'btw/provider',
+      retryable: true,
+      message: 'O provedor não respondeu a tempo (408); tente de novo.',
+    }
+  }
+  // F4-03: código INTERNO do relógio de 1.º chunk (`FirstChunkTimeoutError`).
+  // Falha de provedor (não é bug do plugin) e o retry MANUAL faz sentido; o
+  // laço não retenta automaticamente porque o código não está na ALLOWLIST.
+  if (code === 'FIRST_CHUNK_TIMEOUT') {
+    return {
+      code: 'btw/provider',
+      retryable: true,
+      message: 'O provedor não enviou o primeiro trecho de conteúdo a tempo; tente de novo.',
+    }
+  }
   if (TRANSIENT_PROVIDER_SET.has(code) || HTTP_SERVER_ERROR.test(code)) {
     return {
       code: 'btw/provider',
@@ -304,6 +323,20 @@ function localDelayMs(policy: RetryPolicyLike, retry: number, random: () => numb
 }
 
 /**
+ * Número de repetições EFETIVAS autorizadas pela política, já limitado ao teto
+ * próprio {@link SIDE_RETRY_CEILING}. É a fonte ÚNICA de `maxAttempts` do chunk
+ * `status` (F4-03) e da decisão de {@link decideRetry} — modo `always` também
+ * respeita o teto (não existe 2.º teto nem config `resilience.maxRetriesCap`).
+ * @param policy - política resolvida do provedor.
+ * @returns o teto de repetições (inteiro ≥ 0).
+ */
+export function retryAllowance(policy: RetryPolicyLike): number {
+  return policy.mode === 'always'
+    ? SIDE_RETRY_CEILING
+    : Math.min(policy.maxRetries ?? 0, SIDE_RETRY_CEILING)
+}
+
+/**
  * Decide se a tentativa falha pode ser repetida automaticamente, nesta ordem:
  * abortado ⇒ não; conteúdo já emitido ⇒ não; fora da ALLOWLIST (ou fora de
  * `retryableCodes` no modo `normal`) ⇒ não; retries esgotados (teto próprio)
@@ -328,9 +361,7 @@ export function decideRetry(input: {
   if (policy.mode === 'normal' && !(policy.retryableCodes ?? []).includes(code)) {
     return { retry: false, reason: 'non-retryable' }
   }
-  const allowance = policy.mode === 'always'
-    ? SIDE_RETRY_CEILING
-    : Math.min(policy.maxRetries ?? 0, SIDE_RETRY_CEILING)
+  const allowance = retryAllowance(policy)
   if (input.retriesDone >= allowance) return { retry: false, reason: 'exhausted' }
 
   const requestedDelay = failure.providerRetryAfterMs

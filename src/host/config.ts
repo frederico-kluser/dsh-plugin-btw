@@ -74,6 +74,11 @@ export interface BtwPluginConfig {
     readonly maxActiveGlobal: number
     readonly watchdogMs: number
   }>
+  readonly resilience: Volatile<{
+    readonly stalledNoticeMs: number
+    readonly stalledRepeatMs: number
+    readonly firstChunkTimeoutMs: number
+  }>
   readonly model: Volatile<{
     readonly sideEffort: string
     readonly maxTokens: number
@@ -137,10 +142,11 @@ const pricingSchema = z.object({
  * modificadores: tipo → faixas → `.default()` (sempre da tabela §5.4) →
  * `.description()` (inglês: aparece nos formulários) → `.volatile()`.
  *
- * Voláteis: `enabled`, `history`, `limits`, `model`, `suffixFraming`,
- * `expanded`, `promotion`, `allowSubagentSessions`, `cost` — são lidos a cada
- * operação. Ordinários (`persistence`, `privateJsonl`, `sessionIdPolicy`,
- * `fallbackCommand`) exigem remontagem e são registrados no construtor.
+ * Voláteis: `enabled`, `history`, `limits`, `resilience`, `model`,
+ * `suffixFraming`, `expanded`, `promotion`, `allowSubagentSessions`, `cost` —
+ * são lidos a cada operação. Ordinários (`persistence`, `privateJsonl`,
+ * `sessionIdPolicy`, `fallbackCommand`) exigem remontagem e são registrados no
+ * construtor.
  */
 export const BtwConfigSchema = z.object({
   enabled: z.boolean()
@@ -179,6 +185,17 @@ export const BtwConfigSchema = z.object({
       .default(DEFAULT_BTW_CONFIG.limits.watchdogMs)
       .description('Total time budget of one side question in milliseconds.'),
   }).description('Admission, concurrency and answer-size limits.').volatile(),
+  resilience: z.object({
+    stalledNoticeMs: integer('resilience.stalledNoticeMs')
+      .default(DEFAULT_BTW_CONFIG.resilience.stalledNoticeMs)
+      .description('First "waiting for the provider" notice after this many milliseconds of silence (>= 1000).'),
+    stalledRepeatMs: integer('resilience.stalledRepeatMs')
+      .default(DEFAULT_BTW_CONFIG.resilience.stalledRepeatMs)
+      .description('Repeat the "waiting for the provider" notice every this many milliseconds (>= 1000).'),
+    firstChunkTimeoutMs: integer('resilience.firstChunkTimeoutMs')
+      .default(DEFAULT_BTW_CONFIG.resilience.firstChunkTimeoutMs)
+      .description('Silence ceiling before the first content chunk, in milliseconds: 0 disables it, otherwise >= 5000 and <= limits.watchdogMs; the timeout is reported and never retried automatically.'),
+  }).description('Provider-silence clock: waiting notices and the first-chunk timeout (the provider line idle timeout and limits.watchdogMs still apply).').volatile(),
   model: z.object({
     sideEffort: z.string()
       .pattern(BTW_SIDE_EFFORT_PATTERN)

@@ -28,13 +28,14 @@ test('BTW_STATES = data-btw-state', () => {
 test('BTW_CHUNK_KINDS na ordem do stream', () => {
   assert.deepEqual(
     [...BTW_CHUNK_KINDS],
-    ['accepted', 'reasoning-delta', 'text-delta', 'degraded', 'usage', 'done', 'error'],
+    ['accepted', 'status', 'reasoning-delta', 'text-delta', 'degraded', 'usage', 'done', 'error'],
   )
 })
 
 test('exaustividade de BtwChunk (checada pela compilação)', () => {
   const kinds: Record<BtwChunk['kind'], true> = {
     accepted: true,
+    status: true,
     'reasoning-delta': true,
     'text-delta': true,
     degraded: true,
@@ -48,6 +49,9 @@ test('exaustividade de BtwChunk (checada pela compilação)', () => {
 test('todo BtwChunk é JSON-only (roundtrip idêntico)', () => {
   const samples: BtwChunk[] = [
     { kind: 'accepted', exchangeId: 'ex-1', openTurn: true, route: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { kind: 'status', state: 'retrying', attempt: 2, maxAttempts: 3, retryAfterMs: 1000, reason: 'rate-limit', httpStatus: 429 },
+    { kind: 'status', state: 'queued', position: 1 },
+    { kind: 'status', state: 'waiting', elapsedMs: 8000 },
     { kind: 'reasoning-delta', text: 'pensando' },
     { kind: 'text-delta', text: 'resposta' },
     { kind: 'degraded', reason: 'tool-call-attempt' },
@@ -59,7 +63,7 @@ test('todo BtwChunk é JSON-only (roundtrip idêntico)', () => {
       kind: 'done',
       exchange: { id: 'ex-1', question: 'q?', answer: 'a', at: '2026-12-04T00:00:00Z', openTurn: false },
     },
-    { kind: 'error', code: 'btw/provider', message: 'falhou', retryable: true },
+    { kind: 'error', code: 'btw/provider', message: 'falhou', retryable: true, reason: 'overloaded', httpStatus: 503, retryAfterMs: 250 },
   ]
   for (const sample of samples) assert.deepEqual(JSON.parse(JSON.stringify(sample)), sample)
 })
