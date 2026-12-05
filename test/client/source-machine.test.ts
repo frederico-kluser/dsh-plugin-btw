@@ -174,8 +174,8 @@ interface DriveResult {
   readonly types: readonly string[]
   /** Tipos por chamada de `dispatch` (index 0 = claim do chip, se houver). */
   readonly dispatches: readonly (readonly string[])[]
-  /** Quantos `claim.submit` o harness executou. */
-  readonly asks: number
+  /** Quantos `claim.submit` o harness executou (o Host só é chamado nos não-vazios). */
+  readonly submits: number
 }
 
 /**
@@ -217,7 +217,7 @@ async function drive(draft: string, options: DriveOptions): Promise<DriveResult>
   const machine = new Machine()
   const effects: MachineEffect[] = []
   const dispatches: string[][] = []
-  let asks = 0
+  let submits = 0
   const dispatch = (event: Record<string, unknown>): MachineEffect[] => {
     const list = [...machine.dispatch(event)]
     dispatches.push(list.map((effect) => effect.type))
@@ -280,7 +280,7 @@ async function drive(draft: string, options: DriveOptions): Promise<DriveResult>
       } catch (error) {
         outcome = { kind: 'error', text: error instanceof Error ? error.message : String(error) }
       }
-      asks += 1
+      submits += 1
       queue.push(...dispatch({
         type: 'submit-settled',
         attempt,
@@ -297,7 +297,7 @@ async function drive(draft: string, options: DriveOptions): Promise<DriveResult>
     effects,
     types: effects.map((effect) => effect.type),
     dispatches,
-    asks,
+    submits,
   }
 }
 
@@ -322,7 +322,7 @@ test('W1: `/btw pergunta` sem chip ⇒ adjudicate → begin-submit → commit-dr
   const result = await drive('/btw pergunta', { sources: [rival, harness.source] })
   assert.deepEqual(result.types, ['adjudicate', 'begin-submit', 'commit-draft'])
   assert.equal(result.types.includes('default-sink'), false, 'nada vai ao fluxo de mensagens')
-  assert.equal(result.asks, 1)
+  assert.equal(result.submits, 1)
   assert.equal(harness.remote.asks.length, 1)
   assert.equal(harness.remote.asks[0]?.request.question, 'pergunta')
   assert.equal(noticeOf(result), undefined)
@@ -341,18 +341,18 @@ test('W2: com chip ⇒ begin-submit direto e matchEnter NÃO consultado', { skip
   const result = await drive('/btw pergunta', { chip: true, sources: [watched] })
   assert.deepEqual(result.types, ['begin-submit', 'commit-draft'])
   assert.equal(matchEnterCalls, 0, 'o Enter com chip não passa pelo matchEnter')
-  assert.equal(result.asks, 1)
+  assert.equal(result.submits, 1)
   assert.equal(harness.remote.asks[0]?.request.question, 'pergunta')
 })
 
-test('W3: `/btw` vazio ⇒ reopen + commit-draft, 0 asks', { skip: SKIP }, async () => {
+test('W3: `/btw` vazio ⇒ reopen + commit-draft, 0 asks ao Host', { skip: SKIP }, async () => {
   const harness = createSourceHarness()
   const store = harness.stores.of(SESSION_ID)
   assert.equal(store.view.getSnapshot().visible, false)
   const result = await drive('/btw', { sources: [harness.source] })
   assert.deepEqual(result.types, ['adjudicate', 'begin-submit', 'commit-draft'])
-  assert.equal(result.asks, 0, 'o vazio não chama o Host')
-  assert.equal(harness.remote.asks.length, 0)
+  assert.equal(result.submits, 1, 'o submit vazio é executado uma vez')
+  assert.equal(harness.remote.asks.length, 0, 'o vazio não chama o Host')
   assert.equal(store.view.getSnapshot().visible, true, 'reopen mostrou o cartão')
 })
 
@@ -364,7 +364,7 @@ test('W4: Host recusa o pedido ⇒ notice com a mensagem, rascunho retido', { sk
   assert.equal(noticeOf(result), en['btw.error.noHeader'])
   assert.equal(result.types.includes('commit-draft'), false, 'o rascunho é retido')
   assert.equal(result.types.includes('default-sink'), false, 'nada vai ao modelo')
-  assert.equal(result.asks, 1)
+  assert.equal(result.submits, 1)
 })
 
 test('W5: anexos ⇒ adjudication-failed com btw.error.attachments, sem default-sink', { skip: SKIP }, async () => {
@@ -374,7 +374,7 @@ test('W5: anexos ⇒ adjudication-failed com btw.error.attachments, sem default-
   assert.equal(noticeOf(result), en['btw.error.attachments'])
   assert.equal(result.types.includes('default-sink'), false)
   assert.equal(result.types.includes('commit-draft'), false)
-  assert.equal(result.asks, 0)
+  assert.equal(result.submits, 0)
 })
 
 test('W6: sessão de subagente ⇒ adjudication-failed com btw.error.subagent', { skip: SKIP }, async () => {
@@ -383,7 +383,7 @@ test('W6: sessão de subagente ⇒ adjudication-failed com btw.error.subagent', 
   assert.deepEqual(result.types, ['adjudicate', 'notice'])
   assert.equal(noticeOf(result), en['btw.error.subagent'])
   assert.equal(result.types.includes('default-sink'), false)
-  assert.equal(result.asks, 0)
+  assert.equal(result.submits, 0)
 })
 
 test('W7a: rival `command` registrado antes e devolvendo undefined ⇒ o laço chega ao /btw', { skip: SKIP }, async () => {
@@ -391,7 +391,7 @@ test('W7a: rival `command` registrado antes e devolvendo undefined ⇒ o laço c
   const rival = commandSource(async () => undefined)
   const result = await drive('/btw pergunta', { sources: [rival, harness.source] })
   assert.deepEqual(result.types, ['adjudicate', 'begin-submit', 'commit-draft'])
-  assert.equal(result.asks, 1)
+  assert.equal(result.submits, 1)
   assert.equal(harness.remote.asks[0]?.request.question, 'pergunta')
 })
 
@@ -411,7 +411,7 @@ test('W7b: rival `command` REJEITANDO bloqueia só o caminho colado (limite RC-2
   assert.deepEqual(result.types, ['adjudicate', 'notice'])
   assert.equal(noticeOf(result), 'commands.list falhou: gateway/x')
   assert.equal(result.types.includes('default-sink'), false, 'a linha não vai ao modelo')
-  assert.equal(result.asks, 0)
+  assert.equal(result.submits, 0)
 })
 
 test('W8: `/btwx` não é nosso ⇒ default-sink (vai ao modelo, é outro token)', { skip: SKIP }, async () => {
@@ -420,7 +420,7 @@ test('W8: `/btwx` não é nosso ⇒ default-sink (vai ao modelo, é outro token)
   const result = await drive('/btwx', { sources: [rival, harness.source] })
   assert.deepEqual(result.types, ['adjudicate', 'default-sink'])
   assert.equal(result.types.includes('commit-draft'), false)
-  assert.equal(result.asks, 0)
+  assert.equal(result.submits, 0)
   assert.equal(harness.remote.asks.length, 0)
 })
 
@@ -428,7 +428,7 @@ test('W9: o commit-draft chega com o stream do FakeBtwRemote AINDA ABERTO', { sk
   const harness = createSourceHarness()
   const result = await drive('/btw pergunta', { sources: [harness.source] })
   assert.equal(result.types.includes('commit-draft'), true)
-  assert.equal(result.asks, 1)
+  assert.equal(result.submits, 1)
   const ask = harness.remote.asks[0]
   assert.ok(ask !== undefined)
   assert.equal(ask.handle.disposed, false, 'o ACK liberou o compositor sem esperar o stream')
