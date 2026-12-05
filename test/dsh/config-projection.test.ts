@@ -84,6 +84,17 @@ const VOLATILE_KEYS = [
 /** Campos ORDINÁRIOS: mudança remonta o plugin. */
 const PLAIN_KEYS = ['persistence', 'privateJsonl', 'sessionIdPolicy', 'fallbackCommand'] as const
 
+/**
+ * O projetor envolve o nó RAIZ em `anyOf` (o `config` do Loader aceita um
+ * `!!js` inerte no lugar do objeto; `docs/cordis-tutorial/05-config.md`):
+ * `schema.anyOf[0].properties` é a forma usada pelo `Config.listConfigs`.
+ * @param schema - nó raiz projetado.
+ * @returns as propriedades do objeto de configuração.
+ */
+function rootProperties(schema: JsonSchemaNode): Record<string, JsonSchemaNode> {
+  return schema.anyOf?.[0]?.properties ?? {}
+}
+
 test('Config is recognized as a native Schemastery schema', { skip: SKIP }, async () => {
   const { isNativeConfigSchema, LOADER_EXPRESSION_SCHEMA } = await loadAppBoot()
   assert.equal(isNativeConfigSchema(BtwConfigSchema), true, 'isNativeConfigSchema(BtwConfigSchema)')
@@ -92,7 +103,7 @@ test('Config is recognized as a native Schemastery schema', { skip: SKIP }, asyn
 
 test('projection lists every top-level key with default and description', { skip: SKIP }, async () => {
   const { schema } = await projection()
-  const properties = schema.properties ?? {}
+  const properties = rootProperties(schema)
   assert.deepEqual(Object.keys(properties).sort(), Object.keys(DEFAULT_BTW_CONFIG).sort())
   for (const key of Object.keys(properties)) {
     const node = properties[key] as JsonSchemaNode
@@ -103,7 +114,7 @@ test('projection lists every top-level key with default and description', { skip
 
 test('volatile fields project x-cordis volatile and the others do not', { skip: SKIP }, async () => {
   const { schema } = await projection()
-  const properties = schema.properties ?? {}
+  const properties = rootProperties(schema)
   for (const key of VOLATILE_KEYS) {
     assert.equal(properties[key]?.['x-cordis']?.['volatile'], true, `${key}: x-cordis.volatile`)
   }
@@ -116,5 +127,5 @@ test('acceptsMissing is true and the projection reports no limitations', { skip:
   const result = await projection()
   assert.equal(result.acceptsMissing, true)
   assert.deepEqual(result.limitations, [])
-  assert.ok(result.schema.properties !== undefined)
+  assert.ok(result.schema.anyOf?.[0]?.properties !== undefined)
 })
