@@ -17,7 +17,8 @@
 >
 > - **Em andamento, trabalho preservado em branches publicadas** (não passa por cima): **F5-02** `test/f5-02-browser-suite` @ `dc84ce3` e **F5-07** `feat/f5-07-packaging` @ `1549e5b` — detalhes e próximo passo em [§Z.2](#z2-em-andamento-trabalho-preservado--não-perder).
 > - **Faltam**: F5-02, F5-07, **[F5-RC](#f5-rc)** (porta final), **[F5-08](#f5-08)** (publicação, HITL) e **[F5-09](#f5-09)** (pós-release, HITL) — ordem e checklist em [§Z.3](#z3-o-que-falta-ordem-recomendada).
-> - **Guia de retomada** (ambiente, comandos, gotchas e decisões pendentes): [§Z](#z-estado-da-execução-e-como-retomar).
+> - **▶️ RETOMAR AQUI (ordem exata):** **1)** [F5-02](#f5-02) — corrigir o escopo do `cardOracle` em `scripts/e2e/lib/suite-xss.mjs` (check `xss-corpus/dom`), fechar runner/testes/docs/provas e abrir PR; **2)** [F5-07](#f5-07) — `check:all` verde + reprodutibilidade do `lib/` em clone limpo + `check:pkg`, abrir PR; **3)** [F5-RC](#f5-rc) (porta final, HITL); **4)** [F5-08](#f5-08) (publicação, HITL); **5)** [F5-09](#f5-09) (pós-release, HITL). Detalhes e comandos em [§Z.0](#z0-retomar-aqui-tldr) e [§Z.2](#z2-em-andamento-trabalho-preservado--não-perder).
+- **Guia de retomada** (ambiente, comandos, gotchas e decisões pendentes): [§Z](#z-estado-da-execução-e-como-retomar).
 > - **Este arquivo foi editado por decisão do titular** para registrar a pausa; o hash original da F0-02 não vale mais (nota em [§Z.7](#z7-nota-sobre-a-edição-deste-arquivo)).
 
 ## Resumo em 12 linhas
@@ -29,7 +30,7 @@
 5. **Promoção `f`** a subagente via `ctx.subagents.startActivation({ provider: 'fork', … })` — o filho **não pede aprovações** (política `never`), então nunca amplia permissões.
 6. **Riscos abertos** que viram **spikes de decisão** na Fase 0: Typert fora do monorepo (F0-07), efeitos do `sessionId` (F0-08), viabilidade real de cache — Q1–Q11 (F0-09) e seams do cliente (F0-10).
 7. **DAG:** 6 fases (F0–F5), 23 ondas, 125 dependências, caminho crítico ≈ 69,5 unidades de esforço; gates `F0-GATE … F5-RC` com decisão humana onde há custo, risco ou efeito externo.
-8. **Ambiente:** Acer só edita; **tudo roda no Mac mini** (HD externo `/Volumes/Ext2TB`, ≥ 50 GiB livres no interno); instância de desenvolvimento **isolada** (nunca a `:3080` de produção); teste com modelo real **opt-in** e com **teto de gasto**.
+8. **Ambiente:** desde **2026-12-05** o titular revogou a G1: **edição e execução acontecem no Acer** (o Mac mini não é mais usado; ele só executou até a F1-10/F4-04). Instância de desenvolvimento **isolada** (nunca a `:3080` de produção); teste com modelo real **opt-in** e com **teto de gasto** — ver [§Z.4](#z4-como-retomar-ambiente-e-comandos).
 9. **Primeira tarefa (F0-01):** ver se o DSH do Mac está atualizado (hoje `origin/master` = `dsh-v0.2.3-alpha.3`) e, se não estiver, atualizar com build completo e fresco — **sem** reiniciar a instância de produção sem aprovação.
 10. **Qualidade:** `node:test` único; contrato de fonte + de runtime contra o DSH real; prova **byte-a-byte** do prefixo; E2E de browser com barreira própria (`data-btw-state`); matriz de compatibilidade em duas versões; segurança com corpus XSS/*prompt-injection*.
 11. **Distribuição:** pacote npm `dsh-btw-sidecar` com `lib/` pré-compilado e **sem *lifecycle scripts*** (pnpm 11), publicado **só** com aprovação explícita (F5-08).
@@ -39,6 +40,25 @@
 ## Z. Estado da execução e como retomar (pausa em 2026-12-05)
 
 > **Resumo:** **51 de 56 nós concluídos (91%)**; Fases **F0–F4 100%** com as **5 portas APROVADAS** (`F0-GATE`…`F4-GATE`); **F5 com 6/11**. O `main` está verde (`check:all` rc=0; `1178 + 22 + 99 + 242` testes, 0 falhas). Duas tarefas têm trabalho **preservado em branches publicadas** (F5-02 e F5-07) e três estão **pendentes** (F5-RC, F5-08, F5-09). Nada foi mergeado pela metade.
+
+### Z.0 Retomar aqui (TL;DR)
+
+**Último commit no `main`:** `c1a9112` (esta anotação). **Nada está rodando; nenhum agente ativo; nenhuma PR aberta.** Os dois trabalhos interrompidos estão em branches publicadas e prontas para retomar:
+
+| Ordem | Tarefa | Branch publicada | Comece por (ponto exato) | Critério para fechar |
+|---|---|---|---|---|
+| **1.º** | [F5-02](#f5-02) browser suite | `test/f5-02-browser-suite` @ **`dc84ce3`** | `scripts/e2e/lib/suite-xss.mjs` → `cardOracle`: limitar os bans de `style`/`svg` aos **nós de conteúdo** do modelo (ignorar a cromagem do renderer Markdown); depois `node scripts/e2e/run-group.sh xss-corpus` | `xss-corpus` 126/126 + runner/testes/docs + suíte 3× + `check:all` → **PR** |
+| **2.º** | [F5-07](#f5-07) empacotamento | `feat/f5-07-packaging` @ **`1549e5b`** | `DSH_CHECKOUT=… pnpm run check:all` (interrompido por SIGTERM; precisa reexecutar) e **clone limpo** + build + `git diff --exit-code -- lib` | `check:all` verde + `check:pkg` + reprodutibilidade → **PR** |
+| **3.º** | [F5-RC](#f5-rc) porta final | — (criar `docs/f5-rc`) | reexecutar tudo (check:all, E2E 3×, perf, security, compat completo incl. `rc.5`, `test:live` ≤ US$ 0,30) + **CHANGELOG/versão uma única vez** + `docs/validation/rc-report.md` (K1–K9) + checklist manual | **HITL: aprovar o RC** |
+| **4.º** | [F5-08](#f5-08) publicação | — | só após o RC aprovado; cada ação externa exige aprovação | **HITL em cada passo** |
+| **5.º** | [F5-09](#f5-09) pós-release | — | só após a publicação | **HITL** |
+
+```bash
+# primeira coisa ao retomar (Acer; ver §Z.4 para o ambiente completo)
+cd /home/ondokai/Projects/dsh-plugin-btw && git switch main && git pull --ff-only
+cd /home/ondokai/Projects/dsh-plugin-btw.worktrees/f5-02 && git status   # branch @ dc84ce3
+cd /home/ondokai/Projects/dsh-plugin-btw.worktrees/f5-07 && git status   # branch @ 1549e5b
+```
 
 ### Z.1 O que foi feito (evidência)
 
@@ -70,6 +90,8 @@ As duas branches estão **publicadas no `origin`**, com worktree local em `/home
 - **Falta:** reexecutar `DSH_CHECKOUT=… pnpm run check:all` (foi interrompido por SIGTERM no `pnpm test`; os 9 *test-files* com "Promise resolution is still pending" são artefato do sinal, **não** resultado real); **clone limpo + build + `git diff --exit-code -- lib`** (reprodutibilidade, PASSO 2b); reexecutar `check:pkg`/`npm-publish-check` com `git status` limpo; decidir/reportar pendências — `attw .` sem tipos porque falta `exports["."].types` + `lib/types/index.d.ts` (F4-01; `package-manifest.test.ts` está fora do write scope e fixa `exports["."]`), `.d.ts.map` mantido no tarball (ADR-02), 15 falsos positivos do `npm-publish-check.py` (regex `token = <identificador>` no bundle de terceiros); **abrir PR** (sem merge).
 
 ### Z.3 O que falta (ordem recomendada)
+
+**Ponto de retomada exato: F5-02** (branch `test/f5-02-browser-suite` @ `dc84ce3`) → depois F5-07 (`feat/f5-07-packaging` @ `1549e5b`) → F5-RC → F5-08 → F5-09. TL;DR em [§Z.0](#z0-retomar-aqui-tldr).
 
 1. **F5-02** — retomar pelo §Z.2 acima (corrigir `cardOracle`, fechar runner/testes/docs/provas) → PR → squash merge.
 2. **F5-07** — retomar pelo §Z.2 acima (`check:all` verde, reprodutibilidade do `lib/`, `check:pkg`) → PR → squash merge.
@@ -1617,7 +1639,7 @@ O líder cria as tarefas **na ordem topológica emitida**, chamando `team_task_c
 
 Marque `[x]` **somente** com todos os critérios de aceite evidenciados.
 
-> **Atualizado em 2026-12-05** (pausa): 51/56 marcados; F5-02/F5-07 em andamento (branches preservadas); F5-RC/F5-08/F5-09 pendentes. Evidência consolidada em [§Z.1](#z1-o-que-foi-feito-evidência) e nos gates `docs/gates/`.
+> **Atualizado em 2026-12-05** (pausa): **51/56 marcados**; F5-02/F5-07 **em andamento** (branches preservadas: `test/f5-02-browser-suite` @ `dc84ce3` e `feat/f5-07-packaging` @ `1549e5b`); F5-RC/F5-08/F5-09 **pendentes**. ▶️ **Retome em [§Z.0](#z0-retomar-aqui-tldr)**; evidência consolidada em [§Z.1](#z1-o-que-foi-feito-evidência) e nos gates `docs/gates/`.
 
 | Concluída | ID | Título | Responsável | Data | PR/commit |
 |:-:|---|---|---|---|---|
