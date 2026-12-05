@@ -72,6 +72,22 @@ export interface AskOptions {
   readonly sideHistory?: readonly BtwExchange[]
 }
 
+/**
+ * Porta ESTRUTURAL do fio lateral consumida pelo núcleo (F3-01): o
+ * `BtwThreadStore` a satisfaz. Sem `deps.thread` o núcleo comporta-se como na
+ * F1-07 (histórico `[]` e nenhuma troca retida).
+ */
+export interface BtwCoreThreadPort {
+  /** Hidratação da persistência (`private-jsonl`); o `ask()` espera por ela. */
+  readonly ready: Promise<void>
+  /** Trocas confirmadas da sessão, da mais antiga para a mais nova. */
+  snapshot(sessionId: string): readonly BtwExchange[]
+  /** Fixa a época da sessão na admissão (id do chunk `accepted`). */
+  begin(sessionId: string, exchangeId: string): void
+  /** Descarta o pendente no caminho de liberação (erro/aborto/`return` cedo). */
+  abandon(sessionId: string, exchangeId: string): void
+}
+
 /** Aviso de retry entregue a `deps.onRetry` (a F4-03 usa para indicar espera). */
 export interface RetryNotice {
   /** Número da tentativa que VAI acontecer (1 = 1.ª; 2 = 1.º retry). */
@@ -107,6 +123,11 @@ export interface BtwCoreDeps {
   onRetry?: (info: RetryNotice) => void
   /** Chamado UMA vez, imediatamente antes do chunk `done` (F3-01 liga o *store*). */
   onExchangeDone?: (sessionId: string, exchange: BtwExchange) => void
+  /**
+   * Fio lateral (F3-01): janela de trocas anteriores por sessão. Sem ele, o
+   * histórico é sempre `[]` (comportamento da F1-07) e nenhuma troca é retida.
+   */
+  thread?: BtwCoreThreadPort
 }
 
 /**
@@ -290,6 +311,7 @@ export class BtwCore {
   readonly #buildRequest: typeof buildSideRequest
   readonly #streamSide: (prepared: PreparedLlmCall, options: GenerateOptions) => AsyncIterable<StreamChunk>
   readonly #onExchangeDone: ((sessionId: string, exchange: BtwExchange) => void) | undefined
+  readonly #thread: BtwCoreThreadPort | undefined
   readonly #compat: NonNullable<BtwCoreDeps['compat']>
   readonly #tracker: InflightTracker
   readonly #limits: LimitsGuard
@@ -322,6 +344,7 @@ export class BtwCore {
     this.#buildRequest = deps.buildRequest ?? buildSideRequest
     this.#streamSide = deps.streamSide ?? ((prepared, options) => prepared.stream(options))
     this.#onExchangeDone = deps.onExchangeDone
+    this.#thread = deps.thread
     this.#compat = deps.compat ?? initDshCompat(ctx)
     this.#limits = new LimitsGuard(this.config.limits)
     this.#scheduler = deps.scheduler ?? realScheduler
@@ -414,6 +437,8 @@ export class BtwCore {
     const task = activeTask()
     let release: (() => void) | undefined
     try {
+      // F3-01: hidratação da persistência (`private-jsonl`) ANTES da admissão.
+      await this.#thread?.ready
       // A. Admissão SÍNCRONA (sem `await` entre a checagem e a aquisição do slot).
       if (this.#disposed) {
         yield errorChunk('btw/disabled', 'o serviço /btw foi descarregado')
@@ -477,16 +502,25 @@ export class BtwCore {
       let watchdog: Watchdog | undefined
       let detachAbort: (() => void) | undefined
       let released = false
+      /** F3-01: o STORE é dono do fio (sem `sideHistory` do chamador). */
+      let ownsThread = false
       release = (): void => {
         if (released) return
         released = true
         detachAbort?.()
         detachAbort = undefined
         watchdog?.disarm()
+        if (ownsThread) this.#thread?.abandon(sessionId, exchangeId)
         slot.release()
         this.#tasks.delete(task)
         task.resolve()
       }
+      // F3-01: sem `sideHistory` do chamador (ctx.btw.ask, F4-01), o STORE é o
+      // dono do fio — a janela é lida aqui (admissão síncrona, depois do await
+      // de `ready`) e a época é fixada; o `ask` em voo não a repõe após `clear`.
+      ownsThread = options.sideHistory === undefined
+      const sideHistory = options.sideHistory ?? this.#thread?.snapshot(sessionId) ?? []
+      if (ownsThread) this.#thread?.begin(sessionId, exchangeId)
 
       // C. Controle: watchdog de duração total (armado DEPOIS do slot, antes do
       // `accepted`) + sinal combinado (chamador + ciclo de vida + tentativa +
@@ -539,7 +573,7 @@ export class BtwCore {
           question,
           signal: combined,
           controller,
-          sideHistory: options.sideHistory ?? [],
+          sideHistory,
         })[Symbol.asyncIterator]()
         let outcome: AttemptOutcome | undefined
         while (outcome === undefined) {

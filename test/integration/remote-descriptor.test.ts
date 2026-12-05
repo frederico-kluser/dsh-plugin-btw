@@ -180,6 +180,8 @@ describe('remote-descriptor (F2-01, Plano A)', { skip: loaded.reason ?? false },
       busy: false,
       persistence: 'memory',
       promotion: 'unavailable',
+      history: { max: 20 },
+      promotionDelivery: 'parent',
     }).success, true)
     assert.equal(remote.methods['btw/list'].result.create().safeParse([]).success, true)
   })
