@@ -51,6 +51,25 @@
  *     E2E_ERR401 .............. falha sempre (AUTH 401)
  *   propósito auxiliar (título etc.) ⇒ texto E2E-AUX
  *
+ * Roteiro de demonstração (prints e GIF do README, `scripts/demo/`): com
+ * `BTW_E2E_DEMO=<arquivo.json>` — lido NO MOMENTO do pedido, como
+ * `BTW_E2E_PAYLOADS` — um pedido SEM sentinela conhecida é respondido pelo
+ * roteiro, casado pelo TEXTO da mensagem (a tela não mostra sentinela nenhuma).
+ * Sem a variável, ou com arquivo ausente/inválido, nada muda; uma sentinela
+ * `E2E_*` conhecida sempre vence o roteiro. Formato:
+ *   { modelName?, aux?, pace?: { chunkChars, chunkMs, reasoningMs },
+ *     parent?: [{ match, steps: [{ reasoning?, text?, tool?: { name, arguments }, usage? }] }],
+ *     side?: [{ match, reasoning?, answer?, tool?: { name, arguments }, usage? }] }
+ *   - `match` é uma regex casada sem caixa; vale a PRIMEIRA entrada que casa;
+ *   - pai: casa com a última mensagem REAL do usuário (sem `<system-reminder>`);
+ *     o passo é o nº de resultados de ferramenta depois dela e, acabados os
+ *     passos, o último texto se repete sem ferramenta;
+ *   - lateral: casa só com o conteúdo de `<side-question>…</side-question>` (o
+ *     follow-up leva as trocas anteriores no sufixo); `tool` vira a tentativa de
+ *     ferramenta que o cartão mostra como "precisa de ferramentas";
+ *   - `aux` responde todo pedido auxiliar (título da sessão); `modelName` é o
+ *     nome do modelo no seletor.
+ *
  * Log de pedidos (só quando `E2E_MOCK_LOG` está setado; 1 linha JSON por evento via
  * appendFileSync; SEMPRE `event` e `at`): `request` (campos abaixo), `first-chunk`,
  * `aborted` (quando options.signal aborta) e `finished` (em finally) com
@@ -489,6 +508,166 @@ async function* runBehavior(ctx) {
   else yield* auxDefault(ctx)
 }
 
+// --- roteiro de demonstração (README/GIF) ------------------------------------
+
+/** Ritmo padrão do roteiro: ~4 caracteres por delta, como um modelo real. */
+const DEMO_PACE = Object.freeze({ chunkChars: 4, chunkMs: 28, reasoningMs: 14 })
+
+/**
+ * Roteiro de `BTW_E2E_DEMO`, lido a cada pedido (o arquivo pode mudar entre
+ * execuções sem reiniciar o servidor).
+ * @returns {object | undefined} o roteiro, ou `undefined` sem variável/arquivo válido.
+ */
+function demoScript() {
+  const file = process.env.BTW_E2E_DEMO
+  if (file === undefined || file === '') return undefined
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Ritmo do roteiro com os padrões preenchidos (números positivos apenas). */
+function demoPace(script) {
+  const pace = script.pace !== null && typeof script.pace === 'object' ? script.pace : {}
+  const pick = (key) => (Number.isFinite(pace[key]) && pace[key] > 0 ? pace[key] : DEMO_PACE[key])
+  return { chunkChars: Math.max(1, Math.floor(pick('chunkChars'))), chunkMs: pick('chunkMs'), reasoningMs: pick('reasoningMs') }
+}
+
+/** Primeira entrada cujo `match` (regex sem caixa) casa com `text`. */
+function firstDemoEntry(entries, text) {
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (entry === null || typeof entry !== 'object' || typeof entry.match !== 'string') continue
+    try {
+      if (new RegExp(entry.match, 'i').test(text)) return entry
+    } catch {
+      /* regex inválida no roteiro: a entrada não casa */
+    }
+  }
+  return undefined
+}
+
+/** Texto de uma mensagem sem os blocos `<system-reminder>` que o DSH acrescenta. */
+function withoutReminders(message) {
+  return blockTexts(message.content).join('\n').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim()
+}
+
+/** Índice da última mensagem REAL do usuário (com texto além dos lembretes do DSH). */
+function realUserIndex(messages) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]
+    if (message !== null && typeof message === 'object' && message.role === 'user' && withoutReminders(message) !== '') return index
+  }
+  return -1
+}
+
+/** Conteúdo do ÚLTIMO `<side-question>…</side-question>` do pedido lateral. */
+function sideQuestionOf(text) {
+  // A ÚLTIMA abertura: o preâmbulo cita `<side-question>` na regra 5, e um
+  // casamento a partir dali engoliria as trocas anteriores até a pergunta.
+  const source = String(text)
+  const start = source.lastIndexOf('<side-question>')
+  if (start === -1) return source
+  const body = source.slice(start + '<side-question>'.length)
+  const end = body.indexOf('</side-question>')
+  return (end === -1 ? body : body.slice(0, end)).trim()
+}
+
+/**
+ * Emite `text` como um bloco em deltas de `pace.chunkChars` pontos de código.
+ * @returns {AsyncGenerator<object, boolean>} `false` quando o pedido foi abortado.
+ */
+async function* demoBlock(ctx, index, blockType, text, pace) {
+  const points = Array.from(text)
+  const delay = blockType === 'reasoning' ? pace.reasoningMs : pace.chunkMs
+  yield { type: 'block-start', index, blockType }
+  for (let start = 0; start < points.length; start += pace.chunkChars) {
+    if (start > 0) await sleep(delay, ctx.signal)
+    if (ctx.signal?.aborted === true) return false
+    yield { type: blockType === 'reasoning' ? 'reasoning-delta' : 'text-delta', index, text: points.slice(start, start + pace.chunkChars).join('') }
+  }
+  yield { type: 'block-end', index, block: { type: blockType, text } }
+  return true
+}
+
+/**
+ * Um passo do roteiro: raciocínio, texto e, opcionalmente, UMA chamada de
+ * ferramenta (finish `tool-calls`); sem ferramenta termina em `stop`.
+ */
+async function* demoStep(ctx, step, pace, fallbackUsage) {
+  const tool = step.tool !== null && typeof step.tool === 'object' && typeof step.tool.name === 'string' ? step.tool : undefined
+  if (tool !== undefined && ctx.group === 'parent' && !(ctx.options.tools ?? []).some((candidate) => candidate.name === tool.name)) {
+    return yield* say(ctx, `E2E-NO-TOOL:${tool.name}`)
+  }
+  let index = 0
+  for (const [blockType, text] of [['reasoning', step.reasoning], ['text', step.text ?? step.answer]]) {
+    if (typeof text !== 'string' || text === '') continue
+    if (!(yield* demoBlock(ctx, index, blockType, text, pace))) return yield* abortedFinish(ctx)
+    index += 1
+  }
+  const usage = step.usage !== null && typeof step.usage === 'object' ? step.usage : fallbackUsage
+  if (tool !== undefined) {
+    const id = ToolCallId(`demo-${tool.name}-${ctx.n}`)
+    const json = JSON.stringify(tool.arguments ?? {})
+    yield { type: 'block-start', index, blockType: 'tool-call' }
+    yield { type: 'tool-call-delta', index, id, name: tool.name, argumentsDelta: json }
+    yield { type: 'block-end', index, block: { type: 'tool-call', id, name: tool.name, arguments: json } }
+    yield { type: 'usage', usage }
+    yield { type: 'finish', reason: { kind: 'tool-calls' } }
+    return
+  }
+  yield { type: 'usage', usage }
+  yield { type: 'finish', reason: { kind: 'stop' } }
+}
+
+/**
+ * Resposta do roteiro para o pedido, ou nada quando ele não se aplica (então
+ * vale o comportamento normal). Só roda sem sentinela conhecida.
+ */
+async function* demoBehavior(ctx, script) {
+  const pace = demoPace(script)
+  if (ctx.group === 'side') {
+    const entry = firstDemoEntry(script.side, sideQuestionOf(ctx.text))
+    if (entry === undefined) return
+    yield* demoStep(ctx, entry, pace, { inputTokens: 420, cacheReadTokens: 21800, cacheWriteTokens: 0, outputTokens: 150 })
+    return
+  }
+  if (ctx.group === 'parent') {
+    const messages = ctx.options.messages ?? []
+    const userIndex = realUserIndex(messages)
+    if (userIndex < 0) return
+    const entry = firstDemoEntry(script.parent, withoutReminders(messages[userIndex]))
+    const steps = entry !== undefined && Array.isArray(entry.steps) ? entry.steps.filter((step) => step !== null && typeof step === 'object') : []
+    if (steps.length === 0) return
+    const done = messages.slice(userIndex + 1).filter((message) => message !== null && typeof message === 'object' && message.role === 'tool').length
+    const usage = { inputTokens: 1450, cacheReadTokens: 21600, cacheWriteTokens: 0, outputTokens: 220 }
+    if (done >= steps.length) {
+      const last = steps[steps.length - 1]
+      yield* demoStep(ctx, { reasoning: undefined, text: last.text ?? 'PARENT-OK', usage: last.usage }, pace, usage)
+      return
+    }
+    yield* demoStep(ctx, steps[done], pace, usage)
+    return
+  }
+  if (typeof script.aux === 'string' && script.aux !== '') yield* say(ctx, script.aux)
+}
+
+/** Roteiro de demonstração quando ligado e aplicável; senão o comportamento normal. */
+async function* runWithDemo(ctx) {
+  const script = ctx.sentinel === null ? demoScript() : undefined
+  if (script !== undefined) {
+    let yielded = false
+    for await (const chunk of demoBehavior(ctx, script)) {
+      yielded = true
+      yield chunk
+    }
+    if (yielded) return
+  }
+  yield* runBehavior(ctx)
+}
+
 /** Customize `request` line: tudo o que o teste precisa provar sobre o pedido. */
 function logRequest(n, options, purpose, group, sentinel, messages, lastUserText) {
   const tools = options.tools ?? []
@@ -528,7 +707,9 @@ class E2eAdapter extends LlmAdapter {
   }
 
   async listModels(provider) {
-    return [{ provider, id: 'e2e-mock', name: 'E2E mock', inputModalities: ['text'] }]
+    const label = demoScript()?.modelName
+    const name = typeof label === 'string' && label !== '' ? label : 'E2E mock'
+    return [{ provider, id: 'e2e-mock', name, inputModalities: ['text'] }]
   }
 
   async resolveModel(provider, model) {
@@ -562,7 +743,7 @@ class E2eAdapter extends LlmAdapter {
     let first = true
     let finish = 'stop'
     try {
-      for await (const chunk of runBehavior(ctx)) {
+      for await (const chunk of runWithDemo(ctx)) {
         if (first) {
           first = false
           logEvent({ event: 'first-chunk', n, purpose, at: now() })

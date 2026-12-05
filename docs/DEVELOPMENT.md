@@ -200,3 +200,35 @@ The linter returns 1 on any error and prints `Erro: … — Solução: …`. `do
 prints the effective configuration defaults one per line and is the source of the `--config` check.
 Regenerate the contract lock only with `pnpm run gen:contract-lock`, reviewing every change
 (§[`docs/CONTRACTS.md`](CONTRACTS.md)).
+
+<a id="readme-media"></a>
+## 11. README screenshots and demo GIF
+
+The pictures in the README (`docs/images/btw-*.png`) and the demo (`docs/images/btw-demo.gif`) are
+generated, never edited by hand. On the Mac mini, from the branch's worktree:
+
+```sh
+scripts/remote/mac.sh -b <branch> -- 'bash scripts/demo/run-demo.sh'
+```
+
+`scripts/demo/run-demo.sh` runs two browser phases (`scripts/demo/phases/`) on the same isolated
+`dsh web` the E2E uses (`setup-isolated-home.sh` + `with-server.sh`), with the fake provider in
+**scripted mode**: `BTW_E2E_DEMO=scripts/demo/scenario.json` makes `e2e-mock` answer by matching the
+message text (the parent task, the side questions, the sub-agent's wake-up) instead of E2E sentinels,
+so the screenshots show a realistic session. Sentinels still win, so the E2E suites are unaffected. The
+parent runs a real `npm test` against a toy project (`scripts/demo/lib/workspace.mjs`) written into
+the session's default workspace.
+
+- `showcase` — stills at 2× (1440×900): `hero`, `thread`, `light`, `clean`, `promote`, `promoted`,
+  `expanded`, cropped to the conversation column or the card (`expanded`: the column plus the right
+  sidebar, with the dock card hidden because it repeats the same exchange).
+- `showcase-gif` — a CDP screencast at 1440×780 whose frames keep their real timing (`frames.ffconcat`).
+  The screencast does not paint the system pointer, so the phase draws one (`installCursor`) that
+  glides to each click (`glideTo`); the stills never show it.
+
+`scripts/demo/make-media.mjs` then converts the run with `ffmpeg`: palette PNGs (256 colours, no
+dithering) and a GIF with one palette for the whole clip (`GIF_FPS`, default 10; `GIF_COLORS`, default
+128) that stores only the rectangles that change between frames. The run lives in
+`/Volumes/Ext2TB/State/dsh-plugin-btw/runs/<stamp>-demo`; the outputs land in the worktree's
+`docs/images/`, and — like every artifact generated on the Mac — are committed from the Mac on the same
+branch, followed by `git pull --ff-only` on the Acer.
