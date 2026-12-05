@@ -54,7 +54,7 @@ import type { FallbackCommandHandle } from './host/fallback-command.ts'
 import { createPrivateJsonlPort } from './host/persistence.ts'
 import { createThreadStore } from './host/store.ts'
 import type { BtwThreadStore } from './host/store.ts'
-import { DEFAULT_BTW_CONFIG } from '../shared/config.ts'
+import { DEFAULT_BTW_CONFIG } from './shared/config.ts'
 import type { BtwConfig, DeepPartial } from './shared/config.ts'
 import type { BtwApi, BtwApiStatus, BtwAskOptions } from './shared/api.ts'
 import type {
