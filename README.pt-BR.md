@@ -128,7 +128,7 @@ relatório dele chega no fio principal.
 conversa, com o mesmo estado e as mesmas ações.
 
 <p align="center">
-  <img src="docs/images/btw-expanded.png" alt="O fio lateral expandido e encaixado na barra lateral direita, ao lado da conversa" width="820">
+  <img src="docs/images/btw-expanded.png" alt="O fio lateral expandido e encaixado na barra lateral direita: um resumo da migração com o novo charge(), ao lado da conversa" width="880">
 </p>
 
 #### 6. Claro e escuro

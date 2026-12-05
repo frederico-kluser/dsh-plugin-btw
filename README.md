@@ -126,7 +126,7 @@ report arrives in the main thread.
 conversation, with the same state and the same actions.
 
 <p align="center">
-  <img src="docs/images/btw-expanded.png" alt="The side thread expanded and docked in the right sidebar next to the conversation" width="820">
+  <img src="docs/images/btw-expanded.png" alt="The side thread expanded and docked in the right sidebar: a summary of the migration with the new charge() code, next to the conversation" width="880">
 </p>
 
 #### 6. Light and dark
