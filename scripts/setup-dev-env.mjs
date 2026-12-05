@@ -29,6 +29,10 @@ const CHECK = process.argv.includes('--check')
  */
 const DSH_LINKS = [
   'vendor/cordis',
+  // F3-06 (Plano A do schema Cordis): schema + protocolo de voláteis, EMPACOTADOS
+  // no Host — o build resolve os dois daqui e inlina no bundle (MIT, © Shigma).
+  'vendor/schemastery',
+  'vendor/cosmokit',
   'packages/core/session',
   'packages/llm/llm',
   'packages/core/agent',
