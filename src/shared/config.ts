@@ -148,7 +148,13 @@ export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
   cost: { show: true },
 })
 
-const INT_RANGES: Readonly<Record<string, readonly [number, number]>> = {
+/**
+ * Faixas dos inteiros da config (`ROADMAP` §5.4), indexadas pelo caminho com
+ * pontos. É a fonte ÚNICA das faixas: `resolveConfig` valida por ela e o schema
+ * Cordis (`src/host/config.ts`, F3-06) monta `.min()/.max()` da MESMA tabela —
+ * nenhum limite é digitado duas vezes.
+ */
+export const BTW_CONFIG_RANGES: Readonly<Record<string, readonly [number, number]>> = {
   'privateJsonl.ttlDays': [1, 365],
   'privateJsonl.maxRecords': [1, 100000],
   'history.maxExchanges': [1, 100],
@@ -159,6 +165,12 @@ const INT_RANGES: Readonly<Record<string, readonly [number, number]>> = {
   'limits.watchdogMs': [1000, 3600000],
   'model.maxTokens': [16, 1000000],
 }
+
+/**
+ * `model.sideEffort`: `'inherit'` ou um identificador de esforço de raciocínio.
+ * Fonte ÚNICA (usada por `resolveConfig` e pelo `pattern` do schema da F3-06).
+ */
+export const BTW_SIDE_EFFORT_PATTERN = /^[a-z][a-z0-9-]{0,31}$/
 
 const ENUMS: Readonly<Record<string, readonly string[]>> = {
   persistence: PERSISTENCE_MODES,
@@ -281,14 +293,14 @@ function validateConfig(config: ConfigNode, problems: BtwConfigProblem[]): void 
       problems.push({ path, message: `deve ser um de ${allowed.join(' | ')}` })
     }
   }
-  for (const [path, [min, max]] of Object.entries(INT_RANGES)) {
+  for (const [path, [min, max]] of Object.entries(BTW_CONFIG_RANGES)) {
     const value = look(config, path)
     if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
       problems.push({ path, message: `deve ser um inteiro entre ${min} e ${max}` })
     }
   }
   const sideEffort = look(config, 'model.sideEffort')
-  if (typeof sideEffort !== 'string' || !(sideEffort === 'inherit' || /^[a-z][a-z0-9-]{0,31}$/.test(sideEffort))) {
+  if (typeof sideEffort !== 'string' || !(sideEffort === 'inherit' || BTW_SIDE_EFFORT_PATTERN.test(sideEffort))) {
     problems.push({ path: 'model.sideEffort', message: "deve ser 'inherit' ou casar /^[a-z][a-z0-9-]{0,31}$/" })
   }
   const perSession = look(config, 'limits.maxActivePerSession')

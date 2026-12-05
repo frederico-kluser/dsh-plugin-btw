@@ -46,6 +46,10 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "docs/DETAIL.md",
+    "docs/DETAIL.pt.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
@@ -125,7 +129,8 @@
     "dsh-plugin",
     "deepseek-harness",
     "btw",
-    "side-question"
+    "side-question",
+    "cordis"
   ],
   "bugs": {
     "url": "https://github.com/frederico-kluser/dsh-plugin-btw/issues"
