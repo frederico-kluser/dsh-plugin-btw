@@ -100,8 +100,6 @@ const PARENT_SENTINELS = Object.freeze({
   E2E_BTW_429: 'ask',
 })
 
-/** Prefixo da pergunta enquadrada pelo construtor do plugin (`E2E_Q: q`). */
-const QUESTION_PREFIX = 'E2E_Q: '
 
 const SENTINEL_RE = /E2E_BTW_(ASK|ABORT|SKIP|429)/
 

@@ -25,7 +25,6 @@
  * MESMO checkout (`pnpm run setup:dev`) — o harness valida os dois.
  */
 
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
