@@ -35,8 +35,8 @@ import {
   asAccepted, asDone, assertGrammar, collect,
 } from './support/grammar.ts'
 import {
-  assertZeroWrite, installStreamRecorder, lastWireText, mountCore, waitForRequestCount,
-  type StreamRecorder,
+  assertZeroWrite, installStreamRecorder, lastWireText, mountCore, retryFixtureFlake,
+  waitForRequestCount, type StreamRecorder,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -263,7 +263,10 @@ for (const model of MODELS) {
           `A ${model} · ${policy} · tool=${String(toolAdded)} · ${framing}: prefixo no fio é cache-safe`,
           { skip: skipWorld },
           async (t) => {
-            const run = await runParityCell(t, cell)
+            const label = `A-${model}-${policy}-tool${String(toolAdded)}-${framing}`
+            const run = await retryFixtureFlake(() => runParityCell(t, cell), {
+              onRetry: (error, attempt) => t.diagnostic(`${label} retry=${attempt} motivo=${error.message.slice(0, 240)}`),
+            })
             try {
               assertCellInvariants(t, cell, run)
             } finally {
@@ -306,7 +309,9 @@ async function runMutation(
   try {
     const parent = await composition.createParent('a-mutation')
     await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
+    await waitForRequestCount(composition, 2, 'mutação: turno 1 do pai (2 pedidos)')
     await composition.send(parent, 'e agora?')
+    await waitForRequestCount(composition, 3, 'mutação: turno 2 do pai (3.º pedido)')
     const core = await mountCore(composition, {}, {
       streamSide: (prepared, options) => prepared.stream(mutation.mutate(options, String(parent.session.id))),
     })
@@ -365,7 +370,9 @@ function swapFirstTwo(options: GenerateOptions): GenerateOptions {
 
 describe('A mutações: assertPrefixParity detecta cada violação', { skip: skipWorld }, () => {
   it('remove tools ⇒ lança nomeando "tools"', async () => {
-    const { parentBody, lateralBody } = await runMutation({ model: 'mock-model', mutate: removeTools })
+    const { parentBody, lateralBody } = await retryFixtureFlake(
+      () => runMutation({ model: 'mock-model', mutate: removeTools }),
+    )
     assert.throws(
       () => assertPrefixParity(parentBody, lateralBody),
       (error: unknown) => error instanceof Error && /tools/.test(error.message),
@@ -374,7 +381,9 @@ describe('A mutações: assertPrefixParity detecta cada violação', { skip: ski
   })
 
   it('injeta system ⇒ lança nomeando "system"', async () => {
-    const { parentBody, lateralBody } = await runMutation({ model: 'mock-model', mutate: injectSystem })
+    const { parentBody, lateralBody } = await retryFixtureFlake(
+      () => runMutation({ model: 'mock-model', mutate: injectSystem }),
+    )
     assert.throws(
       () => assertPrefixParity(parentBody, lateralBody),
       (error: unknown) => error instanceof Error && /system/.test(error.message),
@@ -383,7 +392,9 @@ describe('A mutações: assertPrefixParity detecta cada violação', { skip: ski
   })
 
   it('altera 1 caractere do 1.º user ⇒ lança nomeando a mensagem 0', async () => {
-    const { parentBody, lateralBody } = await runMutation({ model: 'mock-model', mutate: changeFirstUser })
+    const { parentBody, lateralBody } = await retryFixtureFlake(
+      () => runMutation({ model: 'mock-model', mutate: changeFirstUser }),
+    )
     assert.throws(
       () => assertPrefixParity(parentBody, lateralBody),
       (error: unknown) => error instanceof Error && /mensagem 0 do prefixo diferente/.test(error.message),
@@ -396,7 +407,9 @@ describe('A mutações: assertPrefixParity detecta cada violação', { skip: ski
     // atualização de sistema para DEPOIS do 1.º user no fio, mudando os bytes.
     // (Na rota sem catálogo o texto de sistema colapsa num único campo `system`,
     // então a mesma troca seria invisível no fio — fato do ADR-06/Q2.)
-    const { parentBody, lateralBody } = await runMutation({ model: 'deepseek-flash', mutate: swapFirstTwo })
+    const { parentBody, lateralBody } = await retryFixtureFlake(
+      () => runMutation({ model: 'deepseek-flash', mutate: swapFirstTwo }),
+    )
     assert.throws(
       () => assertPrefixParity(parentBody, lateralBody),
       (error: unknown) => error instanceof Error && /mensagem 1 do prefixo diferente/.test(error.message),

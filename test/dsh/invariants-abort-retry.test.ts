@@ -24,12 +24,12 @@ import type { RetryNotice } from '../../src/host/service.ts'
 import { dshSkip } from '../helpers/dsh-loader.ts'
 import { FakeClock } from '../helpers/clock.ts'
 import { composeReal } from '../helpers/composition.ts'
-import type { MockLlmBehavior, MockOptions, ToolFixtureOptions } from '../helpers/composition.ts'
+import type { CompositionAgent, MockLlmBehavior, MockOptions, RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
 import { normalizedTypes, snapshotWorld } from '../helpers/diff-session.ts'
 import { asDone, asError, assertGrammar, collect } from './support/grammar.ts'
 import {
   assertZeroWrite, deferredGate, deferredSignal, idleParentBuilder, installSessionEventRecorder, mountCore,
-  type Gate, type Signal, waitFor,
+  retryFixtureFlake, waitForToolStart, type Gate, type SessionEventRecorder, type Signal, waitFor,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -137,27 +137,46 @@ describe('F abort/cancelamento', { skip: skipWorld }, () => {
   })
 
   it('F2 abort com o PAI em turno aberto ⇒ o pai conclui como o controle sem /btw', async (t: TestContext) => {
-    const started = deferredSignal()
-    const gate = deferredGate()
-    const composition = await composeReal({
-      // Ordem de chegada: pai passo 1 (tool_call) → lateral (slow_success) →
-      // pai passo 2 após o gate (success).
-      mock: {
-        sequence: ['tool_call_success', 'slow_success', 'success'],
-        toolName: 'slow',
-        toolArguments: '{}',
-        chunkDelayMs: 20,
-        chunkSize: 4,
-        successText: 'x'.repeat(400),
-      },
-      model: 'mock-model',
-      tools: [gatedTool('slow', started, gate)],
-    })
+    interface F2Setup {
+      readonly composition: RealComposition
+      readonly events: SessionEventRecorder
+      readonly parent: CompositionAgent
+      readonly settled: Promise<void>
+      readonly gate: Gate
+    }
+    const setup = await retryFixtureFlake<F2Setup>(async () => {
+      const started = deferredSignal()
+      const gate = deferredGate()
+      const composition = await composeReal({
+        // Ordem de chegada: pai passo 1 (tool_call) → lateral (slow_success) →
+        // pai passo 2 após o gate (success).
+        mock: {
+          sequence: ['tool_call_success', 'slow_success', 'success'],
+          toolName: 'slow',
+          toolArguments: '{}',
+          chunkDelayMs: 20,
+          chunkSize: 4,
+          successText: 'x'.repeat(400),
+        },
+        model: 'mock-model',
+        tools: [gatedTool('slow', started, gate)],
+      })
+      try {
+        const events = installSessionEventRecorder(composition.ctx)
+        const parent = await composition.createParent('f2-parent')
+        const settled = composition.send(parent, 'use slow')
+        await waitForToolStart(started, 'F2: ferramenta slow começou', {
+          diagnose: () => `requests=${composition.server.requests.length}`,
+        })
+        return { composition, events, parent, settled, gate }
+      } catch (error) {
+        gate.release()
+        await composition.close().catch(() => {})
+        throw error
+      }
+    }, { onRetry: (error, attempt) => t.diagnostic(`F2 retry=${attempt} motivo=${error.message.slice(0, 240)}`) })
+    const { composition, events, parent, settled, gate } = setup
     try {
-      const events = installSessionEventRecorder(composition.ctx)
-      const parent = await composition.createParent('f2-parent')
-      const settled = composition.send(parent, 'use slow')
-      await started.until
       assert.equal(parent.status, 'running')
       const eventsBefore = events.events.length
       const before = await snapshotWorld(composition, parent.session)

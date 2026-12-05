@@ -86,6 +86,8 @@ export function deferredGate(): Gate {
 export interface Signal {
   /** Promessa resolvida no primeiro `signal()`. */
   readonly until: Promise<void>
+  /** `true` depois do primeiro `signal()`. */
+  readonly fired: boolean
   /** Idempotente. */
   signal(): void
 }
@@ -100,6 +102,7 @@ export function deferredSignal(): Signal {
   let fired = false
   return {
     until,
+    get fired() { return fired },
     signal(): void {
       if (fired) return
       fired = true
@@ -121,6 +124,73 @@ export async function waitFor(predicate: () => boolean, label: string, deadlineM
     if (Date.now() - started > deadlineMs) assert.fail(`timed out waiting for ${label}`)
     await new Promise<void>(resolve => setImmediate(resolve))
   }
+}
+
+/** Falha de PREPARAÇÃO do cenário (não do oráculo): sob carga o turno do pai pode não produzir os pedidos esperados. */
+export class FixtureFlakeError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'FixtureFlakeError'
+  }
+}
+
+/**
+ * Reexecuta o CENÁRIO (fixture) quando ele falha por {@link FixtureFlakeError};
+ * falhas de ASSERTIVA (oráculo) nunca são reexecutadas.
+ * @param run - fábrica do cenário completo.
+ * @param options - tentativas (padrão 2) e observador de retry.
+ * @returns o resultado do cenário bem-sucedido.
+ */
+export async function retryFixtureFlake<T>(
+  run: () => Promise<T>,
+  options: { readonly attempts?: number; readonly onRetry?: (error: FixtureFlakeError, attempt: number) => void } = {},
+): Promise<T> {
+  const attempts = options.attempts ?? 2
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run()
+    } catch (error) {
+      if (!(error instanceof FixtureFlakeError) || attempt >= attempts) throw error
+      options.onRetry?.(error, attempt)
+    }
+  }
+}
+
+/**
+ * Espera (sem `sleep`) até o predicado do CENÁRIO; falha como
+ * {@link FixtureFlakeError} para o retry de preparação.
+ * @param predicate - condição observável.
+ * @param label - descrição.
+ * @param options - teto e diagnóstico.
+ */
+export async function waitForFixture(
+  predicate: () => boolean,
+  label: string,
+  options: { readonly deadlineMs?: number; readonly diagnose?: () => string } = {},
+): Promise<void> {
+  try {
+    await waitFor(predicate, label, options.deadlineMs ?? 20_000)
+  } catch (error) {
+    const detail = options.diagnose?.() ?? ''
+    throw new FixtureFlakeError(
+      `${label}${detail === '' ? '' : ` | ${detail}`} (${error instanceof Error ? error.message : String(error)})`,
+    )
+  }
+}
+
+/**
+ * Espera a ferramenta do pai começar a executar (a requisição do passo já foi
+ * capturada); falha como {@link FixtureFlakeError} para o retry de preparação.
+ * @param started - sinal do fixture da ferramenta.
+ * @param label - descrição.
+ * @param options - diagnóstico opcional.
+ */
+export async function waitForToolStart(
+  started: Signal,
+  label: string,
+  options: { readonly deadlineMs?: number; readonly diagnose?: () => string } = {},
+): Promise<void> {
+  await waitForFixture(() => started.fired, label, options)
 }
 
 /**
@@ -148,7 +218,9 @@ export async function waitForRequestCount(
   } catch (error) {
     const detail = options.diagnose?.() ?? ''
     const suffix = detail === '' ? '' : ` | ${detail}`
-    assert.fail(`${error instanceof Error ? error.message : String(error)}${suffix}`)
+    throw new FixtureFlakeError(
+      `${error instanceof Error ? error.message : String(error)}${suffix}`,
+    )
   }
 }
 

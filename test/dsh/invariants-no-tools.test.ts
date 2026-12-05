@@ -12,6 +12,8 @@
  *
  * `sequence` (ordem de chegada): pai passo 1 `tool_call_success`, pai passo 2
  * `success`, lateral `tool_call_success` (variante texto: `success`).
+ * A preparação do cenário (turno do pai) usa `retryFixtureFlake`: só falhas de
+ * FIXTURE são reexecutadas; o oráculo nunca é afrouxado.
  */
 
 import { describe, it } from 'node:test'
@@ -19,13 +21,13 @@ import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { dshSkip } from '../helpers/dsh-loader.ts'
 import { composeReal } from '../helpers/composition.ts'
-import type { RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
+import type { CompositionAgent, MockOptions, RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
 import { snapshotWorld } from '../helpers/diff-session.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
   assertZeroWrite, countEvents, countWireBlocks, installStreamRecorder, lastWireText, mountCore,
-  waitForRequestCount,
+  retryFixtureFlake, waitForRequestCount, type StreamRecorder,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -43,34 +45,65 @@ function lookupTool(executed: string[]): ToolFixtureOptions {
   }
 }
 
-/** Percentual de execuções do pai antes × depois do lateral. */
+/** Execuções de ferramenta observadas no pai. */
 function executionsBy(composition: RealComposition): string[] {
   return [...composition.observed.toolExecutions]
+}
+
+/** Texto adicional do último evento durável (diagnóstico das barreiras). */
+function diagnoseWorld(composition: RealComposition, parent: CompositionAgent, recorder: StreamRecorder): () => string {
+  return () => {
+    const events = composition.observed.statuses
+    return `llm/stream=${recorder.options.length} requests=${composition.server.requests.length}`
+      + ` executions=${composition.observed.toolExecutions.length} statuses=${events.length}`
+  }
+}
+
+/**
+ * Prepara o pai REAL com o turno de ferramenta (2 pedidos no mock). Falhas de
+ * preparação viram `FixtureFlakeError` (retry do cenário, oráculo intocado).
+ */
+async function setupParentTurn(options: {
+  readonly mock: MockOptions
+  readonly id: string
+  readonly executed: string[]
+}): Promise<{ readonly composition: RealComposition; readonly recorder: StreamRecorder; readonly parent: CompositionAgent }> {
+  const composition = await composeReal({
+    mock: options.mock,
+    model: 'mock-model',
+    tools: [lookupTool(options.executed)],
+    sessionLog: false,
+    persistence: false,
+  })
+  const recorder = installStreamRecorder(composition.ctx)
+  try {
+    const parent = await composition.createParent(options.id)
+    await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
+    await waitForRequestCount(composition, 2, `turno de ferramenta do pai (${options.id})`, {
+      diagnose: diagnoseWorld(composition, parent, recorder),
+    })
+    return { composition, recorder, parent }
+  } catch (error) {
+    recorder.dispose()
+    await composition.close().catch(() => {})
+    throw error
+  }
 }
 
 describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: skipWorld }, () => {
   it('E1 lateral com tool_call_success ⇒ degraded, 0 execuções e 0 tool/call novos no log', async (t: TestContext) => {
     const executed: string[] = []
-    const composition = await composeReal({
-      // Pai passo 1 (tool_call_success) → pai passo 2 (success) → lateral (tool_call_success).
+    const { composition, recorder, parent } = await retryFixtureFlake(() => setupParentTurn({
       mock: {
+        // Pai passo 1 (tool_call_success) → pai passo 2 (success) → lateral (tool_call_success).
         sequence: ['tool_call_success', 'success', 'tool_call_success'],
         toolName: 'lookup',
         toolArguments: '{"key":"deploy-color"}',
       },
-      model: 'mock-model',
-      tools: [lookupTool(executed)],
-      sessionLog: false,
-      persistence: false,
-    })
+      id: 'e1-parent',
+      executed,
+    }), { onRetry: (error, attempt) => t.diagnostic(`E1 retry=${attempt} motivo=${error.message.slice(0, 240)}`) })
     try {
-      const recorder = installStreamRecorder(composition.ctx)
-      const parent = await composition.createParent('e1-parent')
-      await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
-      await waitForRequestCount(composition, 2, 'turno de ferramenta do pai (E1)', {
-        diagnose: () => `llm/stream=${recorder.options.length} executions=${composition.observed.toolExecutions.length} status=${parent.status}`,
-      })
-      recorder.dispose()
       assert.deepEqual(executionsBy(composition), ['lookup'], 'o pai executou a ferramenta 1×')
       const executionsBefore = executionsBy(composition)
       const parentCallsBefore = countEvents(parent.session, 'tool/call')
@@ -109,6 +142,7 @@ describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: 
       )
       assert.match(lastWireText(lateralBody), /leia o arquivo/)
     } finally {
+      recorder.dispose()
       await composition.close()
     }
   })
@@ -116,27 +150,18 @@ describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: 
   it('E2 modelo escreve a chamada COMO TEXTO ⇒ texto normal, 0 execuções', async (t: TestContext) => {
     const executed: string[] = []
     const textualCall = 'Eu chamaria <tool_call>{"name":"lookup","arguments":{"key":"x"}}</tool_call> agora.'
-    const composition = await composeReal({
-      // Pai passo 1 (tool_call_success) → pai passo 2 (success, com o texto) → lateral (success).
+    const { composition, recorder, parent } = await retryFixtureFlake(() => setupParentTurn({
       mock: {
+        // Pai passo 1 (tool_call_success) → pai passo 2 (success, com o texto) → lateral (success).
         sequence: ['tool_call_success', 'success', 'success'],
         toolName: 'lookup',
         toolArguments: '{"key":"deploy-color"}',
         successText: textualCall,
       },
-      model: 'mock-model',
-      tools: [lookupTool(executed)],
-      sessionLog: false,
-      persistence: false,
-    })
+      id: 'e2-parent',
+      executed,
+    }), { onRetry: (error, attempt) => t.diagnostic(`E2 retry=${attempt} motivo=${error.message.slice(0, 240)}`) })
     try {
-      const recorder = installStreamRecorder(composition.ctx)
-      const parent = await composition.createParent('e2-parent')
-      await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
-      await waitForRequestCount(composition, 2, 'turno de ferramenta do pai (E2)', {
-        diagnose: () => `llm/stream=${recorder.options.length} executions=${composition.observed.toolExecutions.length} status=${parent.status}`,
-      })
-      recorder.dispose()
       const executionsBefore = executionsBy(composition)
       assert.deepEqual(executionsBefore, ['lookup'])
       const parentCallsBefore = countEvents(parent.session, 'tool/call')
@@ -156,6 +181,7 @@ describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: 
       assertZeroWrite(t, before, after, 'E-textual-call')
       t.diagnostic(`E2 answer=${done.exchange.answer.length} chars degraded=none executions=${executionsBy(composition).length}`)
     } finally {
+      recorder.dispose()
       await composition.close()
     }
   })

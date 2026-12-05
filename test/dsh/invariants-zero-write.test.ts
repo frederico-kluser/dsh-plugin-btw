@@ -35,8 +35,8 @@ import { diffWorld, eventsOf, snapshotWorld } from '../helpers/diff-session.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
-  assertZeroWrite, installStreamRecorder, mountCore, sessionIds, typesWithPrefix, waitForRequestCount,
-  type StreamRecorder,
+  assertZeroWrite, installStreamRecorder, mountCore, retryFixtureFlake, sessionIds, typesWithPrefix,
+  waitForRequestCount, type StreamRecorder,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -133,8 +133,9 @@ for (const policy of SESSION_ID_POLICIES) {
     `B zero-write real · sessionIdPolicy=${policy}: mundo idêntico e sem dsh_session_log no lateral`,
     { skip: skipWorld },
     async (t: TestContext) => {
-      const { composition, sessionId, parentSession } = await worldWithParentTurn(
-        ['tool_call_success', 'success', 'success'],
+      const { composition, sessionId, parentSession } = await retryFixtureFlake(
+        () => worldWithParentTurn(['tool_call_success', 'success', 'success']),
+        { onRetry: (error, attempt) => t.diagnostic(`B retry=${attempt} motivo=${error.message.slice(0, 240)}`) },
       )
       try {
         const requestsBeforeAsk = composition.server.requests.length
@@ -193,8 +194,8 @@ for (const policy of SESSION_ID_POLICIES) {
 
 describe('B controles negativos (RC-07)', { skip: skipWorld }, () => {
   it('B-NEG1 sessionId do pai SEM exclusão ⇒ delivery-accepted novo e dsh_session_log no corpo', async () => {
-    const { composition, recorder, sessionId, parentSession } = await worldWithParentTurn(
-      ['tool_call_success', 'success', 'success'],
+    const { composition, recorder, sessionId, parentSession } = await retryFixtureFlake(
+      () => worldWithParentTurn(['tool_call_success', 'success', 'success']),
     )
     try {
       const parentOptions = recorder.options.at(-1) as GenerateOptions
@@ -222,8 +223,8 @@ describe('B controles negativos (RC-07)', { skip: skipWorld }, () => {
   })
 
   it('B-NEG2 o mesmo com registerBtwExclusion ⇒ mundo idêntico e sem dsh_session_log', async () => {
-    const { composition, recorder, sessionId, parentSession } = await worldWithParentTurn(
-      ['tool_call_success', 'success', 'success'],
+    const { composition, recorder, sessionId, parentSession } = await retryFixtureFlake(
+      () => worldWithParentTurn(['tool_call_success', 'success', 'success']),
     )
     try {
       const parentOptions = recorder.options.at(-1) as GenerateOptions

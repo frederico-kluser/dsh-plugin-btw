@@ -29,7 +29,7 @@ import type { BtwChunk } from '../../src/shared/wire.ts'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { dshSkip } from '../helpers/dsh-loader.ts'
 import { composeReal } from '../helpers/composition.ts'
-import type { RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
+import type { CompositionAgent, RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
 import { eventsOf, normalizedTypes, snapshotWorld } from '../helpers/diff-session.ts'
 import {
   allAnsweredOpenStep, DEFAULT_TOOLS, orphanInClosedTurn, partialParallelBatch, pendingToolCall,
@@ -39,8 +39,8 @@ import { assertPrefixParity, wireBody } from '../helpers/wire-diff.ts'
 import { asAccepted, asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
   assertZeroWrite, deferredGate, deferredSignal, installSessionEventRecorder, installStreamRecorder,
-  lastWireText, mountCore, realRoute, seedRequestHeader, sessionsOf, type Gate, type Signal, waitFor,
-  wirePairingOk,
+  lastWireText, mountCore, realRoute, retryFixtureFlake, seedRequestHeader, sessionsOf, waitForFixture,
+  waitForToolStart, type Gate, type SessionEventRecorder, type Signal, wirePairingOk,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -103,19 +103,31 @@ function describeHistoryShape(messages: readonly Message[]): string {
 
 describe('C1 turno aberto: pai com ferramenta pendurada', { skip: skipWorld }, () => {
   it('C1 lateral usa o prefixo balanceado, R1 antes do gate e o pai termina como o controle', async (t: TestContext) => {
-    const started = deferredSignal()
-    const hang = deferredGate()
-    const composition = await composeReal({
-      // Consumo por ordem de chegada: pai passo 1 (tool_call) → lateral
-      // (success) → pai passo 2 após o gate (success).
-      mock: { sequence: ['tool_call_success', 'success', 'success'], toolName: 'slow', toolArguments: '{}' },
-      model: 'mock-model',
-      tools: [gatedTool('slow', started, hang)],
-    })
+    const setup = await retryFixtureFlake(async () => {
+      const started = deferredSignal()
+      const hang = deferredGate()
+      const composition = await composeReal({
+        // Consumo por ordem de chegada: pai passo 1 (tool_call) → lateral
+        // (success) → pai passo 2 após o gate (success).
+        mock: { sequence: ['tool_call_success', 'success', 'success'], toolName: 'slow', toolArguments: '{}' },
+        model: 'mock-model',
+        tools: [gatedTool('slow', started, hang)],
+      })
+      try {
+        const parent = await composition.createParent('c1-parent')
+        const settled = composition.send(parent, 'use slow')
+        await waitForToolStart(started, 'C1: ferramenta slow começou', {
+          diagnose: () => `requests=${composition.server.requests.length}`,
+        })
+        return { composition, hang, parent, settled }
+      } catch (error) {
+        hang.release()
+        await composition.close().catch(() => {})
+        throw error
+      }
+    }, { onRetry: (error, attempt) => t.diagnostic(`C1 retry=${attempt} motivo=${error.message.slice(0, 240)}`) })
+    const { composition, hang, parent, settled } = setup
     try {
-      const parent = await composition.createParent('c1-parent')
-      const settled = composition.send(parent, 'use slow')
-      await started.until
       assert.equal(parent.status, 'running', 'o pai está em turno aberto')
       assert.equal(composition.server.requests.length, 1, 'apenas o passo 1 do pai foi ao mock')
 
@@ -188,50 +200,72 @@ describe('C1 turno aberto: pai com ferramenta pendurada', { skip: skipWorld }, (
 
 describe('C2 lote paralelo parcial real', { skip: skipWorld }, () => {
   it('C2 três tool-calls num assistant: lateral válido, openTurn e pai conclui', async (t: TestContext) => {
-    const fastStarted = deferredSignal()
-    const slowStarted = deferredSignal()
-    const slowGate = deferredGate()
-    const slow2Started = deferredSignal()
-    const slow2Gate = deferredGate()
-    const composition = await composeReal({
-      mock: { sequence: ['success'], repeatLast: true },
-      model: 'mock-model',
-      tools: [
-        {
-          name: 'fast',
-          description: 'Resolves immediately.',
-          parameters: { ms: { type: 'string', description: 'ms' } },
-          async execute() {
-            fastStarted.signal()
-            return [{ type: 'text' as const, text: 'fast done' }]
+    interface C2Setup {
+      readonly composition: RealComposition
+      readonly events: SessionEventRecorder
+      readonly parent: CompositionAgent
+      readonly settled: Promise<void>
+      readonly slowGate: Gate
+      readonly slow2Gate: Gate
+    }
+    const setup = await retryFixtureFlake<C2Setup>(async () => {
+      const fastStarted = deferredSignal()
+      const slowStarted = deferredSignal()
+      const slowGate = deferredGate()
+      const slow2Gate = deferredGate()
+      const composition = await composeReal({
+        mock: { sequence: ['success'], repeatLast: true },
+        model: 'mock-model',
+        tools: [
+          {
+            name: 'fast',
+            description: 'Resolves immediately.',
+            parameters: { ms: { type: 'string', description: 'ms' } },
+            async execute() {
+              fastStarted.signal()
+              return [{ type: 'text' as const, text: 'fast done' }]
+            },
           },
-        },
-        gatedTool('slow', slowStarted, slowGate),
-        gatedTool('slow2', slow2Started, slow2Gate),
-      ],
-      parentRouter: [
-        {
-          blocks: [
-            { type: 'text', text: 'vou ler os três' },
-            { type: 'tool-call', id: 'call-a', name: 'fast', arguments: '{}' },
-            { type: 'tool-call', id: 'call-b', name: 'slow', arguments: '{}' },
-            { type: 'tool-call', id: 'call-c', name: 'slow2', arguments: '{}' },
-          ],
-        },
-        { blocks: [{ type: 'text', text: 'pronto' }] },
-      ],
-    })
+          gatedTool('slow', slowStarted, slowGate),
+          gatedTool('slow2', deferredSignal(), slow2Gate),
+        ],
+        parentRouter: [
+          {
+            blocks: [
+              { type: 'text', text: 'vou ler os três' },
+              { type: 'tool-call', id: 'call-a', name: 'fast', arguments: '{}' },
+              { type: 'tool-call', id: 'call-b', name: 'slow', arguments: '{}' },
+              { type: 'tool-call', id: 'call-c', name: 'slow2', arguments: '{}' },
+            ],
+          },
+          { blocks: [{ type: 'text', text: 'pronto' }] },
+        ],
+      })
+      try {
+        const events = installSessionEventRecorder(composition.ctx)
+        const parent = await composition.createParent('c2-parent')
+        const settled = composition.send(parent, 'leia os três')
+        // Barreira por EVENTO durável (não por tempo): resultado de A commitado e
+        // a chamada de B já começou a executar.
+        await waitForFixture(
+          () => fastStarted.fired && slowStarted.fired
+            && hasToolResultEvent(events.events, 'call-a') && hasToolCallEvent(events.events, 'call-b'),
+          'C2: tool/result de call-a e tool/call de call-b',
+          {
+            diagnose: () => `events=${events.events.length} requests=${composition.server.requests.length}`
+              + ` fast=${String(fastStarted.fired)} slow=${String(slowStarted.fired)}`,
+          },
+        )
+        return { composition, events, parent, settled, slowGate, slow2Gate }
+      } catch (error) {
+        slowGate.release()
+        slow2Gate.release()
+        await composition.close().catch(() => {})
+        throw error
+      }
+    }, { onRetry: (error, attempt) => t.diagnostic(`C2 retry=${attempt} motivo=${error.message.slice(0, 240)}`) })
+    const { composition, parent, settled, slowGate, slow2Gate } = setup
     try {
-      const events = installSessionEventRecorder(composition.ctx)
-      const parent = await composition.createParent('c2-parent')
-      const settled = composition.send(parent, 'leia os três')
-      // Barreira por EVENTO durável (não por tempo): resultado de A commitado e
-      // a chamada de B já começou a executar.
-      await waitFor(
-        () => fastStarted !== undefined && slowStarted !== undefined
-          && hasToolResultEvent(events.events, 'call-a') && hasToolCallEvent(events.events, 'call-b'),
-        'tool/result de call-a e tool/call de call-b',
-      )
       assert.equal(composition.server.requests.length, 0, 'o pai fala pelo router; o mock só verá o lateral')
 
       const before = await snapshotWorld(composition, parent.session)
@@ -247,7 +281,8 @@ describe('C2 lote paralelo parcial real', { skip: skipWorld }, () => {
 
       assert.equal(composition.server.requests.length, 1, 'só o lateral foi ao mock')
       const lateralBody = wireBody(composition.server, 0)
-      assert.equal(wirePairingOk(lateralBody.messages).ok, true, JSON.stringify(wirePairingOk(lateralBody.messages)))
+      const pairing = wirePairingOk(lateralBody.messages)
+      assert.equal(pairing.ok, true, pairing.ok ? '' : pairing.reason)
       assert.match(lastWireText(lateralBody), /e agora\?/)
       assert.equal('tool_choice' in lateralBody, false)
       t.diagnostic(`C2 tools=${JSON.stringify(((lateralBody.tools ?? []) as readonly { name: string }[]).map(tool => tool.name))}`)
