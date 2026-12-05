@@ -342,8 +342,8 @@ test('S17: kind desconhecido/null/42 devolvem a MESMA referência', () => {
 test('S18: clientRequestId vem de newId e não depende do UUID nativo', async () => {
   const original = globalThis.crypto
   const stub = {
-    getRandomValues<T extends ArrayBufferView | null>(array: T): T {
-      return original.getRandomValues(array as ArrayBufferView) as T
+    getRandomValues(array: Uint8Array): Uint8Array {
+      return original.getRandomValues(array)
     },
   }
   Object.defineProperty(globalThis, 'crypto', { value: stub, configurable: true, writable: true })

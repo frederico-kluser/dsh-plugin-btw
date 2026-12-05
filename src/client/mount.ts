@@ -15,7 +15,7 @@
  */
 
 import { BASE_SERVICES, LATE_SERVICES, createWarner, isComplete, probeClient } from './compat.ts'
-import type { ClientProbe } from './compat.ts'
+import type { BtwBaseService, ClientProbe } from './compat.ts'
 import { BtwCard } from './BtwCard.tsx'
 import { NS, dictionaries } from './locales.ts'
 import { createBtwSource } from './source.ts'
@@ -104,7 +104,7 @@ function btwNamespaceOf(ctx: unknown): BtwRemoteApi | undefined {
   const api = candidate as Partial<BtwRemoteApi>
   if (typeof api.start !== 'function' || typeof api.watch !== 'function' || typeof api.cancel !== 'function'
     || typeof api.clear !== 'function') return undefined
-  return candidate as BtwRemoteApi
+  return candidate as unknown as BtwRemoteApi
 }
 
 /** `true` quando o `sessions.list` tem a forma observável esperada. */
@@ -115,8 +115,8 @@ function isUsableList(value: unknown): value is { getSnapshot(): { readonly ids:
 }
 
 /** `true` quando o serviço-base está entre os nomes quebrados do probe. */
-function baseBroken(probe: ClientProbe, name: string): boolean {
-  return probe.services[name as keyof BtwClientServices] === undefined
+function baseBroken(probe: ClientProbe, name: BtwBaseService): boolean {
+  return probe.services[name] === undefined
 }
 
 /**
