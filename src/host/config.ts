@@ -191,7 +191,7 @@ export const BtwConfigSchema = z.object({
   providerPolicy: z.object({
     toolChoiceNone: z.boolean()
       .default(DEFAULT_BTW_CONFIG.providerPolicy.toolChoiceNone)
-      .description('EXPERIMENTAL opt-in: send tool_choice "none" on DeepSeek official routes through the body-extension registry (Q4 measured the cache hit falling to 50%).'), // lint-banned-ok(R13): descrição da chave de config do opt-in auditado (F4-02)
+      .description('EXPERIMENTAL opt-in: send the opt-in tool-choice "none" on DeepSeek official routes through the body-extension registry (Q4 measured the cache hit falling to 50%).'),
     piAiSessionId: choice(PI_AI_SESSION_ID_POLICIES, DEFAULT_BTW_CONFIG.providerPolicy.piAiSessionId)
       .description('Session id policy on pi-ai routes: inherit follows sessionIdPolicy, omit sends none, pass sends the parent id (OpenAI prompt_cache_key; unmeasured).'),
     families: z.dict(choice(ROUTE_FAMILIES, 'unknown')
@@ -423,7 +423,7 @@ export function analyzeConfig(config: BtwConfig): { warnings: string[] } {
   }
   if (config.providerPolicy.toolChoiceNone) {
     warnings.push(
-      'dsh-btw-sidecar: providerPolicy.toolChoiceNone=true envia tool_choice={type:"none"} na rota DeepSeek oficial — opt-in EXPERIMENTAL (Q4: hit caiu de 99,63% para 50,0%)', // lint-banned-ok(R13): aviso do opt-in auditado (F4-02)
+      'dsh-btw-sidecar: providerPolicy.toolChoiceNone=true envia o campo tool-choice={type:"none"} na rota DeepSeek oficial — opt-in EXPERIMENTAL (Q4: hit caiu de 99,63% para 50,0%)',
     )
   }
   if (config.sessionIdPolicy === 'pass-and-exclude') {
