@@ -13,7 +13,7 @@ import { act, createElement, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import reactDomClient from 'react-dom/client'
 import { BtwStores, buildRows } from '../../src/client/store.ts'
-import type { BtwObservable, BtwRemoteResult, BtwStore, BtwStoreDeps, BtwView } from '../../src/client/store.ts'
+import type { BtwObservable, BtwRemoteResult, BtwStoreDeps, BtwView, ThreadedBtwStore } from '../../src/client/store.ts'
 import { en } from '../../src/client/locales.ts'
 import type { BtwKey } from '../../src/client/locales.ts'
 import type { BtwCardProps } from '../../src/client/BtwCard.tsx'
@@ -103,7 +103,7 @@ function exchanges(count: number): BtwExchange[] {
 /** Configura o Remote e hidrata a store (o Host é a fonte da verdade). */
 async function seed(
   remote: ThreadRemote,
-  store: BtwStore,
+  store: ThreadedBtwStore,
   options: {
     readonly exchanges?: readonly BtwExchange[]
     readonly historyMax?: number
@@ -126,7 +126,7 @@ async function seed(
 }
 
 /** Abre uma pergunta e devolve o `start` registrado no fake. */
-async function askOnce(remote: FakeBtwRemote, store: BtwStore, question: string): Promise<FakeBtwAsk> {
+async function askOnce(remote: FakeBtwRemote, store: ThreadedBtwStore, question: string): Promise<FakeBtwAsk> {
   await store.ask(question)
   await flushMicrotasks()
   const ask = remote.asks.at(-1)
@@ -137,7 +137,7 @@ async function askOnce(remote: FakeBtwRemote, store: BtwStore, question: string)
 /** Resolve uma pergunta com o chunk `done` (troca concluída no fio). */
 async function finish(
   remote: FakeBtwRemote,
-  store: BtwStore,
+  store: ThreadedBtwStore,
   question: string,
   override: Partial<BtwExchange> = {},
 ): Promise<BtwExchange> {
@@ -171,7 +171,7 @@ interface HarnessCounts {
 interface CardHarness {
   readonly container: HTMLElement
   readonly counts: HarnessCounts
-  readonly store: BtwStore
+  readonly store: ThreadedBtwStore
   card(): HTMLElement | null
   textarea(): HTMLTextAreaElement | null
   q(selector: string): HTMLElement | null
@@ -203,7 +203,7 @@ type CardOverrides = Partial<Pick<BtwCardProps, 'promote' | 'inputActions' | 'in
  * @param overrides - props extras (promoção, InputActions, …).
  * @returns o handle do cartão.
  */
-async function mountCard(dom: InstalledDom, store: BtwStore, overrides: CardOverrides = {}): Promise<CardHarness> {
+async function mountCard(dom: InstalledDom, store: ThreadedBtwStore, overrides: CardOverrides = {}): Promise<CardHarness> {
   const card = await loadClient<CardModule>('src/client/BtwCard.tsx')
   const counts: HarnessCounts = { cancel: 0, hide: 0, follow: 0, clear: 0, promote: 0, focusAt: 0 }
   const container = dom.document.createElement('div')
