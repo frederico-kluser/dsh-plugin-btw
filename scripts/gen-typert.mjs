@@ -3,7 +3,8 @@
  * Gera os artefatos Typert do Host — **Plano A** do ADR-02 (aprovado no spike
  * F0-07): monta um mini-workspace efêmero em `.artifacts/typert-ws/`, roda o
  * MESMO gerador do checkout do DSH e copia os 5 artefatos + `lib/types.d.ts`
- * para o `lib/` do repositório.
+ * para o `lib/` do repositório, além do runtime do protocolo
+ * (`lib/typert.remote-info.js`, ver {@link RUNTIME_ARTIFACT}).
  *
  *   pnpm run gen:typert     # gera e escreve lib/ (rodar no Mac; lib/ é commitado)
  *   pnpm run check:typert   # regenera em diretório temporário e compara byte-a-byte
@@ -382,7 +383,7 @@ async function main(args) {
       for (const problem of problems) console.error(`  - ${problem}`)
       process.exit(1)
     }
-    console.log('check:typert: 6 artefatos em dia (bytes idênticos, sem caminho absoluto)')
+    console.log(`check:typert: ${PUBLISHED.length} artefatos em dia (bytes idênticos, sem caminho absoluto)`)
     return
   }
   await runGeneration()
