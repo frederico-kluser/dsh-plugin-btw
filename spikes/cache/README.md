@@ -80,3 +80,37 @@ node -e 'const l=JSON.parse(require("fs").readFileSync(process.env.DSH_HOME + "/
   marcado «medido a 30K».
 - Rep inválida (roteiro, provider) é registada com a causa e pode ser
   reexecutada com `--resume`; `401/402` param o run (G11).
+
+## Rota real alternativa: OpenRouter (autorizada pelo titular em 2026-12-04)
+
+A chave DeepSeek oficial do ambiente do Mac está morta (HTTP 401; ver
+`docs/spikes/cache-viability.md`). O titular autorizou a retomada pela rota
+**OpenRouter** com `deepseek/deepseek-v4.1-flash`; o caminho HTTP está em
+`spikes/cache/openrouter/`:
+
+| Ficheiro | Papel |
+|---|---|
+| `openrouter/http.ts` | cliente chat-completions em streaming + mapeamento de `usage` (`prompt_tokens_details.cached_tokens`, `usage.cost`) + pin de provedor |
+| `openrouter/pricing.ts` | catálogo/pricing público do OpenRouter (por provedor) |
+| `openrouter/probe.ts` | escolhe o provedor a pinar (cache a 8K e 50K, tools, `tool_choice`) |
+| `openrouter/run-or.ts` | matriz real (F1–F4, controlos C0–C3, Q11) na mesma estrutura de `repId` do `analyze.ts` |
+
+```bash
+# provador de provedores (barato; ~US$ 0,01)
+env -i PATH="$PATH" HOME="$HOME" OPENROUTER_API_KEY="$OPENROUTER_API_KEY" \
+  node spikes/cache/openrouter/probe.ts --providers Baidu,Wafer,Alibaba --tokens 50000
+
+# custo nominal e execução real (HITL de US$ 2,00; aborta a 90%)
+env -i PATH="$PATH" HOME="$HOME" OPENROUTER_API_KEY="$OPENROUTER_API_KEY" \
+  node spikes/cache/openrouter/run-or.ts --dry-run
+env -i PATH="$PATH" HOME="$HOME" OPENROUTER_API_KEY="$OPENROUTER_API_KEY" \
+  node spikes/cache/openrouter/run-or.ts --live --confirm-spend 2.00 \
+  --provider Wafer --build-wait-ms 2000 [--scale 1] [--only F1,...] [--resume]
+```
+
+**Porquê HTTP direto e não o adaptador `dsh-llm-pi-ai`**: o modelo é servido por
+33 provedores terceiros no OpenRouter e a cache é local ao provedor; o pin
+(`provider.order` + `allow_fallbacks: false`) só existe no corpo HTTP e o
+`TokenUsage` do DSH não transporta o **custo real** (`usage.cost`). O desvio de
+rota está documentado no spike, com a tabela de preços efetiva ao lado da do
+§3.6; os preços do oficial continuam a ser a referência do produto.
