@@ -168,11 +168,36 @@ medido de novo com `allowBusy:false` e load 1,71.
 |---|---|---|
 | Nome no npm livre | `npm view dsh-btw-sidecar` → **404** | publicar |
 | Login npm | `npm whoami` → **E401** (sem login) | titular faz `npm login` |
+| npm CLI | **11.19.1** ≥ 11.15.0 (staged publishing suportado) | — |
 | Visibilidade do repositório | **private** | A1: público ANTES do `npm publish` (provenance) |
 | Rulesets | `gh api …/rulesets` → **403** ("Upgrade to GitHub Pro or make this repository public") | A2 após A1; revalidar 0 aprovações exigidas |
-| `allow_rebase_merge` | **true** | A3: desativar |
+| `allow_rebase_merge` | **true** | A1 (`gh repo edit --enable-rebase-merge=false`); A3 funde o PR |
 | Scorecard / badges | falham por repo privado | reavaliar após A1 |
 | Job noturno F5-10 | instalado e **PAUSADO** | decisão do titular no RC |
+
+### 8.1 Exposição do histórico (revisão 0.6 da F5-08 — decisão do titular)
+
+Tornar o repositório público expõe **todo o histórico** (é irreversível na
+prática). Medições de 2026-12-05:
+
+| Item | Medido |
+|---|---|
+| Arquivos rastreados / commits | **522** / **61** |
+| Autores | 2 identidades: 57× `13138187+frederico-kluser@users.noreply.github.com` e 23× `kluserhuu@gmail.com` (e-mails já públicos no GitHub) |
+| Padrões de segredo no histórico | **0 credenciais reais**: as 286 ocorrências (arquivo × commit) são (a) **regexes de detecção** — `src/host/inflight.ts`, `scripts/check-tarball.mjs`, `lib/index.js`; (b) **fixtures sintéticas** — `test/unit/persistence.test.ts` (`sk-…` canário), self-test do `check-tarball` (`npm_…`), `test/integration/resilience-ux.test.ts` (`?token=…` de exemplo); (c) texto do ROADMAP citando os próprios padrões. `ghp_`/PEM: **0** ocorrências |
+| Caminhos de infra pessoal | aparecem em `ROADMAP.md`, `AGENTS.md`/`CLAUDE.md`, `docs/{ENVIRONMENT,CONTRACTS}.md`, `docs/adr/0015-ambiente.md`, `scripts/remote/*`, `scripts/e2e/*`, `scripts/{dev-instance,setup-dev-env}`, `test/contract/*`, `spikes/zero-write/*` (nomes de máquina/caminhos, **nenhum segredo**) |
+
+**Decisão do titular (A1):** aceitar a exposição como está **ou** pedir limpeza
+(limpeza ⇒ PARE: vira tarefa corretiva e volta à F5-RC). **PENDENTE.**
+
+### 8.2 Pré-voo de publicação executado (somente leitura)
+
+| Item | Resultado |
+|---|---|
+| `required_approving_review_count` (`regras-main.json`) | **0** e `require_code_owner_review=false`, merge só `squash` → **sem impasse de mantenedor único** |
+| `oss-enforce.sh --dry-run --target <clone descartável>` | criaria **só no clone descartável**: `release-please.yml`, `release-please-config.json`, `.release-please-manifest.json`, `cliff.toml`, `commitlint.config.js`, `.husky/*` — **contra o ADR-13**, por isso NUNCA roda sem `--target`; rulesets ilegíveis enquanto o repo é privado (**esperado**; A2 aplica depois da A1); merge-policy: `allow_rebase_merge=false` |
+| `gh auth status` | conta `frederico-kluser`, escopos `repo, workflow, read:org, gist` |
+| Registro npm | `dsh-btw-sidecar` **livre** (404) |
 
 ## 9. Versão calculada (somente cálculo)
 
