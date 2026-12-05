@@ -1,0 +1,155 @@
+# F5-RC — Release candidate: relatório de validação (candidato `f68a3de`)
+
+> **Estado: EM AVALIAÇÃO — decisão do titular pendente (PASSO 8).**
+> K1, K4–K9 medidos e verdes nesta reexecução; **K2/K3 dependem do HITL de gasto**
+> (`test:live`, teto US$ 0,30) e o **checklist manual** (W1–W14/D1–D3) depende do
+> titular. Nada foi publicado, tagueado ou mesclado por esta porta: a F5-08 é a
+> publicação, com HITL por ação. Linhas `PENDENTE` bloqueiam a aprovação — nunca
+> são inferidas.
+
+| Campo | Valor |
+|---|---|
+| **Candidato** | `f68a3de` (`test(security): align timeout cases with the layered resilience clock (#57)`) |
+| **Candidato anterior** | `8fb9355` (F5-07); o diff `8fb9355..f68a3de -- src lib` = **0 arquivos** (só `test/security/**` mudou) |
+| **Branch da porta** | `docs/f5-rc` (mergeada com o candidato; sem tag) |
+| **Data da reexecução** | 2026-12-05 (Mac mini, `/Volumes/Ext2TB`) |
+| **DSH** | `dsh-v0.2.3-alpha.3` = `841f76d3c5` (checkout buildado; `bin.js` de 2026-12-01) |
+| **Node / pnpm** | `v24.19.0` / `11.23.0` |
+| **HEAD no Acer × Mac** | `f68a3de4299c3703965ed07bb1f25e511d8903b4` nos dois lados |
+| **CI na `main` no candidato** | `CI` **success** no push da `main` para `f68a3de` (job `verify` + agregador `build`); `OpenSSF Scorecard` falha por repositório **privado** (risco registrado) |
+| **Logs** | `/Volumes/Ext2TB/tmp/rc-20261205-112603/` (CAND1) e `/Volumes/Ext2TB/tmp/rc-cand2/` (CAND2), fora do repositório |
+| **Versão calculada** | **0.1.0** (`minor`; `breaking=0`, `feat=32`, `other=26`, `non_conventional=0`) |
+
+## 1. Candidato fixado
+
+| Item | Evidência |
+|---|---|
+| SHA nos dois lados | Acer `git rev-parse HEAD` = Mac `git rev-parse HEAD` = `f68a3de` |
+| `main` limpa | `git status -sb` sem mudanças |
+| PRs de tarefa abertos | nenhum |
+| `build` verde | `CI` success na `main` em `f68a3de` (e em `8fb9355`) |
+| Portas anteriores | **F0-GATE APROVADA** `5704226` · **F1-GATE APROVADA** `6c1eb1d` · **F2-GATE APROVADA** `c03a1a3` · **F3-GATE APROVADA** `53d5162` · **F4-GATE PASS** `9b67a93` |
+| `oss-doctor.sh` | 28 ok · **4 em falta** · 4 avisos — faltas de infraestrutura de publicação/máquina (hooks locais, `allow_rebase_merge=true`, badge 404 de repo privado, política "merge, nunca rebase" nos `AGENTS.md`/`CLAUDE.md`); nenhuma bloqueia o RC (A1/A2/A3 da F5-08) |
+
+## 2. K1–K9
+
+| K | Meta | Medido nesta execução | Fonte | Veredito |
+|---|---|---|---|---|
+| **K1** | conformidade 8/8 | R1–R8 todos com teste nomeado verde (§3) | `checkall.log`, `dsh-*.log`, `suite-*.log` | **PASS 8/8** |
+| **K2** | cache hit ≥ 0,90 | **não medido** — `test:live` não rodou (HITL de gasto; `OPENROUTER_API_KEY=set`, `DEEPSEEK_API_KEY=missing`). Reuso do relatório real anterior **não é permitido** sem aval explícito: `git diff 800f610..f68a3de -- src lib` = 30 arquivos ≠ vazio | — | **PENDENTE (HITL)** |
+| **K3** | custo ≤ 1,2× e ≥ 10× | idem K2 (mesma execução) | — | **PENDENTE (HITL)** |
+| **K4** | 0 mutações da sessão-pai | `test:dsh` 3× verde; **44** linhas `K4 case=… parent_mutations=0`, nenhuma ≠ 0; suíte: `r2_checks=12/12` em cada 1 das 3 execuções | `dsh-{1,2,3}.log`, `suite-{1,2,3}.log` | **PASS** |
+| **K5** | 0 `INVALID_REQUEST` em ≥ 1.000 históricos | `K5 framing=append histories=1000 invalid_request=0`; `K5 framing=cut-to-assistant histories=1000 invalid_request=0` (inclui `open_tail=800`, `corrupted=400/1000`); semente nova `1796480896` repetiu 1000/0 | `dsh-3.log`, `k5-seed.log` | **PASS** |
+| **K6** | host p95 ≤ 25/50 ms + ACK p95 ≤ 150 ms | host p95: **1,378 ms** (small) / **6,523 ms** (mid) / **19,351 ms** (large); pós-prepare p95 **0,113/0,088/0,093 ms** (≤ 5); ACK mediana-de-p95 **39,9 ms** (≤ 150); RSS final +2,1 MiB; `load=1.71 < 2.00` com `allowBusy:false` (medição oficial); runtime idêntico ao candidato (`src`/`lib` diff = 0) | `f5rc-perf/perf.log`, `transport.log` | **PASS** |
+| **K7** | 2 versões consecutivas | `test:compat --no-build` **rc=0**; `k7.mjs` → **K7: PASS** (`dsh-v0.2.3-alpha.2` ✔ + `dsh-v0.2.3-alpha.3` ✔, Host S1–S4 consecutivas; cliente baseline só no alpha.3, como decidido no F4-GATE; `rc.5`/`alpha.2` = Host-only, React 18) | `compat.log`, `k7.log` | **PASS** |
+| **K8** | linhas ≥ 85% e `snapshot.ts` 100% ramos | `all files` **94,85%** linhas / 89,77% ramos / 92,34% funções; `snapshot.ts` **100,00%** nos três; typecheck/lint 0 avisos | `cov.log`, `checkall.log` | **PASS** |
+| **K9** | 0 altos; corpus 100% | `test:security` **450/450**; `test:security:audit` high=0 critical=0; `npm audit --prod` 0 vulns; fase `xss-corpus` **126/126** payloads neutralizados no DOM real (3 execuções) | `security*.log`, `audit.log`, `suite-*.log` | **PASS** |
+
+## 3. R1–R8 → teste → resultado
+
+| R | Evidência (nomes de teste) | Resultado |
+|---|---|---|
+| **R1** não bloqueante | suíte fases `esc-parent` (`ep1`, `ep1b`: `/btw` `done` ≤ 6 s com o pai rodando, 0 `turn/end` novo) e `busy` (`bu1`…`bu5`); `test:dsh` matriz C3 | **PASS** |
+| **R2** log zero | 12 fases × check `<fase>/r2` × 3 execuções = `r2_checks=12/12` por execução; K4 44× `parent_mutations=0`; `test/security/authz` | **PASS** |
+| **R3** KV-cache preservado | `test:dsh` matriz C2 (`prefixOk`); fase `followup` (`PROBE last=true earlier=false`, prefixo de `messageShas` igual); K2 real **pendente** | **PARCIAL (K2 HITL)** |
+| **R4** sem ferramentas | fase `promote` (`pr1`: `BTW_TOOL_RAN.marker` ausente, 0 `tool/call` novo); `test:dsh` C4 | **PASS** |
+| **R5** turno aberto | `test:dsh` C3 + K5 (1000 históricos por framing, 0 `INVALID_REQUEST`) | **PASS** |
+| **R6** efêmero | fases `reload-reopen` (`rr1`…`rr5`), `restart-a`/`restart-b` (texto NÃO reaparece após reiniciar o servidor; log do pai intacto; Q14 = `done`); testes de persistência | **PASS** |
+| **R7** follow-up | fases `followup` (`fu1`…`fu5`), `keys` (`ky1`…`ky6`), `insert` (`in1`…`in4`) | **PASS** |
+| **R8** promoção | fase `promote` (`pr3`…`pr6`: 1 só filho com `f` duplo, `origin: 'subagent'`, `delegationDepth: 1`, `cwd` do pai, `policy never`, delta do pai ⊆ ADR-0010) | **PASS** |
+
+## 4. Resumo por suíte (reexecução no Mac)
+
+| Etapa | Resultado | Log |
+|---|---|---|
+| `pnpm install --frozen-lockfile` | rc=0 | `install.log` |
+| `pnpm run check:all` | **rc=0** — 1178 + 22 + 99 + 242 testes, 0 falhas; `git status --porcelain` vazio | `checkall.log` |
+| `env -u DSH_CHECKOUT pnpm test` (offline) | **rc=0** — 1022 testes, 1008 pass, 0 fail, 14 skip (dependem do checkout do DSH) | `offline-test.log` |
+| K4/K5 — `test:dsh` 3× | **rc=0, rc=0, rc=0** (242/242 em cada) | `dsh-{1,2,3}.log` |
+| K5 semente nova (`BTW_SEED=1796480896`) | rc=0 — 1000 históricos/framing, 0 `INVALID_REQUEST` | `k5-seed.log` |
+| K8 cobertura (comando do F1-GATE) | rc=0 — 94,85% linhas; `snapshot.ts` 100% | `cov.log` |
+| Headless E2E 3× (`pnpm run test:e2e --dsh-root …`) | **rc=0 ×3** (13/13 cada) | `e2e-{1,2,3}.log` |
+| Browser F2 3× (`pnpm run test:e2e:ui`) | **rc=0 ×3** — `summary: 15/15` (359 s / 322 s / 328 s) | `ui-{1,2,3}.log` |
+| Suíte F5-02 3× (`pnpm run test:e2e:suite`) | **rc=0 ×3** — `SUITE_RESULT runs=1 green=1 phases=12 max_run_ms=213000/218000/213000`; `VERIFY pageerrors=0 warnings=0 r2_checks=12/12 screenshots=14 token_leaks=0 flaky=0`; `CLEANUP ok pids=0` | `suite-{1,2,3}.log` |
+| K7 compat | **rc=0** — `test:compat --no-build`; **K7: PASS** | `compat.log`, `k7.log` |
+| K6 perf | **rc=0** — `K6-host: PASS` (load 1,71; `allowBusy:false`) | `perf.log` |
+| K6 transporte | **rc=0** — `K6-TRANSPORT PASS` (ACK p95 39,9 ms ≤ 150) | `perf-transport.log` |
+| K9 segurança | **rc=0** — 450/450; audit rc=0; `npm audit` 0 vulns | `security*.log`, `audit.log` |
+| Pacote | `check:pkg` rc=0; tarball 24 arquivos, sha256 `b99cece2…`; `check-tarball --tarball` rc=0 | `checkpkg.log`, `tarball.log` |
+| Instalações (RC) | `rc-tgz`, `rc-link`, `rc-git` → **verdict=PASS** (boot 401, `boot.errors=0`, remoção sem resíduo) | `inst-*.log` |
+| Fumaça do artefato | `node scripts/e2e.mjs --install file:<tgz>` → rc=0 (13/13) | `e2e-install.log` |
+| Docs | `check-docs --strict --external --config` → **0 erros**, 9 avisos externos (links do repositório privado → 404; passam a responder após a A1 da F5-08) | `docs.log` |
+
+Nenhuma rodada foi "repetida até ficar verde" sem diagnóstico: as duas falhas
+iniciais de segurança estão diagnosticadas e corrigidas na raiz (PR #57, §7); o
+K6 inicial abortou **por desenho** (`máquina ocupada`, load 2,95 > 2,00) e foi
+medido de novo com `allowBusy:false` e load 1,71.
+
+## 5. Checklist manual (Apêndice D.1 — HITL)
+
+> **PENDENTE**: depende do titular executar Web (W1–W14) e Desktop (D1–D3) na
+> instância de desenvolvimento do RC, com o **artefato do candidato** (tarball
+> sha256 `b99cece2…`). Sem resposta item a item, o RC **não é aprovado**. O
+> roteiro (frases-sentinela do mock) e o acesso com token (nunca no chat) ficam
+> com o titular; os itens aceitos serão gravados aqui com data e observação.
+
+| Item | Cenário | Resultado |
+|---|---|---|
+| W1–W14 (Web) | ocioso / `bash sleep 60` / Stop+Esc / `/btw` vazio / follow-ups / `c`,`x`,`Esc`, inserir / pergunta com ferramenta / sessão nova / aprovação pendente / claro-escuro-estreito-reload / Markdown malicioso / `f` / duas sessões / plugin desativado | **PENDENTE** |
+| D1–D3 (Desktop) | instalar pelo comando do Desktop (app fechado), reabrir e repetir W1/W2/W3/W6 | **PENDENTE** |
+
+## 6. Riscos residuais
+
+| Risco | Prob. | Impacto | Mitigação | Aceito pelo titular? |
+|---|---|---|---|---|
+| Serviços de cliente fora do catálogo público do DSH (RC-25) | média | quebra em alpha futuro | degradação diagnóstica (`dsh-compat.ts`) + K7 a cada release | **PENDENTE** |
+| Alvo móvel: tag nova do DSH depois da matriz | média | incompatibilidade | reexecutar K7 e registrar no próximo ciclo | **PENDENTE** |
+| Cache *best-effort*/K2 varia por provedor | baixa | custo maior | medir com o mesmo modelo/rota + ressalva no README | **PENDENTE** |
+| Desktop só manual | alta | regressão silenciosa | D1–D3 no RC + checklist por release | **PENDENTE** |
+| `f` sem aprovações (política `never`) | baixa | operação recusada no subagente | documentado; subagente nunca amplia permissões | **PENDENTE** |
+| Colisão com outros plugins `/btw` | baixa | UX duplicada | namespacing + README comparativo | **PENDENTE** |
+| pnpm 11 (`minimumReleaseAge`, `trustPolicy`, quirk do `link:`) | média | instalação inesperada | `install-check.sh` cobre; `docs/INSTALL.md` documenta | **PENDENTE** |
+| Dependência de `deepseek-flash` (ID/preço mudam) | baixa | custo/telemetria | tabela de preços com data + fonte | **PENDENTE** |
+| Repositório privado até a F5-08 | certa | provenance/badge/Scorecard/links externos falham | A1 da F5-08 torna público ANTES de publicar | **PENDENTE** |
+| Flake de infraestrutura do `test:dsh` (`provider-wire` W3, timeout de 20 s sob carga; visto 1× na F5-07) | baixa | vermelho intermitente local | reexecutado **3× verde** no RC; registrado para o dono do harness de teste | **PENDENTE** |
+| Job noturno F5-10 | — | gasto recorrente | **instalado e PAUSADO** (`com.ondokai.dsh-btw-nightly` = disabled); não bloqueia | informativo |
+
+## 7. Tarefas corretivas
+
+| ID | Título | Estado |
+|---|---|---|
+| **F5-RC-C1** | `test(security)`: S6-5 do `dos-limits` — separar os dois níveis de timeout (teto do 1.º chunk 180 s × watchdog total 600 s) | **RESOLVIDA** — PR #57 (`f68a3de`); 9/9 isolado e 450/450 na suíte |
+| **F5-RC-C2** | `test(security)`: S5-4 do `secrets-in-logs` — esperar o timer de backoff específico (1 ms) em vez de `pending() > 0` (corrida com o watchdog) | **RESOLVIDA** — PR #57; 10/10 isolado |
+| **F5-RC-C3** | K6: reexecutar `test:perf`/`test:perf:transport` com `allowBusy:false` (a 1.ª rodada abortou por load 2,95 > 2,00 — guarda de desenho) | **RESOLVIDA** — K6-host PASS (load 1,71) e K6-TRANSPORT PASS |
+| **F5-RC-C4** | K2/K3 reais (`test:live`, teto US$ 0,30) | **PENDENTE (HITL de gasto)** |
+| **F5-RC-C5** | Checklist manual W1–W14 / D1–D3 | **PENDENTE (HITL)** |
+
+## 8. Pré-condições de publicação (informativo, F5-08)
+
+| Item | Medido em 2026-12-05 | Ação (F5-08) |
+|---|---|---|
+| Nome no npm livre | `npm view dsh-btw-sidecar` → **404** | publicar |
+| Login npm | `npm whoami` → **E401** (sem login) | titular faz `npm login` |
+| Visibilidade do repositório | **private** | A1: público ANTES do `npm publish` (provenance) |
+| Rulesets | `gh api …/rulesets` → **403** ("Upgrade to GitHub Pro or make this repository public") | A2 após A1; revalidar 0 aprovações exigidas |
+| `allow_rebase_merge` | **true** | A3: desativar |
+| Scorecard / badges | falham por repo privado | reavaliar após A1 |
+| Job noturno F5-10 | instalado e **PAUSADO** | decisão do titular no RC |
+
+## 9. Versão calculada (somente cálculo)
+
+```json
+{ "current_tag": "v0.0.0", "next_version": "0.1.0", "bump": "minor",
+  "counts": { "breaking": 0, "feat": 32, "fix": 0, "other": 26, "non_conventional": 0 } }
+```
+
+Sem commit fora do padrão e sem `BREAKING CHANGE` → **0.1.0 (minor)**, primeira
+versão publicada. Nada foi escrito em `package.json`/`CHANGELOG.md` até a
+decisão do titular (PASSO 8).
+
+## 10. Decisão do titular
+
+**PENDENTE** — o RC só é aprovado com a resposta literal do titular (data incluída)
+sobre: (1) aprovar o RC; (2) autorizar o gasto do `test:live` (teto US$ 0,30,
+rota OpenRouter; sem isso K2/K3 ficam não medidos e o RC não aprova); (3) aceitar
+os riscos residuais da §6; (4) realizar o checklist manual W1–W14/D1–D3.
