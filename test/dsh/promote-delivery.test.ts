@@ -79,11 +79,18 @@ describe('promote-delivery: D-06 (parent × caller)', { skip }, () => {
       const settled = await waitForParentSource(composition, String(parent.id), 'subagent-settled')
       assert.equal(sourceKind(settled), 'subagent-settled')
       // O turno despertado PRECISA ter enviado o pedido antes da contagem.
-      await composition.waitForSessionEvent(
-        (sessionId, event) => sessionId === String(parent.id)
-          && event.type === 'request/header' && Number(event.seq) >= beforeSeq,
-        60_000,
-      )
+      try {
+        await composition.waitForSessionEvent(
+          (sessionId, event) => sessionId === String(parent.id)
+            && event.type === 'request/header' && Number(event.seq) >= beforeSeq,
+          10_000,
+        )
+      } catch (error) {
+        t.diagnostic(`DEBUG beforeSeq=${beforeSeq} total=${String(parent.session.seq)}`)
+        t.diagnostic(`DEBUG parent events: ${JSON.stringify(composition.eventsOf(parent.session).map(event => ({ type: event.type, seq: event.seq })))}`)
+        t.diagnostic(`DEBUG adapter calls: ${composition.adapter.calls.length}`)
+        throw error
+      }
       await (parent as unknown as { whenIdle(): Promise<void> }).whenIdle()
       await tick()
       const extra = headerCount(composition, parent.session) - before
