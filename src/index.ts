@@ -160,7 +160,7 @@ export class BtwSidecarService extends TypertRemoteService {
     const promoter = seams.promote === undefined
       ? new BtwPromoter({
         // O serviço REAL do DSH é adaptado ao contrato estrutural da promoção
-        // num único ponto: o `startActivation` do DSH recebe o `Agent` completo
+        // num único ponto: a criação do subagente no DSH recebe o `Agent` completo
         // (a promoção passa o objeto vivo devolvido por `getAgent`).
         getSubagents: () => getSubagents(this.ctxOfPlugin) as unknown as SubagentsLike | undefined,
         getAgent: (sessionId) => getAgent(this.ctxOfPlugin, sessionId),
