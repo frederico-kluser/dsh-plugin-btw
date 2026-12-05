@@ -210,6 +210,29 @@ Sem commit fora do padrão e sem `BREAKING CHANGE` → **0.1.0 (minor)**, primei
 versão publicada. Nada foi escrito em `package.json`/`CHANGELOG.md` até a
 decisão do titular (PASSO 8).
 
+### 9.1 Ensaio do PASSO 9 num clone descartável (nenhuma escrita no repo real)
+
+Em 2026-12-05, num clone **descartável** de `docs/f5-rc` (fora do repositório):
+
+```text
+oss-version.py next --json  → next_version=0.1.0 bump=minor (feat=32, other=26, non_conventional=0)
+package.json version = 0.1.0 (só no clone) → commit aceito pelo hook
+oss-changelog.py --write    → "Atualizado CHANGELOG.md"; seccoes_0.1.0 = 1
+oss-gate.sh release --version 0.1.0
+  Gate 4/5 · Release — [OK] árvore limpa · [OK] bump minor → 0.1.0 ·
+  [OK] todos os commits são Conventional Commits · [OK] versão coerente ·
+  [OK] CHANGELOG tem [0.1.0] · [OK] tag v0.1.0 livre
+  Resultado: GATE PASS — 7 ok, 0 aviso(s) (GATE_RC=0)
+```
+
+O ensaio mostrou um detalhe de **ordem** a corrigir na execução real: gerar o
+CHANGELOG **antes** de commitar o bump de versão (senão o próprio
+`chore(release): set version…` entra como "Chores" da seção). Ordem definitiva
+(após a aprovação): editar `package.json#version` → `oss-changelog.py --write` →
+commit `docs(changelog): generate v0.1.0 section` → commit
+`chore(release): set version to 0.1.0` → `oss-gate.sh release --version 0.1.0`
+(rc=0) → PR de release (sem merge).
+
 ## 10. Decisão do titular
 
 **Autorizações já registradas em 2026-12-05** (respostas literais):
