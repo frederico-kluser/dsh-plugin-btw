@@ -6,7 +6,7 @@
  * byte-idêntico — G6/cache-safety).
  *
  * Regras do módulo:
- * - **Sem DSH e sem Cordis** (`grep @deepseek-ai src/host/store.ts` vazio): só
+ * - **Sem DSH e sem Cordis** (nenhum pacote do harness é importado aqui): só
  *   `import type` de `wire.ts`/`config.ts`/`remote.ts`; roda com `node --test`
  *   direto no fonte.
  * - **Relógio injetável** (`clock.now()`; o padrão é `Date.now`): TTL preguiçoso
