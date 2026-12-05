@@ -386,10 +386,10 @@ consome `ctx.btw` dentro de um turno, um LLM falso (`e2e-mock`) e um driver.
 
 ```sh
 # 1. driver didático: resposta + usage + zero-write, sem UI e sem chave
-node examples/headless/run.mjs --dsh-root /Volumes/Ext2TB/Projects/deepseek-harness   --question "o que mudou?"
+node examples/headless/run.mjs --dsh-root <checkout-do-DSH>   --question "o que mudou?"
 
 # 2. E2E completo (E1–E7); SEM `--` antes da flag (o pnpm 11 o repassa ao script)
-pnpm run test:e2e --dsh-root /Volumes/Ext2TB/Projects/deepseek-harness
+pnpm run test:e2e --dsh-root <checkout-do-DSH>
 ```
 
 O E2E roda o `dsh` real (`--profile headless --json`, `DSH_HOME` isolado,
