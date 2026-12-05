@@ -8,7 +8,7 @@
   "main": "./lib/index.js",
   "engines": {
     "node": ">=24",
-    "dsh": "^0.2.3-alpha.3"
+    "dsh": ">=0.2.3-alpha.2 <0.3.0-0"
   },
   "exports": {
     ".": {
@@ -72,8 +72,8 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0-alpha.2",
-    "@deepseek-ai/dsh-typert-protocol": "^0.2.3-alpha.3"
+    "@deepseek-ai/cordis": "~4.2.0-alpha.1",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.3-alpha.2 <0.3.0-0"
   },
   "dependencies": {
     "zod": "4.6.6"
@@ -83,10 +83,12 @@
     "@types/node": "^24.0.0",
     "@types/react": "~19.3.2",
     "@types/react-dom": "~19.3.0",
+    "@types/semver": "^7.7.0",
     "jsdom": "29.1.1",
     "playwright-core": "1.62.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "semver": "^7.7.0",
     "tsdown": "^0.22.2",
     "typescript": "^6.0.3"
   },
@@ -104,9 +106,11 @@
     "test:dsh": "node --test --test-timeout=120000 \"test/dsh/**/*.test.ts\"",
     "test:live": "node scripts/live/run-live.mjs",
     "test:live:offline": "node --test \"test/live/*.test.ts\"",
+    "test:compat": "node scripts/compat/test-compat.mjs run",
+    "test:compat:range": "node --test --test-reporter=spec test/compat/host-compatibility-range.test.ts test/compat/matrix.test.ts",
     "lint:banned": "node scripts/lint-banned-apis.mjs",
     "gen:contract-lock": "node scripts/gen-contract-lock.mjs",
-    "check:all": "pnpm run check && pnpm run lint:banned && pnpm run test:contract && pnpm run test:dsh"
+    "check:all": "pnpm run check && pnpm run test:compat:range && pnpm run lint:banned && pnpm run test:contract && pnpm run test:dsh"
   },
   "repository": {
     "type": "git",

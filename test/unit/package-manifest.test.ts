@@ -50,9 +50,11 @@ test('camada do DSH: bundle.patch e client.platform=web', () => {
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-input-trigger'))
 })
 
-test('engines: node >=24 e dsh ^0.2.3-alpha.3', () => {
+test('engines: node >=24 e dsh >=0.2.3-alpha.2 <0.3.0-0', () => {
   assert.equal(manifest.engines.node, '>=24')
-  assert.equal(manifest.engines.dsh, '^0.2.3-alpha.3')
+  // F4-04: faixa decidida pela matriz de compatibilidade (docs/COMPATIBILITY.md §3);
+  // só esta asserção muda quando o piso é ampliado (as demais continuam exatas).
+  assert.equal(manifest.engines.dsh, '>=0.2.3-alpha.2 <0.3.0-0')
 })
 
 test('nenhum script de ciclo de vida', () => {
@@ -70,8 +72,10 @@ test('manifesto Remote: dependencies só com zod exato; peers cordis + typert-pr
     '@deepseek-ai/cordis',
     '@deepseek-ai/dsh-typert-protocol',
   ])
-  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0-alpha.2')
-  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-typert-protocol'], '^0.2.3-alpha.3')
+  // F4-04: peers alinhados à faixa decidida (nenhum peer dsh* mais estreito que
+  // engines.dsh; o alpha.2 traz cordis 4.2.0-alpha.1 e typert-protocol 0.2.3-alpha.2).
+  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0-alpha.1')
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-typert-protocol'], '>=0.2.3-alpha.2 <0.3.0-0')
 })
 
 test('scripts do projeto presentes', () => {
