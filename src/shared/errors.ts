@@ -51,20 +51,55 @@ export class BtwError extends Error {
   readonly code: BtwErrorCode
   /** `true` quando repetir a pergunta faz sentido (ex.: `btw/busy`). */
   readonly retryable: boolean
+  /**
+   * Rótulo estável curto do motivo (vai em `details.reason` no fio; F3-04).
+   * Nunca contém conteúdo de pergunta/sessão.
+   */
+  readonly reason?: string
 
   /**
    * Construtor EXPLÍCITO (sem *parameter properties*: `erasableSyntaxOnly`).
    * @param code - código estável do fio (`wire.ts`).
    * @param message - mensagem acionável (de preferência já por {@link oneLine}).
    * @param retryable - se vale repetir a pergunta (padrão `false`).
+   * @param reason - rótulo estável do motivo (opcional; F3-04).
    */
-  constructor(code: BtwErrorCode, message: string, retryable = false) {
+  constructor(code: BtwErrorCode, message: string, retryable = false, reason?: string) {
     super(message)
     this.name = 'BtwError'
     this.code = code
     this.retryable = retryable
+    this.reason = reason
   }
 }
+
+/**
+ * Vocabulário de `details.reason` da promoção `f` (F3-04; ADR-10). É a união
+ * dos motivos de recusa do {@link BtwPromoter} com os códigos de
+ * `SubagentError` mapeados; o cliente (F3-05) usa o MESMO vocabulário.
+ * `parent-running` existe para a alternativa D-06(b) (exigir pai ocioso) — a
+ * decisão do titular é aceitar o pai `running` com *snapshot* textual.
+ */
+export const BTW_PROMOTE_REASONS = [
+  'promotion-disabled',
+  'subagent-session',
+  'exchange-not-found',
+  'parent-not-live',
+  'parent-running',
+  'depth-exceeded',
+  'capacity-reached',
+  'draining',
+  'closing',
+  'provider-changed',
+  'persistence-unavailable',
+  'no-delegation',
+  'model-unavailable',
+  'aborted',
+  'unexpected',
+] as const
+
+/** Motivo estável de uma recusa/falha da promoção `f` (`details.reason`). */
+export type BtwPromoteReason = (typeof BTW_PROMOTE_REASONS)[number]
 
 /**
  * Monta o chunk terminal `error` (JSON-only, congelado).

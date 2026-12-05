@@ -40,7 +40,7 @@ import type {
 import { BTW_NAMESPACE } from '../shared/wire.ts'
 import { DEFAULT_BTW_CONFIG } from '../shared/config.ts'
 import type { BtwErrorChunk, BtwErrorDetails } from '../shared/errors.ts'
-import { errorChunk } from '../shared/errors.ts'
+import { BtwError, errorChunk } from '../shared/errors.ts'
 import { ownsExchange } from './authz.ts'
 
 /** Teto (em chars) do id de sessão aceito no fio. */
@@ -64,8 +64,8 @@ const INTERNAL_MESSAGE = 'Erro interno do serviço /btw.'
 const UNFINISHED_MESSAGE = 'O núcleo encerrou sem concluir a resposta.'
 /** Mensagem do cancelamento explícito. */
 const CANCELLED_MESSAGE = 'A troca lateral foi cancelada.'
-/** Mensagem do stub `promote` até a F3-04. */
-const PROMOTION_DISABLED_MESSAGE = 'A promoção para subagente ainda não está disponível.'
+/** Mensagem de `promote` sem a porta ligada (perfil sem promoção). */
+const PROMOTION_DISABLED_MESSAGE = 'A promoção para subagente não está disponível neste perfil.'
 /** Mensagem de `promote` com id fora da forma aceita. */
 const PROMOTE_INVALID_ID_MESSAGE = 'Identificador de troca inválido.'
 
@@ -139,8 +139,17 @@ export interface BtwThreadPort {
   effectiveMode?(): BtwStatus['persistence']
 }
 
-/** Promoção `f` (F3-04 implementa; sem `signal` — ADR-10). */
+/**
+ * Promoção `f` (F3-04 implementa; sem `signal` — ADR-10/Q13). A porta é
+ * opcional: sem ela o `promote` do Remote recusa com `btw/disabled`.
+ */
 export interface BtwPromotePort {
+  /**
+   * Estado observável da promoção para a sessão (F3-04, opcional): o `status`
+   * o usa em `promotion`. Ausente ⇒ `'available'` quando a porta existe.
+   */
+  availability?(sessionId: string): 'available' | 'unavailable'
+  /** Promove a troca; devolve `{ childId, name }` ou lança `btw/*`. */
   promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt>
 }
 
@@ -174,7 +183,7 @@ export interface BtwRemoteApi {
   clear(sessionId: string): Promise<void>
   /** Estado observável do serviço para a sessão. */
   status(sessionId: string): Promise<BtwStatus>
-  /** Promoção `f` (stub `btw/disabled` até a F3-04). */
+  /** Promoção `f` (`btw/disabled` sem porta ligada; F3-04). */
   promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt>
   /** Aborta tudo e recusa chamadas seguintes (idempotente). */
   dispose(): void
@@ -466,7 +475,8 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
       compat: deps.core.compat,
       busy: deps.core.isBusy(sessionId),
       persistence: deps.thread?.effectiveMode?.() ?? config.persistence,
-      promotion: deps.promote === undefined ? 'unavailable' : 'available',
+      promotion: deps.promote?.availability?.(sessionId)
+        ?? (deps.promote === undefined ? 'unavailable' : 'available'),
       history: { max: config.history?.maxExchanges ?? DEFAULT_BTW_CONFIG.history.maxExchanges },
       promotionDelivery: config.promotion?.delivery ?? DEFAULT_BTW_CONFIG.promotion.delivery,
     }
@@ -479,15 +489,26 @@ export function createBtwRemoteApi(deps: BtwRemoteDeps): BtwRemoteApi {
     }
     const port = deps.promote
     if (port === undefined) return reject('btw/disabled', PROMOTION_DISABLED_MESSAGE, false, 'promotion-disabled')
-    // F2-07/N5: o id precisa ser de uma troca DESTA sessão — o `thread` é o
-    // único registro de propriedade no Host; sem ele a lista é vazia e a recusa
-    // fecha (nenhum dado de outra sessão chega à porta de promoção).
-    if (!ownsExchange(deps.thread?.list(sessionId) ?? [], exchangeId)) {
-      return reject('btw/invalid-request', UNKNOWN_EXCHANGE_MESSAGE, false, 'unknown-exchange')
+    // F2-07/N5: o id precisa ser de uma troca DESTA sessão. O `thread` é o
+    // único registro de propriedade no Host; quando ele TEM trocas, um id
+    // ausente é positivamente de outra sessão e a recusa é fechada aqui (nada
+    // alheio chega à porta). Com o fio VAZIO não há dado de propriedade a
+    // consultar: a porta de promoção (F3-04) é a dona da precedência das
+    // recusas (parent-not-live, subagent-session, exchange-not-found) e é ela
+    // que valida o id em `findExchange(sessionId, exchangeId)` — preemptá-la
+    // mascararia as recusas de domínio do próprio Host.
+    const knownExchanges = deps.thread?.list(sessionId) ?? []
+    if (knownExchanges.length > 0 && !ownsExchange(knownExchanges, exchangeId)) {
+      return reject('btw/invalid-request', UNKNOWN_EXCHANGE_MESSAGE, false, 'exchange-not-found')
     }
     try {
       return await port.promote(sessionId, exchangeId)
-    } catch {
+    } catch (error) {
+      // Conversor erro-de-domínio → RemoteError (F3-04): a porta lança `BtwError`
+      // com código/`retryable`/`reason`; uma falha crua continua `btw/internal`.
+      if (error instanceof BtwError) {
+        return reject(error.code, error.message, error.retryable, error.reason)
+      }
       return reject('btw/internal', INTERNAL_MESSAGE, false, 'promote-failed')
     }
   }

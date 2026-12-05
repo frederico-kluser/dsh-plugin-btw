@@ -343,7 +343,7 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
     }
   })
 
-  it('S5 — status resolve os campos + histórico/delivery e promote rejeita btw/disabled (stub)', async () => {
+  it('S5 — status resolve os campos + histórico/delivery e promote recusa sem pai vivo (F3-04)', async () => {
     const world = await setup()
     try {
       const status = await invoke(world, 'status', { sessionId: 'S1' }) as any
@@ -357,7 +357,15 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
         promotionDelivery: 'parent',
       })
       const error = await rejection(invoke(world, 'promote', { sessionId: 'S1', exchangeId: 'ex-1' }))
-      assert.equal(dsh!.protocol.remoteErrorOf(error)?.code, 'btw/disabled')
+      // F3-04: a porta de promoção É composta; sem agente vivo o BtwPromoter
+      // recusa com `btw/invalid-request`/`parent-not-live` (o stub da F2-01,
+      // que devolvia `btw/disabled`, saiu). Sem delegação o `status` segue
+      // `unavailable` (acima).
+      const failure = dsh!.protocol.remoteErrorOf(error) as
+        | { readonly code?: string, readonly details?: { readonly reason?: string } }
+        | undefined
+      assert.equal(failure?.code, 'btw/invalid-request')
+      assert.equal(failure?.details?.reason, 'parent-not-live')
     } finally {
       await world.dispose()
     }
