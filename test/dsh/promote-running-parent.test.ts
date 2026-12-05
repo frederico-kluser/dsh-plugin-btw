@@ -82,6 +82,8 @@ describe('promote-running-parent: D-06 — pai running vira snapshot textual', {
         text('parent finished reply'),
       ],
       tools: [slow.spec],
+      // `caller`: o teste mede o turno do PAI (sem o despertar da conclusão).
+      config: { promotion: { delivery: 'caller' } },
     })
     try {
       const parent = await composition.createParent('running-parent')
@@ -154,6 +156,7 @@ describe('promote-running-parent: D-06 — pai running vira snapshot textual', {
         text('parent finished first turn'),
       ],
       tools: [slow.spec],
+      config: { promotion: { delivery: 'caller' } },
     })
     try {
       const parent = await composition.createParent('no-completed-turn')
