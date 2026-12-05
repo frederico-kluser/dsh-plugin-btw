@@ -20,6 +20,28 @@ test('identidade: nome, type, main e exports', () => {
   assert.equal(manifest.exports['./cordis.patch.yml'], './cordis.patch.yml')
 })
 
+test('artefatos Typert (Plano A do ADR-02): exports ./typert, ./remote e ./types', () => {
+  assert.deepEqual(manifest.exports['./typert'], {
+    types: './lib/typert.host.d.ts',
+    default: './lib/typert.host.js',
+  })
+  assert.deepEqual(manifest.exports['./remote'], {
+    types: './lib/typert.remote-client.d.ts',
+    default: './lib/typert.remote-client.js',
+  })
+  assert.deepEqual(manifest.exports['./types'], { types: './lib/types.d.ts' })
+  for (const file of [
+    'lib/typert.host.js',
+    'lib/typert.host.d.ts',
+    'lib/typert.remote-client.js',
+    'lib/typert.remote-client.d.ts',
+    'lib/typert.remote-client.d.ts.map',
+    'lib/types.d.ts',
+  ]) {
+    assert.ok(manifest.files.includes(file), `files deve incluir ${file}`)
+  }
+})
+
 test('camada do DSH: bundle.patch e client.platform=web', () => {
   assert.deepEqual(manifest.dsh.bundle, { patch: './cordis.patch.yml' })
   assert.equal(manifest.dsh.client.platform, 'web')
@@ -37,18 +59,27 @@ test('nenhum script de ciclo de vida', () => {
   for (const name of FORBIDDEN_SCRIPTS) assert.equal(manifest.scripts[name], undefined, `script ${name} proibido`)
 })
 
-test('zero @deepseek-ai/* em dependencies/devDependencies; peer só cordis', () => {
-  assert.equal(manifest.dependencies, undefined)
-  for (const field of ['dependencies', 'devDependencies']) {
-    for (const name of Object.keys(manifest[field] ?? {})) assert.ok(!name.startsWith('@deepseek-ai/'), `${field}: ${name}`)
+test('manifesto Remote: dependencies só com zod exato; peers cordis + typert-protocol', () => {
+  assert.deepEqual(manifest.dependencies, { zod: '4.6.6' })
+  for (const field of ['devDependencies', 'optionalDependencies']) {
+    for (const name of Object.keys(manifest[field] ?? {})) {
+      assert.ok(!name.startsWith('@deepseek-ai/'), `${field}: ${name}`)
+    }
   }
-  assert.deepEqual(Object.keys(manifest.peerDependencies), ['@deepseek-ai/cordis'])
+  assert.deepEqual(Object.keys(manifest.peerDependencies).sort(), [
+    '@deepseek-ai/cordis',
+    '@deepseek-ai/dsh-typert-protocol',
+  ])
+  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0-alpha.2')
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-typert-protocol'], '^0.2.3-alpha.3')
 })
 
 test('scripts do projeto presentes', () => {
-  for (const name of ['setup:dev', 'typecheck', 'build', 'test', 'check:lib', 'check']) {
+  for (const name of ['setup:dev', 'typecheck', 'build', 'test', 'check:lib', 'check', 'gen:typert', 'check:typert']) {
     assert.equal(typeof manifest.scripts[name], 'string', `script ${name} ausente`)
   }
+  assert.match(manifest.scripts.build, /gen:typert/)
+  assert.match(manifest.scripts.check, /check:typert/)
 })
 
 test('todo item exato de files existe', () => {
