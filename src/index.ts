@@ -28,7 +28,10 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import { createBtwRemoteApi } from './host/remote.ts'
 import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
 import { BtwCore } from './host/service.ts'
-import type { resolveConfig } from './shared/config.ts'
+import { observeAgentDisposed } from './host/dsh-compat.ts'
+import { createThreadStore } from './host/store.ts'
+import type { BtwThreadStore } from './host/store.ts'
+import { resolveConfig } from './shared/config.ts'
 import type {
   BtwAskRequest,
   BtwChunk,
@@ -79,6 +82,19 @@ function logLine(ctx: Context, line: string): void {
   }
 }
 
+/** Extrai `agent.session.id` do payload de `agent/disposed` (nunca lança). */
+function disposedSessionId(payload: unknown): string | undefined {
+  if (typeof payload !== 'object' || payload === null) return undefined
+  const agent = (payload as { readonly agent?: unknown }).agent
+  if (typeof agent !== 'object' || agent === null) return undefined
+  const session = (agent as { readonly session?: unknown }).session
+  if (typeof session !== 'object' || session === null) return undefined
+  const id = (session as { readonly id?: unknown }).id
+  if (typeof id === 'string') return id
+  if (typeof id === 'number') return String(id)
+  return undefined
+}
+
 /**
  * Serviço Cordis `btw` + Remote Typert (namespace `btw`).
  *
@@ -93,6 +109,8 @@ export class BtwSidecarService extends TypertRemoteService {
 
   private readonly api: BtwRemoteApi
   private readonly core: BtwCorePort
+  /** Fio lateral efêmero (F3-01); uma instância por serviço. */
+  private readonly thread: BtwThreadStore
   private readonly ctxOfPlugin: Context
 
   /**
@@ -109,10 +127,24 @@ export class BtwSidecarService extends TypertRemoteService {
   ) {
     super(ctx, 'btw', { namespace: 'btw' })
     this.ctxOfPlugin = ctx
-    this.core = seams.core ?? new BtwCore(ctx, config)
+    // F3-01: ponto ÚNICO de leitura da config (a F3-06 troca pelo leitor
+    // reativo). O store e o núcleo compartilham a MESMA instância do fio.
+    const resolved = resolveConfig(config)
+    const getConfig = (): typeof resolved => resolved
+    const store = createThreadStore({
+      getConfig,
+      warn: (line) => { logLine(this.ctxOfPlugin, line) },
+    })
+    this.thread = store
+    this.core = seams.core ?? new BtwCore(ctx, config, {
+      thread: store,
+      onExchangeDone: (sessionId, exchange) => { store.commit(sessionId, exchange) },
+    })
     this.api = createBtwRemoteApi({
       core: this.core,
-      ...(seams.thread === undefined ? {} : { thread: seams.thread }),
+      // `seams.thread` (teste) substitui SÓ a porta do Remote; o store real
+      // continua alimentando o núcleo (anel/follow-ups).
+      thread: seams.thread ?? store,
       ...(seams.promote === undefined ? {} : { promote: seams.promote }),
       fail: (code, message, details) => {
         throw new RemoteError(code, message, details)
@@ -122,9 +154,19 @@ export class BtwSidecarService extends TypertRemoteService {
     const effect = (ctx as unknown as { readonly effect?: unknown }).effect
     if (typeof effect === 'function') {
       try {
-        ;(effect as (body: () => () => void, label?: string) => unknown).call(ctx, () => () => {
-          this.api.dispose()
-        }, 'dsh-btw: close remote api')
+        ;(effect as (body: () => () => void, label?: string) => unknown).call(ctx, () => {
+          // `agent/disposed` não é escopado: o listener recebe TODOS os agentes
+          // e o store separa por `session.id` (precedente do tracker F1-04).
+          const disposeDisposed = observeAgentDisposed(ctx, (payload) => {
+            const sessionId = disposedSessionId(payload)
+            if (sessionId !== undefined) store.dropSession(sessionId)
+          }, (line) => { logLine(this.ctxOfPlugin, line) })
+          return () => {
+            disposeDisposed()
+            this.api.dispose()
+            void store.dispose()
+          }
+        }, 'dsh-btw: close remote api and thread store')
       } catch {
         /* fibra já descartada: o serviço não pode derrubar o boot */
       }

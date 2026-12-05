@@ -77,13 +77,34 @@ export type BtwState = (typeof BTW_STATES)[number];
 export declare const BTW_CHUNK_KINDS: readonly ["accepted", "reasoning-delta", "text-delta", "degraded", "usage", "done", "error"];
 /** Tipo de chunk do stream. */
 export type BtwChunkKind = (typeof BTW_CHUNK_KINDS)[number];
-/** Estado do serviço exposto pelo Remote `status` (JSON-only). */
+/** Janela do fio lateral exposta no `status` (F3-01; consumida pela F3-03). */
+export interface BtwHistoryInfo {
+    /** Número máximo de trocas retidas por sessão (`config.history.maxExchanges`). */
+    readonly max: number;
+}
+/**
+ * `delivery` da promoção exposta no `status` (F3-01; consumida pela F3-04/05).
+ * Espelha `PROMOTION_DELIVERIES` de `src/shared/config.ts` — a igualdade é
+ * verificada por atribuição em `src/host/remote.ts` (largura estreita).
+ */
+export type BtwPromotionDelivery = 'parent' | 'caller';
+/**
+ * Estado do serviço exposto pelo Remote `status` (JSON-only).
+ *
+ * `history` e `promotionDelivery` são **aditivos e opcionais** (F3-01): o Host
+ * novo sempre os preenche; um cliente antigo os ignora e um Host antigo que
+ * não os envia deixa o cliente assumir os padrões (`20` / `'parent'`).
+ * `persistence` reflete o modo **efetivo** (`'memory'` quando o
+ * `private-jsonl` degrada).
+ */
 export interface BtwStatus {
     readonly enabled: boolean;
     readonly compat: 'ok' | 'degraded';
     readonly busy: boolean;
     readonly persistence: 'memory' | 'none' | 'private-jsonl';
     readonly promotion: 'available' | 'unavailable';
+    readonly history?: BtwHistoryInfo;
+    readonly promotionDelivery?: BtwPromotionDelivery;
 }
 /** Recibo da promoção `f` (sessão-filha criada; F3-04). */
 export interface BtwPromoteReceipt {

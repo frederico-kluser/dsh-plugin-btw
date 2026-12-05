@@ -343,7 +343,7 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
     }
   })
 
-  it('S5 — status resolve os 5 campos e promote rejeita btw/disabled (stub)', async () => {
+  it('S5 — status resolve os campos + histórico/delivery e promote rejeita btw/disabled (stub)', async () => {
     const world = await setup()
     try {
       const status = await invoke(world, 'status', { sessionId: 'S1' }) as any
@@ -353,6 +353,8 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
         busy: false,
         persistence: 'memory',
         promotion: 'unavailable',
+        history: { max: 20 },
+        promotionDelivery: 'parent',
       })
       const error = await rejection(invoke(world, 'promote', { sessionId: 'S1', exchangeId: 'ex-1' }))
       assert.equal(dsh!.protocol.remoteErrorOf(error)?.code, 'btw/disabled')

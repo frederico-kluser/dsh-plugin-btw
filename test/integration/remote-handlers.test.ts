@@ -430,18 +430,36 @@ it('(10) todo chunk e o ACK são JSON puro (round-trip exato)', async () => {
   }
 })
 
-it('(11) status compõe enabled/compat/busy/persistence/promotion por sessão', async () => {
+it('(11) status compõe enabled/compat/busy/persistence/promotion + history/promotionDelivery por sessão', async () => {
   const promote: BtwPromotePort = { promote: async () => ({ childId: 'c', name: 'n' }) }
   const { api, core } = harness({ promote })
   core.busy.add('S2')
   const s1 = await api.status('S1')
   const s2 = await api.status('S2')
-  assert.deepEqual(s1, { enabled: true, compat: 'ok', busy: false, persistence: 'memory', promotion: 'available' })
+  // F3-01: `history`/`promotionDelivery` são aditivos e sempre preenchidos
+  // (fallback em DEFAULT_BTW_CONFIG quando o núcleo não os expõe).
+  assert.deepEqual(s1, {
+    enabled: true,
+    compat: 'ok',
+    busy: false,
+    persistence: 'memory',
+    promotion: 'available',
+    history: { max: 20 },
+    promotionDelivery: 'parent',
+  })
   assert.equal(s2.busy, true)
   core.enabled = false
   core.compat = 'degraded'
   core.persistence = 'none'
-  assert.deepEqual(await api.status('S1'), { enabled: false, compat: 'degraded', busy: false, persistence: 'none', promotion: 'available' })
+  assert.deepEqual(await api.status('S1'), {
+    enabled: false,
+    compat: 'degraded',
+    busy: false,
+    persistence: 'none',
+    promotion: 'available',
+    history: { max: 20 },
+    promotionDelivery: 'parent',
+  })
   const without = harness()
   assert.equal((await without.api.status('S1')).promotion, 'unavailable')
 })
