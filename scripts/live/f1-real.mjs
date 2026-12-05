@@ -662,6 +662,7 @@ function prefixEvidence({ composition, attempts }) {
     followUpPrefix: followMatch,
     wireParentVsSide: wire === null ? null : wire.parentVsSide,
     wireFollowUpPrefix: wire === null ? null : wire.followUpPrefix,
+    wireFollowMismatches: wire === null ? null : wire.followMismatches,
     wireSystemAtPosition0: wire === null ? null : wire.systemAtPosition0,
     pinnedRequests: wire === null ? null : wire.pinned,
     wireRequests: wire === null ? null : wire.requests,
