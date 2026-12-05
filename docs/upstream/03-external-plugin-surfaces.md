@@ -27,10 +27,10 @@ mode; obtained: workspace-only generation.
 checkout and which are exported publicly (expected: 3 present, 0 public). Manual step (not
 automated): packaging an external bundle against the public docs only.
 ```
-inputTriggers contract     present=true
-sidebarRight face          present=true
-client bundle handoff      present=true
-typert workspace root      present=true
+inputTriggers contract       present=true
+sidebarRight face            present=true
+client bundle handoff        present=true
+typert workspace root        present=true
 EXPECTED  all 3 surfaces exist in the checkout and are not in a public catalog
 OBTAINED  surfaces_present=true public_catalog=false
 REPRO 03 OK — the surfaces are load-bearing for external plugins but not catalogued
