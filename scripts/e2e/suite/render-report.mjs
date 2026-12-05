@@ -272,7 +272,7 @@ export function renderReport(runsRoot) {
     'bash scripts/e2e/run-suite.sh --runs 3 --write-doc',
     '```',
     '',
-    'O runner cria `$RUNS_ROOT` em `/Volumes/Ext2TB/State/dsh-plugin-btw/runs/<carimbo>-suite`',
+    'O runner cria `$RUNS_ROOT` em `<HD-externo>/State/dsh-plugin-btw/runs/<carimbo>-suite`',
     '(fora do repositório), roda os grupos de `scripts/e2e/suite/groups.txt` e remove `home/`, `ws/` e',
     '`server.log` de cada grupo ao final (sem `--keep`).',
     '',
