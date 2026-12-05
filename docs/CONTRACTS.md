@@ -304,8 +304,8 @@ Escopos: `src` = todo `src/`; `host` = `src/index.ts`, `src/host/**` e `src/shar
 
 - Verificação: import/export/import()/require() de VALOR de @deepseek-ai/* (exceto @deepseek-ai/cordis e @deepseek-ai/dsh-typert-protocol[/...]); `import type`/`export type` são limpos, `import { type A } from` conta
 - Escopo: `host`
-- Allowlist: `src/host/dsh-compat.ts`
-- Solução: tipos por import type; valores só pelo compat
+- Allowlist: `src/host/config.ts`, `src/host/dsh-compat.ts`
+- Solução: tipos por import type; valores só pelo compat (ou o schema empacotado)
 - Referência: N3, ADR-11
 
 ### R17 — switch-without-default
@@ -315,4 +315,3 @@ Escopos: `src` = todo `src/`; `host` = `src/index.ts`, `src/host/**` e `src/shar
 - Allowlist: —
 - Solução: V4 é extensível (blocos plugin:*): trate o desconhecido
 - Referência: §4.5 item 5, RC-02
-

@@ -21,7 +21,9 @@
  * `THIRD_PARTY_NOTICES.md` na F5-06. O waiver R16 fica na linha do import.
  */
 
-// lint-banned-ok(R16): schema Cordis empacotado — exceção declarada da F3-06 ao ADR-11
+// Exceção DECLARADA da F3-06 ao ADR-11: `src/host/config.ts` está na allowlist
+// do R16 (`scripts/lint-banned-apis.mjs`) porque este VALOR é empacotado no
+// bundle do Host — nunca resolvido do DSH em runtime.
 import z from '@deepseek-ai/schemastery'
 import type { Volatile } from '@deepseek-ai/cordis'
 import {
