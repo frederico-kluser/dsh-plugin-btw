@@ -61,7 +61,12 @@ function tempRoot() {
  * @param {{ compressed?: boolean, project?: string }} [options] - extensão.
  * @returns {string} o caminho do arquivo.
  */
-function writeLog(root, id, content, options = {}) {
+function writeLog(
+  root: string,
+  id: string,
+  content: string,
+  options: { compressed?: boolean, project?: string } = {},
+) {
   const dir = join(root, options.project ?? '--projeto--', id)
   mkdirSync(dir, { recursive: true })
   const file = join(dir, options.compressed === true ? 'session.v4.jsonl.zstd' : 'session.v4.jsonl')

@@ -115,7 +115,7 @@ function viewOf(state: BtwView['state']): BtwView {
   if (state === 'degraded') return { ...base, degraded: 'tool-call-attempt' }
   if (state === 'error') return { ...base, error: { code: 'btw/provider', message: 'boom' } }
   if (state === 'done') {
-    return { ...base, usage: { inputTokens: 40, cacheReadTokens: 900, cacheWriteTokens: 0, outputTokens: 60 } }
+    return { ...base, usage: { inputTokens: 40, cacheReadTokens: 900, cacheWriteTokens: 0, outputTokens: 60, cacheHitRatio: 0.96, costUsd: null } }
   }
   return base
 }
