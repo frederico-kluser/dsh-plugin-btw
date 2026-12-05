@@ -28,7 +28,8 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import { createBtwRemoteApi } from './host/remote.ts'
 import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
 import { BtwCore } from './host/service.ts'
-import { observeAgentDisposed } from './host/dsh-compat.ts'
+import { getHomeDir, observeAgentDisposed } from './host/dsh-compat.ts'
+import { createPrivateJsonlPort } from './host/persistence.ts'
 import { createThreadStore } from './host/store.ts'
 import type { BtwThreadStore } from './host/store.ts'
 import { resolveConfig } from './shared/config.ts'
@@ -82,6 +83,20 @@ function logLine(ctx: Context, line: string): void {
   }
 }
 
+/** Linha INFORMATIVA: `ctx.logger.info` (fallback para o canal de aviso). */
+function logInfoLine(ctx: Context, line: string): void {
+  try {
+    const logger = (ctx as unknown as { readonly logger?: { readonly info?: (text: string) => void } }).logger
+    if (logger !== undefined && typeof logger.info === 'function') {
+      logger.info(line)
+      return
+    }
+  } catch {
+    /* diagnóstico nunca derruba o fluxo */
+  }
+  logLine(ctx, line)
+}
+
 /** Extrai `agent.session.id` do payload de `agent/disposed` (nunca lança). */
 function disposedSessionId(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) return undefined
@@ -131,9 +146,21 @@ export class BtwSidecarService extends TypertRemoteService {
     // reativo). O store e o núcleo compartilham a MESMA instância do fio.
     const resolved = resolveConfig(config)
     const getConfig = (): typeof resolved => resolved
+    // F3-02 (ADR-09): a persistência é OPT-IN — a porta private-jsonl só é
+    // criada no modo explícito; `memory`/`none` nem carregam o módulo no fluxo
+    // (e ele nunca é o padrão). `homeDir` é o real do processo (F1-01).
+    const persistence = resolved.persistence === 'private-jsonl'
+      ? createPrivateJsonlPort({
+          homeDir: getHomeDir(ctx),
+          getConfig,
+          warn: (line) => { logLine(this.ctxOfPlugin, line) },
+          info: (line) => { logInfoLine(this.ctxOfPlugin, line) },
+        })
+      : undefined
     const store = createThreadStore({
       getConfig,
       warn: (line) => { logLine(this.ctxOfPlugin, line) },
+      ...(persistence === undefined ? {} : { persistence }),
     })
     this.thread = store
     this.core = seams.core ?? new BtwCore(ctx, config, {
