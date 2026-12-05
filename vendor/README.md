@@ -16,7 +16,7 @@ módulo.
 | texto da licença | `third_party/licenses/cosmokit/LICENSE` | MIT © Shigma |
 
 Única alteração nas cópias: o import `@deepseek-ai/cosmokit` do schemastery vira
-`./cosmokit.mjs` (as duas cópias andam juntas; nenhum outro byte muda). Elas
+`../cosmokit/index.mjs` (as duas cópias andam juntas; nenhum outro byte muda). Elas
 ficam commitadas para que o `build`/`check:lib` rodem no CI **sem** o checkout do
 DSH e produzam exatamente o mesmo `lib/index.js`; a atribuição/termos vão em
 `THIRD_PARTY_NOTICES.md` (F5-06 completa a revisão de licenças).
