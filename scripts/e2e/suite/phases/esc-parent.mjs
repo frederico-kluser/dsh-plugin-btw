@@ -4,9 +4,10 @@
  * Prova a NÃO BLOQUEÂNCIA (R1) e o `Esc` local do cartão (N6/R2) com o pai
  * dentro de um passo de ferramenta longo:
  *
- * - **ep1** o pai roda `E2E_PARENT_SLEEP` (`bash sleep 12`, Stop visível) e
+ * - **ep1** o pai roda `E2E_PARENT_SLEEP` (passo de ferramenta com 12 s de
+ *   espera, Stop visível) e
  *   `/btw E2E_Q_EP1` termina em `done` em ≤ 6 s com o pai AINDA rodando: 0
- *   `turn/end` novo e nenhum evento novo filtrado (o `sleep 12` cobre ep1+ep2;
+ *   `turn/end` novo e nenhum evento novo filtrado (os 12 s do pai cobrem ep1+ep2;
  *   se o `done` passar de 6 s a fase FALHA com diagnóstico em vez de "passar
  *   por sorte");
  * - **ep2** clique em `btw-answer` + `Escape` ⇒ o cartão some e a sonda registra
