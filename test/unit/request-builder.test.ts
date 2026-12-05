@@ -1016,7 +1016,7 @@ describe('F3 — orçamento', () => {
       limits: { maxHistoryChars: 10 },
     })
     assert.equal(historyBlock(rendered), undefined)
-    assert.equal(rendered.includes('<previous-side-exchanges>'), false)
+    assert.equal(rendered.slice(FRAMING_PREAMBLE.length).includes('<previous-side-exchanges>'), false)
   })
 
   test('sem sideHistory (ou lista vazia): bloco ausente (o preâmbulo apenas cita a tag)', () => {
