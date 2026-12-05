@@ -26,7 +26,7 @@ function inertRequire(): unknown {
   const proxy: unknown = new Proxy(target, {
     get: () => proxy,
     apply: () => proxy,
-    construct: () => proxy,
+    construct: () => proxy as object,
   })
   return proxy
 }
