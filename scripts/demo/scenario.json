@@ -1,0 +1,74 @@
+{
+  "modelName": "Demo replay",
+  "aux": "Payments: callbacks to async/await",
+  "pace": { "chunkChars": 4, "chunkMs": 26, "reasoningMs": 12 },
+  "parent": [
+    {
+      "match": "^Background subagent",
+      "steps": [
+        {
+          "text": "The sub-agent traced the flaky test to `refund() › retries once on 503`: it waits on a real 100 ms timer. I'll switch it to `mock.timers` in a follow-up commit."
+        }
+      ]
+    },
+    {
+      "match": "flaky",
+      "steps": [
+        {
+          "text": "Running the suite to catch the flaky refund test.",
+          "tool": { "name": "bash", "arguments": { "command": "npm test", "description": "Run the test suite" } }
+        },
+        {
+          "text": "`refund() › retries once on 503` is the flaky one: it waits on a real 100 ms timer and fails when the machine is busy. Switching it to `mock.timers` makes it deterministic."
+        }
+      ]
+    },
+    {
+      "match": "async/await",
+      "steps": [
+        {
+          "reasoning": "The payments module still chains Node-style callbacks in gateway.js, charge.js and refund.js. Plan: get a green baseline, convert one module at a time, then run the whole suite again.",
+          "text": "Let me get a green baseline first.",
+          "tool": { "name": "bash", "arguments": { "command": "npm test", "description": "Baseline test run" } }
+        },
+        {
+          "text": "Baseline is green: **48 tests passing**. Converting `charge()` first — the nested `authorize` → `capture` callbacks become two awaited calls inside one `try`.",
+          "tool": {
+            "name": "write",
+            "arguments": {
+              "file_path": "src/payments/charge.js",
+              "content": "import { gateway } from './gateway.js'\nimport { withRetry } from '../http/retry.js'\n\n/** Authorizes and captures a payment; retried calls reuse the idempotency key. */\nexport async function charge(order) {\n  const key = `charge-${order.id}`\n  try {\n    const auth = await withRetry(() => gateway.authorize(order, { idempotencyKey: key }))\n    return await withRetry(() => gateway.capture(auth.id, { idempotencyKey: key }))\n  } catch (error) {\n    throw new ChargeError(order.id, error)\n  }\n}\n\nexport class ChargeError extends Error {\n  constructor(orderId, cause) {\n    super(`charge failed for order ${orderId}`, { cause })\n    this.name = 'ChargeError'\n  }\n}\n"
+            }
+          }
+        },
+        {
+          "text": "Same pattern for `refund()` and `capture()`. Running the full suite again.",
+          "tool": { "name": "bash", "arguments": { "command": "npm test", "description": "Re-run the suite after the migration" } }
+        },
+        {
+          "text": "Done. `charge()`, `refund()` and `capture()` now use async/await, the callback adapters in `gateway.js` are gone and all **48 tests pass**. Retries still go through `withRetry`, so a 429 from the gateway is handled exactly as before."
+        }
+      ]
+    }
+  ],
+  "side": [
+    {
+      "match": "withRetry|429",
+      "reasoning": "withRetry lives in src/http/retry.js. It checks the status code, honours Retry-After, falls back to exponential backoff and only retries idempotent requests.",
+      "answer": "`withRetry` treats **429** as retryable:\n\n1. It honours `Retry-After` (seconds or an HTTP date) and waits exactly that long.\n2. Without the header it backs off exponentially — 250 ms, 500 ms, 1 s… — capped by `maxDelayMs`.\n3. After `retries` attempts (3 by default) it rethrows the last `GatewayError`.\n\nOnly idempotent calls are retried: `charge()` sends an `Idempotency-Key`, so a retried charge is never billed twice.",
+      "usage": { "inputTokens": 412, "cacheReadTokens": 21960, "cacheWriteTokens": 0, "outputTokens": 168 }
+    },
+    {
+      "match": "maxDelayMs|where",
+      "reasoning": "retryPolicy is exported from src/config/http.js; withRetry merges per-call options over it.",
+      "answer": "In `src/config/http.js`:\n\n```js\nexport const retryPolicy = {\n  retries: 3,\n  baseDelayMs: 250,\n  maxDelayMs: 8_000,\n}\n```\n\nOverride it per call: `withRetry(fn, { maxDelayMs: 2_000 })`.",
+      "usage": { "inputTokens": 596, "cacheReadTokens": 22344, "cacheWriteTokens": 0, "outputTokens": 94 }
+    },
+    {
+      "match": "flaky|run the",
+      "reasoning": "Finding the flaky test means running the suite, and a side question cannot run tools.",
+      "tool": { "name": "bash", "arguments": { "command": "npm test", "description": "Run the test suite" } },
+      "usage": { "inputTokens": 640, "cacheReadTokens": 22790, "cacheWriteTokens": 0, "outputTokens": 38 }
+    }
+  ]
+}
