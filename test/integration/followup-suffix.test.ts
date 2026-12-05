@@ -187,6 +187,14 @@ describe('followup-suffix (F3-01/R7/G6)', { skip }, () => {
       console.log('DEBUG msgcounts=', side1.messages?.length, side2.messages?.length)
       console.log('DEBUG lastmsg1 roles=', JSON.stringify((side1.messages ?? []).map(m => m.role)))
       console.log('DEBUG store=', JSON.stringify(store.list(sessionId).map(e => ({ id: e.id, q: e.question }))))
+      console.log('DEBUG totalRequests=', composition.server.requests.length)
+      bodies.forEach((body, index) => {
+        const text = JSON.stringify(body)
+        console.log(
+          `DEBUG body#${index} side=${isSideBody(body)} marker=${text.includes('<side-question-context>')}`
+          + ` hist=${text.includes('<previous-side-exchanges>')} last=${(lastMessageText(body).slice(-90)).replaceAll('\n', '|')}`,
+        )
+      })
       assert.equal(suffix1.includes('<previous-side-exchanges>'), false)
       assert.match(suffix2, /<previous-side-exchanges>/)
       assert.match(suffix2, /<exchange n="1">/)
