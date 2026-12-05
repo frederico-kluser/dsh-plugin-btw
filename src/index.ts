@@ -366,6 +366,8 @@ export class BtwSidecarService extends TypertRemoteService implements BtwApi {
   status(sessionId?: string): BtwApiStatus {
     const config = this.core.config
     const fallbackState = this.fallback.state()
+    // F4-02: aditivo; um seam de núcleo anterior à tarefa apenas o omite.
+    const providerPolicy = this.core.providerPolicy?.()
     return {
       enabled: config.enabled,
       compat: this.core.compat,
@@ -376,6 +378,7 @@ export class BtwSidecarService extends TypertRemoteService implements BtwApi {
         : this.promotePort?.availability?.(sessionId) ?? (this.promotePort === undefined ? 'unavailable' : 'available'),
       history: { max: config.history?.maxExchanges ?? DEFAULT_BTW_CONFIG.history.maxExchanges },
       promotionDelivery: config.promotion?.delivery ?? DEFAULT_BTW_CONFIG.promotion.delivery,
+      ...providerPolicy === undefined ? {} : { providerPolicy },
       apiVersion: 1,
       fallbackCommand: fallbackState.registered
         ? { registered: true }
