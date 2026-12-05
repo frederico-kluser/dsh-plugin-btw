@@ -73,10 +73,17 @@ describe('promote-delivery: D-06 (parent × caller)', { skip }, () => {
       assert.equal((await composition.status(String(parent.id))).promotionDelivery, 'parent')
       const exchange = await composition.ask(String(parent.id), 'resuma o estado')
       const before = headerCount(composition, parent.session)
+      const beforeSeq = Number(parent.session.seq)
       const receipt = await composition.promote(String(parent.id), exchange.id)
       await composition.waitForSubagentEnd(receipt.childId)
       const settled = await waitForParentSource(composition, String(parent.id), 'subagent-settled')
       assert.equal(sourceKind(settled), 'subagent-settled')
+      // O turno despertado PRECISA ter enviado o pedido antes da contagem.
+      await composition.waitForSessionEvent(
+        (sessionId, event) => sessionId === String(parent.id)
+          && event.type === 'request/header' && Number(event.seq) > beforeSeq,
+        60_000,
+      )
       await (parent as unknown as { whenIdle(): Promise<void> }).whenIdle()
       await tick()
       const extra = headerCount(composition, parent.session) - before
