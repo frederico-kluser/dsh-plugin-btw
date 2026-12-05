@@ -1,0 +1,65 @@
+{
+  "schema": "dsh-btw-live/1",
+  "startedAt": "2026-12-05T03:25:59.973Z",
+  "durationMs": 145492,
+  "mode": "real",
+  "scheduled": false,
+  "dsh": {
+    "version": "dsh-v0.2.3-alpha.3",
+    "commit": "841f76d3c51966375ebed9b25512ebce4ac02079"
+  },
+  "plugin": {
+    "version": "0.0.0",
+    "commit": "5ecf1e2b9844094b1a762b65c81eb775a69f8ee8"
+  },
+  "node": "v24.19.0",
+  "model": {
+    "provider": "openrouter",
+    "id": "deepseek/deepseek-v4.1-flash",
+    "effort": "inherit"
+  },
+  "policy": "omit",
+  "peak": false,
+  "ceilingUsd": 0.3,
+  "totalCostUsd": 0.017531,
+  "requests": 14,
+  "aborted": false,
+  "k2": {
+    "target": 0.9,
+    "median": 0.998787,
+    "pass": true
+  },
+  "k3": {
+    "pass": true
+  },
+  "zeroWrite": true,
+  "scenarios": [
+    {
+      "name": "idle",
+      "attempts": 3,
+      "ok": true,
+      "hitMedian": 0.998787
+    },
+    {
+      "name": "open-turn",
+      "attempts": 2,
+      "ok": true,
+      "hitMedian": 0.996612
+    },
+    {
+      "name": "follow-up",
+      "attempts": 3,
+      "ok": true,
+      "hitMedian": 0.998803
+    },
+    {
+      "name": "no-tools",
+      "attempts": 2,
+      "ok": true,
+      "hitMedian": 0.996903
+    }
+  ],
+  "scenariosRun": 4,
+  "result": "pass",
+  "exit": 0
+}

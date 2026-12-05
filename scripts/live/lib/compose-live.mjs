@@ -406,7 +406,9 @@ export async function composeLive(options) {
   let wire
   const flushes = { count: 0 }
   let errorListeners = []
-  const observed = { toolExecutions: [], statuses: [], errors: [] }
+  // `lookupExecutions` is the R4 counter the F5-03 `no-tools` scenario reads:
+  // the side question may ATTEMPT a tool-call, but no tool may ever execute.
+  const observed = { toolExecutions: [], lookupExecutions: 0, statuses: [], errors: [] }
   const gate = { started: null, release: null }
 
   const closeInternal = async () => {
@@ -433,7 +435,9 @@ export async function composeLive(options) {
     ctx = new dsh.cordis.Context()
     ctx.on('session/flush', () => { flushes.count += 1 })
     ctx.on('tools/execute', (exec, next) => {
-      observed.toolExecutions.push(String(exec?.name ?? 'unknown'))
+      const name = String(exec?.name ?? 'unknown')
+      observed.toolExecutions.push(name)
+      if (name === 'lookup') observed.lookupExecutions += 1
       return next === undefined ? undefined : next()
     })
     ctx.on('agent/status', payload => {
