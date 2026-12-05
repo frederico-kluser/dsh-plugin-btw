@@ -333,8 +333,10 @@ interface FakeWorldOptions {
   readonly noLlm?: boolean
   /** Não monta `agents.turnBoundaryOf`. */
   readonly noTurnBoundary?: boolean
-  /** Serviço `sessionLogDeepSeek` falso. */
-  readonly sessionLog?: { registerExclusion(request: { sessionId?: unknown, purpose?: unknown }): () => Promise<void> }
+  /** Serviço `sessionLogDeepSeek` falso (recebe o predicado de exclusão). */
+  readonly sessionLog?: {
+    registerExclusion(predicate: (request: { sessionId?: unknown, purpose?: unknown }) => boolean): () => Promise<void>
+  }
 }
 
 /** Mundo falso observável. */
@@ -677,7 +679,7 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
       const messages = request.messages
       assert.equal(messages.length, session.deriveMessages().length + 1)
       assert.equal(JSON.stringify(messages.slice(0, -1)), JSON.stringify(session.deriveMessages()))
-      const last = messages.at(-1) as AnyRecord
+      const last = messages.at(-1) as unknown as AnyRecord
       assert.equal(last['role'], 'user')
       assert.equal(Object.hasOwn(last, 'id'), false)
       assert.equal(Object.hasOwn(last, 'source'), false)
