@@ -34,8 +34,7 @@
  */
 
 import { setTimeout as delay } from 'node:timers/promises'
-import { readMockLog } from '../ui-e2e.mjs'
-import { lastParentRequest, parentRequests, terminalOf } from './btw-mock.mjs'
+import { lastParentRequest, parentRequests, readMockLog, terminalOf } from './btw-mock.mjs'
 import { SEL } from './btw-sel.mjs'
 
 /** Compositor por atributo (nunca pelo placeholder localizado). */

@@ -1,15 +1,51 @@
 /**
  * scripts/e2e/lib/btw-mock.mjs — leitura dos eventos do LLM falso `e2e-mock`.
  *
- * Funções PURAS (sem estado global e sem I/O) sobre o array de linhas do
- * `$E2E_MOCK_LOG` (esquema em `docs/ENVIRONMENT.md` §8.5): filtram por
+ * {@link readMockLog} lê o `$E2E_MOCK_LOG` (o runner da F0-06 reexporta este
+ * mesmo leitor). As demais funções são PURAS (sem estado global e sem I/O)
+ * sobre o array de linhas (esquema em `docs/ENVIRONMENT.md` §8.5): filtram por
  * `purpose`, provam o prefixo byte-a-byte entre o pedido do pai e o lateral
  * (R3/G6), acham abortos e verificam que todo pedido terminou (`settled`).
- * Quem lê o arquivo é `readMockLog()`/`waitForMock()` do `ui-e2e.mjs` (F0-06) —
- * nenhuma fase lê o log do servidor nem o `?token=`.
+ *
+ * A leitura vive AQUI (e não no `ui-e2e.mjs`) porque o runner importa a lib no
+ * carregador de fases: uma importação de volta criaria um ciclo com o
+ * top-level await do CLI (medido: exit 13 "unsettled top-level await"). Nenhuma
+ * fase lê o log do servidor nem o `?token=`.
  *
  * @module btw-mock
  */
+
+import { readFileSync } from 'node:fs'
+
+/**
+ * Linhas JSON válidas do log do provider falso (`$E2E_MOCK_LOG`).
+ *
+ * Ausente/ilegível ⇒ lista vazia (o log é evidência acessória); linha parcial
+ * (append em andamento) é ignorada. O token NUNCA está neste arquivo.
+ * @returns {{ event: string, [key: string]: unknown }[]} os eventos.
+ */
+export function readMockLog() {
+  const path = process.env.E2E_MOCK_LOG
+  if (path === undefined || path === '') return []
+  let raw
+  try {
+    raw = readFileSync(path, 'utf8')
+  } catch {
+    return []
+  }
+  /** @type {{ event: string, [key: string]: unknown }[]} */
+  const events = []
+  for (const line of raw.split('\n')) {
+    if (line === '') continue
+    try {
+      const event = JSON.parse(line)
+      if (event !== null && typeof event === 'object' && typeof event.event === 'string') events.push(event)
+    } catch {
+      /* linha parcial: ignorada */
+    }
+  }
+  return events
+}
 
 /**
  * `true` quando a linha é um evento do log do mock (tem `event`).

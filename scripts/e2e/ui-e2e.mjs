@@ -58,6 +58,10 @@
  */
 import { chromium } from 'playwright-core'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// O leitor do log do mock vive na lib da F2-08 (btw-mock.mjs) e é reexportado
+// aqui para o contrato da F0-06 não mudar: a lib não pode importar este runner
+// (o CLI tem top-level await — uma importação de volta fecharia um ciclo morto).
+import { readMockLog } from './lib/btw-mock.mjs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -158,27 +162,8 @@ export async function trace(step) {
   }
 }
 
-/** Linhas JSON válidas do log do provider falso (linhas inválidas ignoradas). */
-export function readMockLog() {
-  const path = process.env.E2E_MOCK_LOG
-  if (path === undefined || path === '') return []
-  let raw
-  try {
-    raw = readFileSync(path, 'utf8')
-  } catch {
-    return []
-  }
-  const events = []
-  for (const line of raw.split('\n')) {
-    if (line === '') continue
-    try {
-      events.push(JSON.parse(line))
-    } catch {
-      /* linha parcial (append em andamento) é ignorada */
-    }
-  }
-  return events
-}
+/** Linhas JSON válidas do log do provider falso (contrato F0-06; leitor em `btw-mock.mjs`). */
+export { readMockLog }
 
 /** Polling de 100 ms até `pred(log)` devolver algo verdadeiro; senão Erro/Solução. */
 export async function waitForMock(pred, ms = 15000) {
