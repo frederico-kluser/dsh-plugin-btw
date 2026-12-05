@@ -33,7 +33,7 @@ import {
   waitDraftCleared,
   waitFor,
 } from '../lib/btw-page.mjs'
-import { parentRequests, settled, sideRequests } from '../lib/btw-mock.mjs'
+import { lastUserTextHas, parentRequests, settled, sideRequests } from '../lib/btw-mock.mjs'
 import { SEL } from '../lib/btw-sel.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -63,10 +63,35 @@ async function focusCard(page) {
 
 /** Esconde o cartão com `Esc` (foco no cartão) e espera sair do DOM. */
 async function hideWithEscape(page) {
+  if ((await page.locator(SEL.card).count()) === 0) return { focused: false, gone: true }
   const focused = await focusCard(page)
   await page.keyboard.press('Escape')
   const gone = await waitFor(async () => (await page.locator(SEL.card).count()) === 0, 5000, 50)
   return { focused, gone: Boolean(gone) }
+}
+
+/**
+ * Reabre a última troca com `/btw` vazio pelo caminho do CHIP (gesto real:
+ * digita `/btw`, o Espaço adjudica o claim por `order` −10 e o Enter vai direto
+ * ao `submit` com `args` vazio ⇒ `store.reopen()` sem pedido ao Host).
+ * @param {import('playwright-core').Page} page - página da fase.
+ * @param {number} [spaces] - Espaços extras depois do chip (`/btw   `).
+ * @returns {Promise<{ visible: boolean, state: string | null, draft: object, alerts: string[] }>}
+ *   o retrato depois da tentativa.
+ */
+async function reopenEmpty(page, spaces = 0) {
+  const input = page.locator(SEL.composer).first()
+  await waitFor(async () => (await input.getAttribute('contenteditable')) === 'true', 30000, 100)
+  await input.focus()
+  await page.keyboard.type('/btw')
+  await page.keyboard.press('Space')
+  if (spaces > 0) await page.keyboard.type(' '.repeat(spaces))
+  await page.keyboard.press('Enter')
+  const visible = Boolean(await waitFor(async () => (await page.locator(SEL.card).count()) === 1, 8000, 50))
+  const state = await page.locator(SEL.card).getAttribute('data-btw-state').catch(() => null)
+  const draft = await draftOf(page)
+  const alerts = await page.locator('[role="alert"]').allInnerTexts().catch(() => [])
+  return { visible, state, draft, alerts }
 }
 
 /**
@@ -108,30 +133,26 @@ export default async function run(h) {
     `foco=${hidden.focused} ausente=${hidden.gone} requests=${requestsBefore}→${requestsAfterHide}`,
   )
 
-  // (b) /btw vazio + Enter (linha colada: matchEnter) ⇒ MESMO texto e done.
-  await sendBtw(page, '/btw', { paste: true })
-  const visibleAgain = await waitFor(async () => (await page.locator(SEL.card).count()) === 1, 10000, 50)
-  const stateAfterReopen = await page.locator(SEL.card).getAttribute('data-btw-state').catch(() => null)
+  // (b) /btw vazio + Enter (caminho do chip) ⇒ MESMO texto e done.
+  const reopened = await reopenEmpty(page)
   const answerReopen = await page.locator(SEL.tid('btw-answer')).innerText().catch(() => '')
   const requestsAfterReopen = requestCount(h)
   h.check(
     'reopen: /btw vazio reabre a MESMA troca',
-    Boolean(visibleAgain) && stateAfterReopen === 'done' && answerReopen === answer1 && requestsAfterReopen === requestsBefore,
-    `visível=${Boolean(visibleAgain)} estado=${stateAfterReopen} mesmoTexto=${answerReopen === answer1} requests=${requestsAfterReopen}`,
+    reopened.visible && reopened.state === 'done' && answerReopen === answer1 && requestsAfterReopen === requestsBefore,
+    `visível=${reopened.visible} estado=${reopened.state} mesmoTexto=${answerReopen === answer1} requests=${requestsAfterReopen} rascunho=${JSON.stringify(reopened.draft.text.slice(0, 60))} alertas=${JSON.stringify(reopened.alerts.join(' | ').slice(0, 120))}`,
   )
 
   // (c) idem com /btw (só espaços): esconde de novo e reabre.
   await hideWithEscape(page)
-  await sendBtw(page, '/btw   ', { paste: true })
-  const visibleSpaces = await waitFor(async () => (await page.locator(SEL.card).count()) === 1, 10000, 50)
+  const reopenedSpaces = await reopenEmpty(page, 3)
   const answerSpaces = await page.locator(SEL.tid('btw-answer')).innerText().catch(() => '')
   const requestsAfterSpaces = requestCount(h)
-  const composerSpaces = await draftOf(page)
   h.check(
     'reopen: /btw com espaços reabre a MESMA troca',
-    Boolean(visibleSpaces) && answerSpaces === answer1 && requestsAfterSpaces === requestsBefore
-      && composerSpaces.editable === 'true' && composerSpaces.text.trim() === '',
-    `visível=${Boolean(visibleSpaces)} mesmoTexto=${answerSpaces === answer1} requests=${requestsAfterSpaces} rascunho=${JSON.stringify(composerSpaces.text)}`,
+    reopenedSpaces.visible && answerSpaces === answer1 && requestsAfterSpaces === requestsBefore
+      && reopenedSpaces.draft.editable === 'true' && reopenedSpaces.draft.text.trim() === '',
+    `visível=${reopenedSpaces.visible} mesmoTexto=${answerSpaces === answer1} requests=${requestsAfterSpaces} rascunho=${JSON.stringify(reopenedSpaces.draft.text)}`,
   )
 
   // (d) linha COLADA com pergunta: adjudicate/matchEnter ⇒ +1 lateral e done.
@@ -151,7 +172,7 @@ export default async function run(h) {
     'reopen: linha colada vira /btw (adjudicate/matchEnter)',
     clearMs !== null && doneLine === 'done' && sidesAfter === sidesBefore + 1
       && parentRequestsAfter === parentRequestsBefore
-      && typeof lineSide?.lastUserText === 'string' && lineSide.lastUserText.includes(Q2),
+      && lineSide !== undefined && lastUserTextHas(lineSide, Q2),
     `limpoEm=${clearMs} estado=${doneLine} laterais=${sidesBefore}→${sidesAfter} pais=${parentRequestsBefore}→${parentRequestsAfter} total=${elapsedMs}ms`,
   )
   void requestsBeforeLine

@@ -37,7 +37,7 @@ import {
   waitChatContains,
   waitDraftCleared,
 } from '../lib/btw-page.mjs'
-import { sideRequests, parentRequests, settled, prefixOk } from '../lib/btw-mock.mjs'
+import { lastUserTextHas, sideRequests, parentRequests, settled, prefixOk } from '../lib/btw-mock.mjs'
 import { SEL } from '../lib/btw-sel.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -154,7 +154,7 @@ export default async function run(h) {
     && side.messageCount > lastParent.messageCount
     && routeOk
     && side.hasSessionId === false
-    && (String(side.lastUserText ?? '').includes(Q) || String(side.lastUserTextTail ?? '').includes(Q))
+    && lastUserTextHas(side, Q)
   h.check(
     'basic: b5 R3 no fio (prefixo/tools/rota/+1)',
     wireOk,

@@ -103,13 +103,14 @@ export default async function run(h) {
   if (controlEntry === undefined) throw new Error('Erro: log do controle não apareceu — Solução: confira a persistência do DSH')
   const controlLog = await stableLog(env.E2E_SESSIONS_DIR, controlEntry.id)
   const controlTypes = closureTypes(controlLog.events)
+  const controlAllTypes = filteredTypes(controlLog.events)
   const controlParentRequests = parentRequests(h.readMockLog()).length
   const controlParents = parentRequests(h.readMockLog())
   const controlLastN = controlParents[controlParents.length - 1]?.n ?? 0
   h.check(
-    'parent-running: controle gravou o ciclo tool/call→turn/end',
-    controlTypes.includes('tool/call') && controlTypes.includes('tool/result') && controlTypes.includes('turn/end'),
-    controlTypes.join('→').slice(0, 200),
+    'parent-running: controle gravou o ciclo tool/call→tool/result→turn/end',
+    controlAllTypes.includes('tool/call') && controlAllTypes.includes('tool/result') && controlAllTypes.includes('turn/end'),
+    controlAllTypes.join('→').slice(0, 240),
   )
 
   // --- EXPERIMENTO: sessão nova, mesmo turno lento -----------------------
@@ -198,9 +199,11 @@ export default async function run(h) {
   const newEvents = s2.events.slice(s0.events.length)
   const newTurnEnds = newEvents.filter((event) => event.type === 'turn/end')
   const lastTurnEnd = newTurnEnds[newTurnEnds.length - 1]
-  const lastReason = lastTurnEnd !== undefined && typeof lastTurnEnd.reason === 'object' && lastTurnEnd.reason !== null
-    ? /** @type {{ kind?: string }} */ (lastTurnEnd.reason).kind
+  // O `reason` do `turn/end` vive em `event.data.reason` (types.ts do DSH).
+  const turnEndData = lastTurnEnd !== undefined && typeof lastTurnEnd.data === 'object' && lastTurnEnd.data !== null
+    ? /** @type {{ reason?: { kind?: string } }} */ (lastTurnEnd.data)
     : undefined
+  const lastReason = turnEndData?.reason?.kind
   h.check(
     'parent-running: p4 pai termina sozinho e log começa por S0',
     finished && startsWithS0 && newTurnEnds.length >= 1 && lastReason !== 'aborted',

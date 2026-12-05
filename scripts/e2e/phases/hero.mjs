@@ -37,7 +37,7 @@ import {
   waitDraftCleared,
   waitFor,
 } from '../lib/btw-page.mjs'
-import { parentRequests, prefixOk, settled, sideRequests } from '../lib/btw-mock.mjs'
+import { lastUserTextHas, parentRequests, prefixOk, settled, sideRequests } from '../lib/btw-mock.mjs'
 import { SEL } from '../lib/btw-sel.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -172,7 +172,7 @@ export default async function run(h) {
       && side.toolsSha === lastParent.toolsSha
       && prefixOk(lastParent, side)
       && side.messageCount > lastParent.messageCount
-      && typeof side.lastUserText === 'string' && side.lastUserText.includes(Q2),
+      && lastUserTextHas(side, Q2),
     `laterais=${sides.length} toolsIgual=${side?.toolsSha === lastParent?.toolsSha} msgs=${lastParent?.messageCount}→${side?.messageCount}`,
   )
 

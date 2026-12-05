@@ -36,7 +36,7 @@ import {
   waitDraftCleared,
   waitFor,
 } from '../lib/btw-page.mjs'
-import { abortedOf, settled, sideRequests } from '../lib/btw-mock.mjs'
+import { abortedOf, lastUserTextHas, settled, sideRequests } from '../lib/btw-mock.mjs'
 import { SEL } from '../lib/btw-sel.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -90,7 +90,7 @@ async function waitAbort(h, n, ms) {
 function sideNOf(h, token) {
   const sides = sideRequests(h.readMockLog())
   for (let index = sides.length - 1; index >= 0; index -= 1) {
-    if (typeof sides[index].lastUserText === 'string' && sides[index].lastUserText.includes(token)) return sides[index].n
+    if (lastUserTextHas(sides[index], token)) return sides[index].n
   }
   return null
 }

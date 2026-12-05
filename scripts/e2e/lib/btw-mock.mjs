@@ -173,6 +173,31 @@ export function settled(log) {
 }
 
 /**
+ * Texto do último user message de um evento `request`, juntando HEAD e CAUDA.
+ *
+ * O sufixo do `/btw` começa com o framing fixo `<side-question-context>`
+ * (Apêndice E.1), então a pergunta pode ficar depois dos primeiros 200 chars do
+ * `lastUserText`; o mock grava também `lastUserTextTail` (cauda de 200 chars).
+ * @param {{ [key: string]: unknown }} event - evento `request` do log do mock.
+ * @returns {string} head + cauda (sem repetição grosseira).
+ */
+export function lastUserText(event) {
+  const head = typeof event.lastUserText === 'string' ? event.lastUserText : ''
+  const tail = typeof event.lastUserTextTail === 'string' ? event.lastUserTextTail : ''
+  return tail === '' || tail === head ? head : `${head} ${tail}`
+}
+
+/**
+ * `true` quando o texto do último user message (head ∪ cauda) contém `token`.
+ * @param {{ [key: string]: unknown }} event - evento `request`.
+ * @param {string} token - trecho procurado (`E2E_Q_…`).
+ * @returns {boolean} o resultado.
+ */
+export function lastUserTextHas(event, token) {
+  return lastUserText(event).includes(token)
+}
+
+/**
  * Último pedido do pai (o que fornece o cabeçalho usado pelo `/btw`).
  * @param {unknown[]} log - linhas do log do mock.
  * @returns {{ event: 'request', n: number, [key: string]: unknown } | null} o pedido.
