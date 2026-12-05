@@ -174,7 +174,9 @@ export function buildReport(input) {
       median: nullableNum(k2.median),
       pass: nullableBool(k2.pass),
     },
-    k3: { pass: nullableBool(isRecord(summary.k3) ? summary.k3.pass : null) },
+    // In `dry` mode the K2/K3 verdicts are n/a by design (mock has no real
+    // cache); only the `real` run carries a K3 verdict.
+    k3: { pass: mode === 'real' ? nullableBool(isRecord(summary.k3) ? summary.k3.pass : null) : null },
     zeroWrite: summary.zeroWrite === true || (summary.zeroWrite === undefined && raw.zeroWrite === true),
     scenarios,
     scenariosRun: scenarios.length,
@@ -312,6 +314,10 @@ function scenariosRunOf(raw) {
  * timeout is inconclusive (exit 3) and a `real` run with fewer than
  * `MIN_SCENARIOS` scenarios or `MIN_REQUESTS` requests is a fail (anti
  * false-green: "skipped" is never a pass in scheduled mode).
+ *
+ * In `dry` mode the K2/K3 verdicts are n/a (the mock has no real cache), so the
+ * `pass:false` rule does not apply: the dry run only has to produce a valid
+ * report and zero-write (ROADMAP F5-03 PASSO 5: `DSH_LIVE_DRY=1` ⇒ exit 0).
  * @param {object} input outcome facts.
  * @param {number | null} input.childExit exit code of the child (null = never ran).
  * @param {object | null} input.summary parsed child summary (null = absent/invalid).
@@ -332,10 +338,11 @@ export function mapExit(input) {
   if (childExit === EXIT.SPEND_CAP) return { result: 'aborted-cost', exit: EXIT.SPEND_CAP }
   if (childExit !== EXIT.OK) return { result: 'fail', exit: EXIT.FAIL }
   if (summary === null) return { result: 'fail', exit: EXIT.FAIL }
-  const k2 = isRecord(summary.k2) ? summary.k2 : {}
-  const k3 = isRecord(summary.k3) ? summary.k3 : {}
-  if (k2.pass === false || k3.pass === false || summary.zeroWrite !== true) return { result: 'fail', exit: EXIT.FAIL }
+  if (summary.zeroWrite !== true) return { result: 'fail', exit: EXIT.FAIL }
   if (mode === 'real') {
+    const k2 = isRecord(summary.k2) ? summary.k2 : {}
+    const k3 = isRecord(summary.k3) ? summary.k3 : {}
+    if (k2.pass === false || k3.pass === false) return { result: 'fail', exit: EXIT.FAIL }
     const requests = Number.isInteger(summary.requests) && summary.requests >= 0 ? summary.requests : 0
     if (scenariosRunOf(input?.raw) < MIN_SCENARIOS || requests < MIN_REQUESTS) return { result: 'fail', exit: EXIT.FAIL }
   }

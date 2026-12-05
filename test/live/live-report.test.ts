@@ -136,6 +136,8 @@ describe('live-report · schema fechado dsh-btw-live/1', () => {
       assert.equal(report.scenariosRun, report.scenarios.length)
       assert.ok(report.scenarios.some((entry: { name: string }) => entry.name === 'no-tools'))
       assert.equal(report.aborted, false)
+      assert.equal(report.k2.median, null, 'dry-run: K2 n/a')
+      assert.equal(report.k3.pass, null, 'dry-run: K3 n/a (sem cache real)')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -226,6 +228,18 @@ describe('live-report · mapExit (códigos 0–5)', () => {
     assert.deepEqual(mapExit({ childExit: 0, summary: k3Fail, raw: rawFixture(), leak: false, timedOut: false, mode: 'real' }), { result: 'fail', exit: 1 })
     const writeFail = summaryFixture({ zeroWrite: false })
     assert.deepEqual(mapExit({ childExit: 0, summary: writeFail, raw: rawFixture(), leak: false, timedOut: false, mode: 'real' }), { result: 'fail', exit: 1 })
+  })
+
+  test('em --dry-run os vereditos K2/K3 são n/a e não reprovam (PASSO 5: dry-run ⇒ 0)', () => {
+    const dryVerdicts = summaryFixture({
+      k2: { target: K2_MIN, median: 0.1, pass: false },
+      k3: { pass: false },
+      zeroWrite: true,
+    })
+    assert.deepEqual(
+      mapExit({ childExit: 0, summary: dryVerdicts, raw: rawFixture(), leak: false, timedOut: false, mode: 'dry' }),
+      { result: 'pass', exit: 0 },
+    )
   })
 
   test('execução real "vazia" (poucas requisições ou < 3 cenários) ⇒ fail/1', () => {
