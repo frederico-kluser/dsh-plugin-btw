@@ -92,16 +92,11 @@ const it = (name: string, fn: () => Promise<void>): void => {
   test(name, { timeout: 30_000 }, fn)
 }
 
-/** Ações do Remote `btw` no transporte `(b)`. */
-const ACTIONS = [
-  'btw/start',
-  'btw/watch',
-  'btw/cancel',
-  'btw/list',
-  'btw/clear',
-  'btw/status',
-  'btw/promote',
-] as const
+/** Métodos do Remote `btw` no transporte `(b)` (ordem estável). */
+const METHODS = ['start', 'watch', 'cancel', 'list', 'clear', 'status', 'promote'] as const
+
+/** Ações `namespace/método` desses métodos (catálogo da política). */
+const ACTIONS: readonly string[] = METHODS.map((method) => `btw/${method}`)
 
 /** Papel de teste do recurso `global` (para provar o caso negativo de A3). */
 const GLOBAL_ROLE = { name: 'btw:global', resource: 'global', actions: [...BTW_REMOTE_ACTIONS] } as const
@@ -420,7 +415,7 @@ describe('authz (F2-07, N5/ADR-14)', { skip: SKIP }, () => {
     const world = await setupBare()
     try {
       const guest = world.peer({ kind: 'btw-test-guest', guest: 'a1' })
-      for (const method of ACTIONS) {
+      for (const method of METHODS) {
         const error = method === 'watch'
           ? await rejection(openWatch(world, 'S1', 'ex-1', guest))
           : await rejection(invoke(world, method, argsOf(method, 'S1'), guest))
