@@ -161,12 +161,12 @@ describe('f1-real · with-keys (allowlist de ambiente)', () => {
   test('buildEnv descarta FOO_SECRET e GITHUB_TOKEN e mantém PATH/DSH_HOME/a chave', () => {
     const env = buildEnv({
       PATH: '/usr/bin', HOME: '/Users/x', DSH_HOME: '/Volumes/Ext2TB/x', DSH_E2E_REAL: '1',
-      FOO_SECRET: 'nope', GITHUB_TOKEN: 'nope', OPENROUTER_API_KEY: 'sk-openrouter',
+      FOO_SECRET: 'nope', GITHUB_TOKEN: 'nope', OPENROUTER_API_KEY: 'sk-openrouter', DEEPSEEK_API_KEY: 'sk-deepseek',
     } as NodeJS.ProcessEnv)
     assert.equal(env['PATH'], '/usr/bin')
     assert.equal(env['DSH_HOME'], '/Volumes/Ext2TB/x')
     assert.equal(env['DSH_E2E_REAL'], '1')
-    assert.equal(env[KEY_TARGET], 'sk-openrouter')
+    assert.equal(env[KEY_TARGET], 'sk-deepseek')
     assert.equal(env['FOO_SECRET'], undefined)
     assert.equal(env['GITHUB_TOKEN'], undefined)
   })
@@ -213,7 +213,7 @@ describe('f1-real · SpendTracker (teto e guarda de 90 %)', () => {
 
   test('wouldExceed dispara ao cruzar 90 % do teto', () => {
     const tracker = new SpendTracker(0.5, { route: { model: 'deepseek-flash' } })
-    assert.equal(tracker.wouldExceed(0.4), true)
+    assert.equal(tracker.wouldExceed(0.46), true)
     assert.equal(tracker.wouldExceed(0.1), false)
   })
 
