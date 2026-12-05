@@ -20,6 +20,12 @@
  *   `btw-error`, `btw-stop` (só em `accepting|streaming`),
  *   `btw-expanded-close` (reusa {@link BTW_TEST_IDS} da F2-04).
  *
+ * A moldura da aba (doca do DSH) já desenha o título, o "Send back to the
+ * sidebar" e o "Close": o corpo NÃO repete título nem glifo-marca. A barra do
+ * corpo leva só o que a moldura não tem — o chip de turno aberto, o Stop e o
+ * `btw-expanded-close` como **Recolher** (glifo `collapse`, o inverso do
+ * `btw-expand` do cartão), nunca um segundo "x".
+ *
  * O botão `btw-expand` do cartão e o indicador `btw-indicator`
  * (`data-btw-indicator`) completam o contrato (ver `BtwCard.tsx`/`mount.ts`).
  *
@@ -574,10 +580,6 @@ function BtwExpandedContent(props: BtwExpandedContentProps): ReactNode {
     >
       <style data-btw-style="">{CARD_CSS}</style>
       <header className="dsh-btw-header">
-        <span className="dsh-btw-lead" aria-hidden="true">
-          <Glyph name="side" />
-        </span>
-        <span className="dsh-btw-title">{t('btw.expanded.title')}</span>
         {view.openTurn === true ? (
           <span className="dsh-btw-chip" title={t('btw.card.openTurn')}>
             <span className="dsh-btw-chip-text">{t('btw.card.openTurn')}</span>
@@ -603,7 +605,7 @@ function BtwExpandedContent(props: BtwExpandedContentProps): ReactNode {
             title={t('btw.expanded.close')}
             onClick={closeExpanded}
           >
-            <Glyph name="close" />
+            <Glyph name="collapse" />
             <span className="dsh-btw-sr">{t('btw.expanded.close')}</span>
           </button>
         </span>
