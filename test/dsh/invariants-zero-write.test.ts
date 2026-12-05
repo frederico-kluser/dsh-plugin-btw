@@ -31,7 +31,7 @@ import { registerBtwExclusion } from '../../src/host/dsh-compat.ts'
 import { dshSkip } from '../helpers/dsh-loader.ts'
 import { composeReal } from '../helpers/composition.ts'
 import type { MockLlmBehavior, RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
-import { diffWorld, snapshotWorld } from '../helpers/diff-session.ts'
+import { diffWorld, eventsOf, snapshotWorld } from '../helpers/diff-session.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
@@ -109,7 +109,14 @@ async function worldWithParentTurn(mockSequence: readonly MockLlmBehavior[], opt
     const recorder = installStreamRecorder(composition.ctx)
     const parent = await composition.createParent('b-parent')
     await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
-    await waitForRequestCount(composition, 2, 'turno de ferramenta do pai')
+    await waitForRequestCount(composition, 2, 'turno de ferramenta do pai', {
+      diagnose: () => {
+        const events = eventsOf(parent.session)
+        const last = events.at(-1) as { type?: string; data?: { reason?: unknown } } | undefined
+        return `llm/stream=${recorder.options.length}`
+          + ` lastEvent=${String(last?.type ?? '-')}/${JSON.stringify(last?.data?.reason ?? '').slice(0, 160)}`
+      },
+    })
     return { composition, recorder, sessionId: String(parent.session.id), parentSession: parent.session }
   } catch (error) {
     await composition.close().catch(() => {})

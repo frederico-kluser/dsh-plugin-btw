@@ -28,7 +28,7 @@ import type { BtwChunk } from '../../src/shared/wire.ts'
 import { dshSkip } from '../helpers/dsh-loader.ts'
 import { composeReal } from '../helpers/composition.ts'
 import type { CompositionAgent, RealComposition, ToolFixtureOptions } from '../helpers/composition.ts'
-import { snapshotWorld } from '../helpers/diff-session.ts'
+import { eventsOf, snapshotWorld } from '../helpers/diff-session.ts'
 import { assertPrefixParity, compareOptionsPrefix, wireBody } from '../helpers/wire-diff.ts'
 import type { WireBody } from '../helpers/wire-diff.ts'
 import {
@@ -111,11 +111,17 @@ async function runParityCell(t: TestContext, cell: ParityCell): Promise<ParityRu
   try {
     const recorder = installStreamRecorder(composition.ctx)
     const parent = await composition.createParent(`a-${cell.model}-${cell.policy}-${String(cell.toolAdded)}-${cell.framing}`)
+    const diagnose = (): string => {
+      const events = eventsOf(parent.session)
+      const last = events.at(-1) as { type?: string; data?: { reason?: unknown } } | undefined
+      return `llm/stream=${recorder.options.length} requests=${composition.server.requests.length}`
+        + ` lastEvent=${String(last?.type ?? '-')}/${JSON.stringify(last?.data?.reason ?? '').slice(0, 160)}`
+    }
     await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
-    await waitForRequestCount(composition, 2, 'turno 1 do pai (2 pedidos)')
+    await waitForRequestCount(composition, 2, 'turno 1 do pai (2 pedidos)', { diagnose })
     if (cell.toolAdded) composition.registerTool(lateTool())
     await composition.send(parent, 'e agora?')
-    await waitForRequestCount(composition, 3, 'turno 2 do pai (3.º pedido)')
+    await waitForRequestCount(composition, 3, 'turno 2 do pai (3.º pedido)', { diagnose })
     const before = await snapshotWorld(composition, parent.session)
     const core = await mountCore(composition, {
       sessionIdPolicy: cell.policy,
