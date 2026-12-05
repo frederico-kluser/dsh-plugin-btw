@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [{ "path": "./packages/btw-spike" }]
+}
+

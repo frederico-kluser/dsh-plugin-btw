@@ -1,0 +1,10 @@
+# Saídas regeneráveis do spike (não entram no commit): pacotes empacotados,
+# artefatos gerados pelo Typert, dependências ligadas e logs.
+out/
+node_modules/
+*.log
+
+# O gerador do DSH emite em `packages/<pkg>/lib/` dentro do mini-workspace;
+# esses bytes são regenerados por `gen-typert.mjs` e comparados por `--check`.
+plan-a/ws/packages/*/lib/
+

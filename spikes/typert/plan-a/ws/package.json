@@ -1,0 +1,7 @@
+{
+  "name": "dsh-btw-spike-typert-workspace",
+  "private": true,
+  "type": "module",
+  "description": "Mini-workspace do Plano A: só existe para o gerador Typert do DSH encontrar tsconfig.host.json + packages/"
+}
+
