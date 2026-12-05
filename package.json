@@ -62,7 +62,11 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-input-trigger",
-        "@deepseek-ai/dsh-client-ui-renderer"
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-primitives"
       ]
     }
   },
@@ -92,7 +96,8 @@
     "gen:typert": "node scripts/gen-typert.mjs",
     "check:typert": "node scripts/gen-typert.mjs --check",
     "build": "pnpm run gen:typert && pnpm run typecheck && tsdown --config tsdown.config.ts",
-    "check": "pnpm run build && pnpm test && pnpm run check:lib && pnpm run check:typert",
+    "check:client-bundle": "node scripts/check-client-bundle.mjs",
+    "check": "pnpm run build && pnpm run check:client-bundle && pnpm test && pnpm run check:lib && pnpm run check:typert",
     "test": "node --test --test-reporter=spec \"test/unit/**/*.test.ts\" \"test/integration/**/*.test.ts\" \"test/client/**/*.test.ts\"",
     "test:contract": "DSH_CONTRACT_REQUIRED=1 node --test --test-reporter=spec \"test/contract/**/*.test.ts\"",
     "test:dsh": "node --test --test-timeout=120000 \"test/dsh/**/*.test.ts\"",
