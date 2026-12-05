@@ -21,7 +21,7 @@
 import { describe, it } from 'node:test'
 import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Message } from '@deepseek-ai/dsh-llm'
+import type { GenerateOptions, Message } from '@deepseek-ai/dsh-llm'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { SUFFIX_FRAMINGS } from '../../src/shared/config.ts'
 import type { SuffixFraming } from '../../src/shared/config.ts'
@@ -34,7 +34,7 @@ import { createPrng, seedFromEnv } from '../helpers/prng.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import type { WireBody, WireMessage } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
-import { mountCore, realRoute, sessionFromHistory, wirePairingOk } from './support/world.ts'
+import { installStreamRecorder, mountCore, realRoute, sessionFromHistory, wirePairingOk } from './support/world.ts'
 
 const skipWorld = dshSkip()
 
@@ -65,21 +65,80 @@ function firstInjectedOrphanIndex(messages: readonly Message[]): number {
   })
 }
 
+/** Contexto de falha das asserções da propriedade. */
+interface PropertyFailureContext {
+  readonly seed: number
+  readonly index: number
+  readonly framing: SuffixFraming
+}
+
 /**
- * Oráculo (D2) do prefixo: todas as mensagens ANTERIORES ao 1.º órfão injetado
- * continuam no corpo do fio (os textos aparecem em ordem) e o órfão não entra.
+ * (D2) O órfão injetado NUNCA entra no corpo do fio (foi removido pelo corte
+ * balanceado ou pela saneação de turno fechado).
  */
-function assertPrefixBeforeFirstOrphan(
-  context: { readonly seed: number; readonly index: number; readonly framing: SuffixFraming },
+function assertOrphanAbsent(context: PropertyFailureContext, body: WireBody): void {
+  assert.equal(
+    JSON.stringify(body.messages ?? []).includes('orphan-call-'),
+    false,
+    `D2 seed=${context.seed} index=${context.index} framing=${context.framing}: o órfão injetado entrou no fio`,
+  )
+}
+
+/**
+ * O prefixo PRÉ-SERIALIZADOR enviado é renderizado por inteiro no corpo do fio:
+ * todo texto de `user`/`assistant`/`tool` mantido aparece, NA ORDEM. É o oráculo
+ * de "o builder não trunca o resto": saneação remove só unidades órfãs; tudo o
+ * que ficou no prefixo chega ao fio (o sufixo de sufixo não conta).
+ */
+function assertWireRendersKept(
+  context: PropertyFailureContext,
+  kept: readonly Message[],
   body: WireBody,
-  messages: readonly Message[],
 ): void {
-  const orphanIndex = firstInjectedOrphanIndex(messages)
-  if (orphanIndex < 0) return
   const wireJson = JSON.stringify(body.messages ?? [])
   let cursor = 0
-  for (const message of messages.slice(0, orphanIndex)) {
-    if (message.role !== 'user' && message.role !== 'assistant') continue
+  for (const message of kept) {
+    if (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'tool') continue
+    for (const block of message.content) {
+      if (block.type !== 'text' || block.text.length === 0) continue
+      const needle = JSON.stringify(block.text).slice(1, -1)
+      const found = wireJson.indexOf(needle, cursor)
+      assert.ok(
+        found >= 0,
+        `D prefixo não renderizado seed=${context.seed} index=${context.index} framing=${context.framing}:`
+        + ` "${block.text.slice(0, 60)}" (papel ${message.role})`,
+      )
+      cursor = found + needle.length
+    }
+  }
+}
+
+/**
+ * (D2) Verificação LITERAL quando aplicável: se o 1.º órfão está no prefixo
+ * (todas as mensagens antes dele foram mantidas), os textos anteriores a ele
+ * aparecem em ordem no fio. Quando o órfão caiu na cauda aberta descartada pelo
+ * corte balanceado, a preservação literal não se aplica (o tail foi descartado
+ * por desenho, não truncado); o caso é registrado como `tail-cut`.
+ * @returns `'literal'` quando verificou, `'tail-cut'` quando não se aplica.
+ */
+function assertPrefixBeforeOrphan(
+  context: PropertyFailureContext,
+  derived: readonly Message[],
+  kept: readonly Message[],
+  body: WireBody,
+): 'literal' | 'tail-cut' {
+  const orphanIndex = derived.findIndex((message) => {
+    if (message.role !== 'tool') return false
+    return String((message as { readonly toolCallId?: unknown }).toolCallId ?? '').startsWith('orphan-call-')
+  })
+  if (orphanIndex < 0) return 'tail-cut'
+  const retainedIds = new Set(kept.map(message => String(message.id)))
+  const before = derived.slice(0, orphanIndex)
+  if (!before.every(message => retainedIds.has(String(message.id)))) return 'tail-cut'
+  const wireJson = JSON.stringify(body.messages ?? [])
+  let cursor = 0
+  for (const message of before) {
+    if (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'tool') continue
     for (const block of message.content) {
       if (block.type !== 'text' || block.text.length === 0) continue
       const needle = JSON.stringify(block.text).slice(1, -1)
@@ -87,16 +146,12 @@ function assertPrefixBeforeFirstOrphan(
       assert.ok(
         found >= 0,
         `D2 seed=${context.seed} index=${context.index} framing=${context.framing}:`
-        + ` prefixo antes do 1.º órfão não preservado ("${block.text}")`,
+        + ` prefixo antes do 1.º órfão não preservado ("${block.text.slice(0, 60)}")`,
       )
       cursor = found + needle.length
     }
   }
-  assert.equal(
-    wireJson.includes('orphan-call-'),
-    false,
-    `D2 seed=${context.seed} index=${context.index}: o órfão injetado não pode entrar no fio`,
-  )
+  return 'literal'
 }
 
 /** Opções de uma execução da propriedade. */
@@ -131,6 +186,7 @@ async function runProperty(options: PropertyOptions): Promise<void> {
     const fake = composition.fakeAgents
     assert.ok(fake !== undefined, 'composição fake monta o serviço de agentes')
     const core = await mountCore(composition, { suffixFraming: framing })
+    const recorder = installStreamRecorder(composition.ctx)
     const prng = createPrng(seed)
     const route = realRoute(PROPERTY_MODEL)
     const tailKinds: readonly TailKind[] = options.onlyClosedTails === true
@@ -140,6 +196,7 @@ async function runProperty(options: PropertyOptions): Promise<void> {
     let openTail = 0
     let invalidRequests = 0
     let corruptedApplied = 0
+    let literalPrefixChecked = 0
     let corruptedFallbacks = 0
 
     for (let index = 0; index < histories; index += 1) {
@@ -220,15 +277,18 @@ async function runProperty(options: PropertyOptions): Promise<void> {
       )
       const lastWire = JSON.stringify((body.messages ?? []).at(-1) as WireMessage)
       assert.ok(lastWire.includes('Why?'), `D seed=${seed} index=${index}: última mensagem do fio não contém a pergunta`)
+      const options = recorder.options.at(-1) as GenerateOptions
+      const kept = options.messages.slice(0, -1)
+      assertWireRendersKept({ seed, index, framing }, kept, body)
       if (corrupted !== undefined) {
-        assertPrefixBeforeFirstOrphan(
-          { seed, index, framing },
-          body,
-          corrupted.messages as readonly Message[],
-        )
+        assertOrphanAbsent({ seed, index, framing }, body)
+        if (assertPrefixBeforeOrphan({ seed, index, framing }, session.deriveMessages(), kept, body) === 'literal') {
+          literalPrefixChecked += 1
+        }
       }
     }
 
+    recorder.dispose()
     assert.equal(invalidRequests, 0, `K5 seed=${seed}: ${invalidRequests} INVALID_REQUEST`)
     const tag = options.tag === undefined ? '' : ` tag=${options.tag}`
     const corruptedLine = options.onlyClosedTails === true
@@ -236,13 +296,17 @@ async function runProperty(options: PropertyOptions): Promise<void> {
       : corrupt ? ` corrupted=${corruptedApplied}/${histories} fallbacks=${corruptedFallbacks}` : ''
     t.diagnostic(
       `K5 framing=${framing} histories=${histories} invalid_request=${invalidRequests} seed=${seed}`
-      + ` open_tail=${openTail}${corruptedLine}${tag}`,
+      + ` open_tail=${openTail}${corruptedLine} literal_prefix=${literalPrefixChecked}${tag}`,
     )
     t.diagnostic(`K4 case=property-${framing}${tag} asks=${asks} parent_mutations=0`)
     if (options.onlyClosedTails === true || corrupt) {
       assert.ok(
         corruptedApplied >= Math.min(MIN_CORRUPTED, histories),
         `D2: só ${corruptedApplied} históricos corrompidos passaram pelo caminho (mínimo ${MIN_CORRUPTED})`,
+      )
+      assert.ok(
+        literalPrefixChecked > 0,
+        'D2: nenhum caso pôde verificar o prefixo literal antes do 1.º órfão (oráculo vacuoso?)',
       )
     }
     assert.equal(asks, histories, `asks=${asks} != histories=${histories}`)
