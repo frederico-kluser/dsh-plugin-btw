@@ -634,7 +634,7 @@ export const CARD_CSS = `
   }
 }
 
-/* ── região viva e dica de teclas ──────────────────────────────────────── */
+/* ── região viva (acima da barra de ações) e dica de teclas ─────────────── */
 .dsh-btw-live {
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
@@ -660,15 +660,44 @@ export const CARD_CSS = `
 .dsh-btw-live:empty {
   display: none;
 }
+/* Fatia de estado da barra de ações: o uso e a dica de teclas ocupam a MESMA
+   célula e o foco só troca a visibilidade. O cartão cresce para cima a partir
+   do compositor: uma linha que surgisse no foco empurraria os botões para cima
+   entre o mousedown e o mouseup, e o 1.º clique se perderia. */
+.dsh-btw-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+}
+.dsh-btw-status > * {
+  grid-area: 1 / 1;
+}
 .dsh-btw-keys-hint {
-  display: none;
+  visibility: hidden;
+  min-width: 0;
+  overflow: hidden;
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
-  line-height: 16px;
+  line-height: 18px;
   letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.dsh-btw-card:focus-within .dsh-btw-keys-hint {
-  display: block;
+/* Só com foco de TECLADO no cartão ou num controle dele: os atalhos de uma
+   letra não valem no campo de follow-up, e o clique do mouse não mostra a dica. */
+.dsh-btw-card:focus-visible .dsh-btw-keys-hint {
+  visibility: visible;
+}
+.dsh-btw-card:focus-visible .dsh-btw-status > .dsh-btw-footer {
+  visibility: hidden;
+}
+.dsh-btw-card:has(:focus-visible:not(textarea)) .dsh-btw-keys-hint {
+  visibility: visible;
+}
+.dsh-btw-card:has(:focus-visible:not(textarea)) .dsh-btw-status > .dsh-btw-footer {
+  visibility: hidden;
 }
 
 /* ── modo expandido (sidebar float): ocupa o painel, sem moldura própria ── */
