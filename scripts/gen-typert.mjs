@@ -157,7 +157,7 @@ function workspaceManifest() {
         default: './lib/typert.remote-client.js',
       },
     },
-    files: [...ARTIFACTS],
+    files: ARTIFACTS.map(file => `lib/${file}`),
   }
 }
 
