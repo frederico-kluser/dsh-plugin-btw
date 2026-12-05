@@ -21,6 +21,11 @@
  *   fibra já foi descartada (`vendor/cordis/src/events.ts`);
  * - `ctx.effect(() => disposer)` registra a limpeza na fibra.
  *
+ * F4-01 acrescenta os seams de superfície não-web (aditivos, sem tocar no
+ * `probeDsh`): `commands` ({@link getCommands}), a presença da Web
+ * ({@link detectWebSurface}: `webApp`/`clientModules`) e o assentamento da
+ * árvore de plugins ({@link whenSettled}: `loader.await()`).
+ *
  * Regras do arquivo: `import type` apenas para tipos do DSH (`Pick<>` dos tipos
  * reais faz o `typecheck` quebrar se a assinatura mudar); nenhum `await`;
  * nenhuma chamada com efeito (nada de `prepareCall`/`stream`/`append`); e
@@ -59,6 +64,67 @@ export type DshSubagents = Pick<SubagentRuntime, 'getProvider' | 'resolveMaxDept
  */
 export type DshSessionLogDeepSeek = {
   registerExclusion(pred: (req: { readonly sessionId?: unknown; readonly purpose?: unknown }) => boolean): () => unknown
+}
+
+/**
+ * Agente VISTO por uma invocação de comando (subconjunto estrutural do
+ * `Agent` do DSH): o fallback opt-in só lê `agent.session.id`.
+ */
+export interface CommandAgentLike {
+  readonly session: { readonly id: unknown }
+}
+
+/**
+ * Invocação entregue ao `handler` de um comando Host (subconjunto estrutural
+ * de `CommandInvocation` do DSH; o `CommandRuntime` real a satisfaz).
+ */
+export interface CommandInvocationLike {
+  /** Agente que recebeu o comando. */
+  readonly agent: CommandAgentLike
+  /** Texto após o nome do comando, separador incluso (`rawInput` do DSH). */
+  readonly rawInput: string
+  /** Sinal de cancelamento da UI que despachou a linha. */
+  readonly signal: AbortSignal
+}
+
+/** Resultado de um comando Host (subconjunto estrutural de `CommandResult`). */
+export type CommandResultLike =
+  | { readonly kind: 'success'; readonly text?: string }
+  | { readonly kind: 'error'; readonly text: string }
+
+/**
+ * Definição de comando aceita por `ctx.commands.register` (subconjunto
+ * estrutural de `CommandDefinition`; campos extras são ignorados pelo DSH).
+ */
+export interface CommandDefinitionLike {
+  /** Nome sem a barra inicial (`/^[a-z][a-z0-9_-]*$/`). */
+  readonly name: string
+  /** Descrição de descoberta exibida na UI. */
+  readonly description: string
+  /** Dica opcional do input livre. */
+  readonly input?: { readonly hint: string; readonly attachments?: boolean }
+  /** `false` omite `args` do evento `command/run` (a pergunta não vai ao log). */
+  readonly recordInput?: boolean
+  /** Handler direto (sem ir ao modelo). */
+  readonly handler: (invocation: CommandInvocationLike) => CommandResultLike | Promise<CommandResultLike>
+}
+
+/**
+ * Superfície do serviço `commands` usada pelo fallback opt-in (F4-01).
+ * O único membro necessário é `register` (o Remote `list`/`execute` do DSH
+ * não é chamado pelo plugin).
+ */
+export interface CommandsLike {
+  /** Registra um comando global; devolve o disposer exato. */
+  register(definition: CommandDefinitionLike): () => unknown
+}
+
+/** Presença de superfície Web no Host (F4-01; heurística, ver TSDoc abaixo). */
+export interface WebSurface {
+  /** `true` quando `webApp` ou `clientModules` existem (`web-app` montado). */
+  readonly present: boolean
+  /** Serviços que provaram a presença, na ordem `webApp` → `clientModules`. */
+  readonly via: readonly ('webApp' | 'clientModules')[]
 }
 
 /**
@@ -451,6 +517,66 @@ export function getSubagents(ctx: unknown): DshSubagents | undefined {
  */
 export function getSessionLogDeepSeek(ctx: unknown): DshSessionLogDeepSeek | undefined {
   return sessionLogOf(readService(ctx, 'sessionLogDeepSeek').value)
+}
+
+/**
+ * Serviço `commands` utilizável (só com `register` função) — F4-01.
+ *
+ * O Host NÃO enxerga serviços do Cliente (`ui-input-trigger`): o comando
+ * registrado aqui é um comando HOST e, por isso, o `CommandRuntime` grava
+ * `command/run`/`command/done` no log da sessão-pai (RC-14 ⇒ R2 violado por
+ * design; ver `src/host/fallback-command.ts`).
+ * @param ctx - contexto Cordis.
+ * @returns o próprio serviço, ou `undefined` (ausente/sem `register`/getter lançando).
+ */
+export function getCommands(ctx: unknown): CommandsLike | undefined {
+  const service = readService(ctx, 'commands').value
+  if (!hasMethod(service, 'register')) return undefined
+  return service as unknown as CommandsLike
+}
+
+/**
+ * Detecta a presença de superfície Web no Host (F4-01; ADR-09).
+ *
+ * Heurística declarada: os serviços `webApp` (`packages/bundle/web-app`) e
+ * `clientModules` (`packages/client/modules`) só existem em perfis com o
+ * bundle `web-app`; em `headless`/`sdk`/`acp` eles nunca aparecem. Limite
+ * conhecido: um perfil Web cujo cliente do plugin falhou ao carregar **não**
+ * ativa o fallback, e um perfil custom que monte `clientModules` sem navegador
+ * o ativa. Não há opção `force` (um comando Host ao lado da fonte de cliente
+ * poderia ser reclamado pela fonte `command` e gravar o log: RC-27/R22).
+ * @param ctx - contexto Cordis.
+ * @returns `present` + os serviços que provaram a presença (nunca lança).
+ */
+export function detectWebSurface(ctx: unknown): WebSurface {
+  const via: ('webApp' | 'clientModules')[] = []
+  for (const name of ['webApp', 'clientModules'] as const) {
+    const read = readService(ctx, name)
+    if (!read.failed && read.value !== undefined) via.push(name)
+  }
+  return { present: via.length > 0, via }
+}
+
+/**
+ * Espera a árvore de plugins assentar (`ctx.get('loader')?.await()`) — F4-01.
+ *
+ * `webApp`/`clientModules` podem aparecer DEPOIS do `apply` do plugin; o
+ * fallback decide só depois deste ponto (estado `pending-settle` no meio).
+ * Precedente: `packages/experimental/im/src/index.ts:252`. Sem `loader`,
+ * resolve imediatamente; erro do `await` é engolido (assentar é best-effort e
+ * never derruba o boot). **Nunca lança.**
+ * @param ctx - contexto Cordis.
+ */
+export async function whenSettled(ctx: unknown): Promise<void> {
+  const loader = readService(ctx, 'loader').value
+  const wait = readMember(loader, 'await')
+  if (typeof wait !== 'function') return
+  try {
+    const pending = (wait as () => unknown).call(loader)
+    if (isThenable(pending)) await pending
+  } catch {
+    /* loader.await() rejeitando é diagnóstico: o fallback decide mesmo assim */
+  }
 }
 
 /**

@@ -231,14 +231,35 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
   it('S1 — remoteMethods marca exatamente start(stream? não), watch(stream), cancel, list, clear, status e promote', async () => {
     const world = await setup()
     try {
-      const markers = dsh!.protocol.remoteMethods(world.service) as Array<{ method: string; mode?: string }>
-      const byName = new Map(markers.map(marker => [marker.method, marker]))
+      // F4-01: o NOME DE FIO é `exportName` quando o nome TS difere (um membro
+      // não pode ter dois `list`/`clear`/`status`/`promote` — a API pública
+      // síncrona usa os nomes nus). O `method` do marcador continua sendo o nome
+      // TS real (implementação) e é o que o Gateway invoca.
+      const markers = dsh!.protocol.remoteMethods(world.service) as Array<{
+        readonly method: string
+        readonly exportName?: string
+        readonly mode?: string
+      }>
+      const wireName = (marker: { readonly method: string; readonly exportName?: string }): string =>
+        marker.exportName ?? marker.method
+      const byName = new Map(markers.map(marker => [wireName(marker), marker]))
       assert.deepEqual([...byName.keys()].sort(), ['cancel', 'clear', 'list', 'promote', 'start', 'status', 'watch'])
       assert.equal(byName.get('start')?.mode, undefined, 'start é unário')
       assert.equal(byName.get('watch')?.mode, 'stream', 'watch é stream')
       for (const method of ['cancel', 'list', 'clear', 'status', 'promote']) {
         assert.equal(byName.get(method)?.mode, undefined, `${method} é unário`)
       }
+      // Paridade nome-de-fio × implementação TS (os 4 renomeados aparecem aqui).
+      const implementation = Object.fromEntries(markers.map(marker => [wireName(marker), marker.method]))
+      assert.deepEqual(implementation, {
+        cancel: 'cancel',
+        clear: 'remoteClear',
+        list: 'remoteList',
+        promote: 'remotePromote',
+        start: 'start',
+        status: 'remoteStatus',
+        watch: 'watch',
+      })
     } finally {
       await world.dispose()
     }
@@ -247,14 +268,17 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
   it('S2 — Q14: sessionId é o 1º parâmetro de todos; signal é o ÚLTIMO do watch; nenhum agent/session', async () => {
     const world = await setup()
     try {
+      // F4-01: os nomes TS dos Remote `list`/`clear`/`status`/`promote` viraram
+      // `remoteList`/`remoteClear`/`remoteStatus`/`remotePromote` (a API pública
+      // síncrona usa os nomes nus); o nome de FIO segue fixado no decorador.
       const expected: Record<string, string[]> = {
         start: ['sessionId', 'request'],
         watch: ['sessionId', 'exchangeId', 'signal'],
         cancel: ['sessionId', 'exchangeId'],
-        list: ['sessionId'],
-        clear: ['sessionId'],
-        status: ['sessionId'],
-        promote: ['sessionId', 'exchangeId'],
+        remoteList: ['sessionId'],
+        remoteClear: ['sessionId'],
+        remoteStatus: ['sessionId'],
+        remotePromote: ['sessionId', 'exchangeId'],
       }
       for (const [method, names] of Object.entries(expected)) {
         const actual = parameterNames(world.service[method] as (...args: never[]) => unknown)
