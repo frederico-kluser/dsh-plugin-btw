@@ -63,7 +63,7 @@ interface ExpandedApi {
     sessionId: string
     useBtw: <T>(select: (view: BtwView) => T, equal?: (left: T, right: T) => boolean) => T
     reopen(): void
-    t(key: BtwKey, params?: Record<string, unknown>) => string
+    t(key: BtwKey, params?: Record<string, unknown>): string
   }) => ReactNode
   BTW_EXPANDED_TEST_IDS: { readonly close: string; readonly indicator: string }
 }
