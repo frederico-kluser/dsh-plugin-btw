@@ -110,13 +110,14 @@ F2-05/F2-08 no ROADMAP.
 - Spike descartável: `spikes/client/` (pacote `dsh-btw-spike-client`), home
   isolado `E2E_ROOT=/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/client` na
   instância de dev da F0-06 (DSH `0.2.3-alpha.3`, checkout `841f76d3c5`).
-- Execução padrão no Mac mini: `SUMMARY pass=51/51 failed=[]`,
-  `pageErrors=0 bootWarnings=0` (exit 0); relatórios/screenshots em
+- Execução padrão no Mac mini: `SUMMARY pass=58/58 failed=[]`,
+  `pageErrors=0 bootWarnings=0` (exit 0); disruptivos E3/E8/E12 verdes;
+  `pnpm run check` verde; relatórios/screenshots em
   `/Volumes/Ext2TB/State/dsh-plugin-btw/spikes/client/run/`.
 - Tabela E6 (A × B, P1–P6) e todos os seletores:
   `docs/spikes/client-seams.md` §§E6/Seletores estáveis.
-- Destaques: P1 A = 14–37 ms / B = 3–6 ms; P2 com `key = sessionId` sem
-  vazamento; P3 float fecha no reload e overlay some; P4 sem `role="dialog"`,
+- Destaques: P1 A = 38 ms / B = 2–6 ms; P2 com `key = sessionId` sem
+  vazamento (painel visível é o da sessão em tela; corpo visitado retido); P3 float fecha no reload e overlay some; P4 sem `role="dialog"`,
   pergunta respondida e **Stop** funcionando com o float aberto; P5 A =
   380×262 e B = 359×591 em 390×844; o dock cede sozinho (E5(a)) e o `Esc` no
   cartão não para o turno (E7).
