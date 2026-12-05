@@ -21,6 +21,7 @@ export const QUESTIONS = Object.freeze([
   'how does withRetry handle a 429 from the gateway?',
   'where is maxDelayMs set?',
   'run the refund tests and tell me which one is flaky',
+  'summarize what changed in the migration',
 ])
 
 /** Pausa de ritmo da demo (o que o espectador lê), nunca sincronização. */
@@ -155,6 +156,34 @@ export async function scrollChatToEnd(page, column) {
     await hold(60)
   }
   await hold(500)
+}
+
+/**
+ * Centro do botão redondo de "ir para o fim" do DSH, quando visível: surge
+ * acima do compositor quando a conversa muda de altura (o cartão saiu) sem
+ * rolagem nova. O DSH não dá rótulo estável a ele, então a busca é pela
+ * geometria: botão de até 48 px fora do cartão, na metade direita da coluna,
+ * nos 140 px acima do campo do compositor.
+ * @param {object} page - página da demo.
+ * @param {{ x: number, width: number }} column - recorte da coluna.
+ * @returns {Promise<{ x: number, y: number } | null>} o centro, ou `null`.
+ */
+export async function scrollDownButton(page, column) {
+  return page.evaluate(({ left, right }) => {
+    const input = document.querySelector('[data-composer-input]')
+    if (input === null) return null
+    const top = input.getBoundingClientRect().top
+    for (const button of document.querySelectorAll('button')) {
+      if (button.closest('[data-btw-card]') !== null) continue
+      const box = button.getBoundingClientRect()
+      if (box.width === 0 || box.width > 48 || box.height > 48) continue
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      if (x < (left + right) / 2 || x > right || y > top || y < top - 140) continue
+      return { x, y }
+    }
+    return null
+  }, { left: column.x, right: column.x + column.width })
 }
 
 /**

@@ -12,7 +12,9 @@
  *                não tem nenhuma pergunta lateral;
  * - `promote`    cartão de uma pergunta que precisa de ferramentas;
  * - `promoted`   coluna com o resultado do sub-agente de volta ao fio principal;
- * - `expanded`   modo expandido encaixado na barra lateral direita.
+ * - `expanded`   modo expandido encaixado na barra lateral direita, com um
+ *                resumo da migração (o cartão do dock, que repete a mesma
+ *                troca, fica escondido).
  *
  * Não é teste do produto (a suíte E2E cobre o comportamento): os checks só
  * garantem que cada print mostra o estado pretendido.
@@ -82,22 +84,15 @@ async function expandedProbe(page) {
 }
 
 /**
- * Abre o modo expandido pelo botão `btw-expand`, com até 4 cliques espaçados
- * (o driver recusa enquanto a sessão tem pendência ou não está na coluna).
+ * Abre o modo expandido com UM clique em `btw-expand` (o driver só recusa
+ * com pendência na sessão ou com a sessão fora da coluna).
  * @param {object} page - página da demo.
  * @returns {Promise<{ ok: boolean, detail: string }>} se abriu e o diagnóstico.
  */
 async function openExpanded(page) {
-  const probes = []
-  for (let attempt = 1; attempt <= 4; attempt += 1) {
-    await page.locator(SEL.tid('btw-expand')).first().click()
-    if (await waitFor(() => expandedVisible(page), attempt === 1 ? 6000 : 4000, 100)) {
-      return { ok: true, detail: `tentativa=${attempt}${probes.length > 0 ? ` antes=${JSON.stringify(probes)}` : ''}` }
-    }
-    probes.push(await expandedProbe(page))
-    await hold(1500)
-  }
-  return { ok: false, detail: JSON.stringify(probes) }
+  await page.locator(SEL.tid('btw-expand')).first().click()
+  if (await waitFor(() => expandedVisible(page), 8000, 100)) return { ok: true, detail: '1 clique' }
+  return { ok: false, detail: JSON.stringify(await expandedProbe(page)) }
 }
 
 /**
@@ -168,24 +163,31 @@ export default async function run(h) {
   const woke = await waitChatContains(page, 'follow-up commit', 120000)
   await parentIdle(page)
   h.check('showcase: o resultado do sub-agente voltou ao pai', woke)
-  await hideCard(page)
+  h.check('showcase: cartão escondido para o print promoted', await hideCard(page))
   await scrollChatToEnd(page, column)
   await hold(300)
   await snap(h, page, 'promoted', column)
 
   // --- modo expandido encaixado na barra lateral direita (por último: muda o layout)
-  await reopenCard(page)
+  h.check('showcase: /btw reabriu o fio para o expandido', await reopenCard(page))
+  await askFollowUp(page, QUESTIONS[3])
+  const summary = await waitBtwState(page, 'done', 30000)
+  h.check('showcase: resumo da migração respondido', summary === 'done', `estado=${summary}`)
   const expanded = await openExpanded(page)
-  h.check('showcase: modo expandido aberto', expanded.ok, expanded.detail)
+  h.check('showcase: modo expandido aberto no 1.º clique', expanded.ok, expanded.detail)
   const dock = page.getByRole('button', { name: 'Send back to the sidebar' })
   if ((await dock.count()) > 0) {
     await dock.first().click()
     await waitFor(() => expandedVisible(page), 10000, 100)
   }
-  await hold(900)
+  // O cartão do dock repete a troca do painel: escondido (o expandido não
+  // depende dele), o print mostra a conversa de um lado e o painel do outro.
   const viewport = page.viewportSize() ?? { width: 1440, height: 900 }
-  const card = await page.locator(SEL.card).first().boundingBox()
-  const left = card === null ? 0 : Math.max(0, Math.floor(card.x - 40))
+  const docked = await columnClip(page)
+  h.check('showcase: cartão do dock escondido com o expandido aberto', await hideCard(page))
+  h.check('showcase: o expandido continua aberto sem o cartão', await expandedVisible(page))
+  await hold(900)
+  const left = Math.max(docked.x, viewport.width - 1120)
   await snap(h, page, 'expanded', { x: left, y: 0, width: viewport.width - left, height: viewport.height })
 
   h.check('showcase: tripwire limpo', tripwire.ok(), tripwire.detail())

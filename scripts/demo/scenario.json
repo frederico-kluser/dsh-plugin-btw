@@ -69,6 +69,12 @@
       "reasoning": "Finding the flaky test means running the suite, and a side question cannot run tools.",
       "tool": { "name": "bash", "arguments": { "command": "npm test", "description": "Run the test suite" } },
       "usage": { "inputTokens": 640, "cacheReadTokens": 22790, "cacheWriteTokens": 0, "outputTokens": 38 }
+    },
+    {
+      "match": "summarize|migration",
+      "reasoning": "The transcript has the whole migration: charge, refund and capture were converted, the gateway adapters were removed and the suite passed.",
+      "answer": "Three modules moved from callbacks to `async/await`:\n\n- **charge.js**: `authorize` → `capture` is now two awaited calls in one `try`\n- **refund.js**: one `await gateway.refund()` instead of a nested callback\n- **capture.js**: the callback adapter is gone\n\n`charge()` now reads:\n\n```js\nexport async function charge(order) {\n  const auth = await gateway.authorize(order)\n  try {\n    return await gateway.capture(auth)\n  } catch (error) {\n    await gateway.void(auth)\n    throw error\n  }\n}\n```\n\nAll **48 tests pass**, and retries still go through `withRetry`.",
+      "usage": { "inputTokens": 612, "cacheReadTokens": 23102, "cacheWriteTokens": 0, "outputTokens": 131 }
     }
   ]
 }

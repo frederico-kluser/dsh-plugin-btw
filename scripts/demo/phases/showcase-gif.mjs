@@ -36,6 +36,7 @@ import {
   hold,
   installCursor,
   scrollChatToEnd,
+  scrollDownButton,
   startRecording,
   writeLayout,
 } from '../lib/capture.mjs'
@@ -104,6 +105,17 @@ export default async function run(h) {
   h.check('showcase-gif: cartão escondido no fim', await hideCard(page))
   await glideTo(page, { x: column.x + column.width / 2, y: column.y + 160 })
   await scrollChatToEnd(page, column)
+  // Sem o cartão a conversa muda de altura e o DSH pode mostrar o botão de "ir
+  // para o fim": o cursor clica nele, como alguém faria.
+  const down = await scrollDownButton(page, column)
+  if (down !== null) {
+    await hold(300)
+    await glideTo(page, down)
+    await hold(200)
+    await page.mouse.click(down.x, down.y)
+    await hold(700)
+    await glideTo(page, { x: column.x + column.width * 0.62, y: column.y + 220 })
+  }
   await hold(1300)
 
   const result = await recorder.stop(2200)
