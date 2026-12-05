@@ -895,7 +895,7 @@ describe('fallback-command (unit, seams falsos)', () => {
     assert.ok(text.startsWith('z'.repeat(200)), 'corte exato em maxResultChars')
     assert.ok(text.includes('\n[truncated]'), 'marcador do corte')
     assert.ok(
-      text.endsWith('— tokens in/cache/out: 10/5/0 · cache 50% · custo ≈ US$ 0.012345'),
+      text.endsWith('— tokens in/cache/out: 10/5/7 · cache 50% · custo ≈ US$ 0.012345'),
       `linha de uso: ${text.slice(-120)}`,
     )
 
