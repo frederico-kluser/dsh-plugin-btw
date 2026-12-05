@@ -56,11 +56,14 @@ const ARTWORK: Readonly<Record<GlyphName, ReactNode>> = {
       <path d="M5.25 5.25V4A1.75 1.75 0 0 1 7 2.25h5A1.75 1.75 0 0 1 13.75 4v5A1.75 1.75 0 0 1 12 10.75h-1.25" />
     </>
   ),
+  // Inserir no rascunho: a seta entra num CAMPO de texto fechado (com uma linha
+  // de texto), não numa bandeja aberta — a bandeja leria como "baixar arquivo".
   insert: (
     <>
-      <path d="M8 2.25v7.5" />
-      <path d="M5 6.75l3 3 3-3" />
-      <path d="M2.75 10.25V12c0 .97.78 1.75 1.75 1.75h7c.97 0 1.75-.78 1.75-1.75v-1.75" />
+      <path d="M8 1.75v5.75" />
+      <path d="M5.75 5.25L8 7.5l2.25-2.25" />
+      <rect x="2.25" y="9.5" width="11.5" height="4.75" rx="1.5" />
+      <path d="M4.75 11.875h4" />
     </>
   ),
   trash: (
