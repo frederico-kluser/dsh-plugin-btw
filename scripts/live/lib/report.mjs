@@ -56,7 +56,7 @@ export function percentile(values, p) {
  */
 export function scenarioStats(attempts, scenario) {
   const all = (attempts ?? []).filter(attempt => attempt.scenario === scenario)
-  const measured = all.filter(attempt => attempt.warmup !== true && attempt.error === undefined)
+  const measured = all.filter(attempt => attempt.warmup !== true && (attempt.error === null || attempt.error === undefined))
   const hitRates = measured.map(attempt => attempt.hitRate).filter(value => typeof value === 'number' && Number.isFinite(value))
   return {
     scenario,
@@ -187,10 +187,10 @@ export function renderReport(results) {
       tokens(attempt.usage?.outputTokens),
       percent(attempt.hitRate),
       usd(attempt.costUsd),
-      usd(attempt.k3?.preserved),
-      usd(attempt.k3?.broken),
-      attempt.k3?.vsPreserved === null || attempt.k3?.vsPreserved === undefined ? 'n/a' : `${attempt.k3.vsPreserved.toFixed(3)}×`,
-      attempt.k3?.brokenOverMeasured === null || attempt.k3?.brokenOverMeasured === undefined ? 'n/a' : `${attempt.k3.brokenOverMeasured.toFixed(2)}×`,
+      usd(attempt.k3?.official?.preserved),
+      usd(attempt.k3?.official?.broken),
+      attempt.k3?.official?.vsPreserved === null || attempt.k3?.official?.vsPreserved === undefined ? 'n/a' : `${attempt.k3.official.vsPreserved.toFixed(3)}×`,
+      attempt.k3?.official?.brokenOverMeasured === null || attempt.k3?.official?.brokenOverMeasured === undefined ? 'n/a' : `${attempt.k3.official.brokenOverMeasured.toFixed(2)}×`,
       attempt.openTurn === null || attempt.openTurn === undefined ? 'n/a' : String(attempt.openTurn),
       attempt.warmup === true ? 'sim' : '—',
       attempt.zeroWrite === true ? '✅' : attempt.zeroWrite === false ? '❌' : 'n/a',
