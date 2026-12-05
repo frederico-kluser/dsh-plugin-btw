@@ -195,6 +195,11 @@ describe('followup-suffix (F3-01/R7/G6)', { skip }, () => {
           + ` hist=${text.includes('<previous-side-exchanges>')} last=${(lastMessageText(body).slice(-90)).replaceAll('\n', '|')}`,
         )
       })
+      const last2 = lastMessageText(side1)
+      const at = last2.indexOf('<previous-side-exchanges>')
+      console.log('DEBUG last2 around=', JSON.stringify(last2.slice(Math.max(0, at - 120), at + 160)))
+      console.log('DEBUG all msgs2=', JSON.stringify(side1.messages).slice(0, 1200))
+      console.log('DEBUG store-before-asks? length=', store.list(sessionId).length)
       assert.equal(suffix1.includes('<previous-side-exchanges>'), false)
       assert.match(suffix2, /<previous-side-exchanges>/)
       assert.match(suffix2, /<exchange n="1">/)
