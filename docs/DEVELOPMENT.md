@@ -220,8 +220,11 @@ parent runs a real `npm test` against a toy project (`scripts/demo/lib/workspace
 the session's default workspace.
 
 - `showcase` — stills at 2× (1440×900): `hero`, `thread`, `light`, `clean`, `promote`, `promoted`,
-  `expanded`, cropped to the conversation column or the card.
+  `expanded`, cropped to the conversation column or the card (`expanded`: the column plus the right
+  sidebar, with the dock card hidden because it repeats the same exchange).
 - `showcase-gif` — a CDP screencast at 1440×780 whose frames keep their real timing (`frames.ffconcat`).
+  The screencast does not paint the system pointer, so the phase draws one (`installCursor`) that
+  glides to each click (`glideTo`); the stills never show it.
 
 `scripts/demo/make-media.mjs` then converts the run with `ffmpeg`: palette PNGs (256 colours, no
 dithering) and a GIF with one palette for the whole clip (`GIF_FPS`, default 10; `GIF_COLORS`, default
