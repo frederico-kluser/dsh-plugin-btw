@@ -34,7 +34,7 @@ Plano de medição (K7 / N3, ROADMAP §7.6 e §7.3):
 ## 2. Matriz medida (tag × Host/Cliente)
 
 <!-- compat:matrix:start -->
-<!-- gerado por `node scripts/compat/test-compat.mjs run` em 2026-12-05T03:34:29.744Z (carimbo 20261205-003257); NÃO edite à mão -->
+<!-- gerado por `node scripts/compat/test-compat.mjs run` em 2026-12-05T19:07:29.353Z (carimbo 20261205-155949); NÃO edite à mão -->
 
 | Tag | Versão | Canal | Node | S1 range | S2 contrato | S3 runtime | S4 boot | S5 cliente | Veredito | Ressalvas |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -42,6 +42,7 @@ Plano de medição (K7 / N3, ROADMAP §7.6 e §7.3):
 | `dsh-v0.2.3-alpha.1` | 0.2.3-alpha.1 | alpha | >=24.9.0 | — | — | — | — | — | ⏳ pendente | — |
 | `dsh-v0.2.3-alpha.2` | 0.2.3-alpha.2 | alpha | ^24.22.3 \|\| >=26.13.1 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 **Host-only** | React ^18.2.0 (<19) em packages/client/web/package.json |
 | `dsh-v0.2.3-alpha.3` | 0.2.3-alpha.3 | alpha | ^24.22.3 \|\| >=26.13.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ suportada | — |
+| `dsh-v0.2.3-alpha.4` | 0.2.3-alpha.4 | alpha | ^24.22.3 \|\| >=26.13.1 | ✅ | ❌ | ❌ | ✅ | ✅ | ⏳ pendente | — |
 
 <!-- compat:matrix:end -->
 

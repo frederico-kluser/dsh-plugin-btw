@@ -5,7 +5,8 @@
     "0.2.2-rc.5",
     "0.2.3-alpha.1",
     "0.2.3-alpha.2",
-    "0.2.3-alpha.3"
+    "0.2.3-alpha.3",
+    "0.2.3-alpha.4"
   ],
   "tags": [
     {
@@ -47,6 +48,16 @@
       "required": true,
       "supported": true,
       "clientSupported": true
+    },
+    {
+      "tag": "dsh-v0.2.3-alpha.4",
+      "version": "0.2.3-alpha.4",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "channel": "alpha",
+      "node": "^24.22.3 || >=26.13.1",
+      "required": false,
+      "supported": null,
+      "clientSupported": null
     }
   ],
   "primaryCheckout": "/Volumes/Ext2TB/Projects/deepseek-harness",
