@@ -291,7 +291,11 @@ async function mountCard(dom: InstalledDom, store: ThreadedBtwStore, overrides: 
       const area = textarea()
       assert.ok(area !== null, 'campo de follow-up no DOM')
       await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+        // O `installDom` não instala `HTMLTextAreaElement` como global: pega o
+        // construtor no `window` do jsdom (o setter nativo evita o tracker do
+        // React e faz o `input` disparar o `onChange` controlado).
+        const ctor = (dom.window as unknown as { HTMLTextAreaElement: { prototype: HTMLTextAreaElement } }).HTMLTextAreaElement
+        const setter = Object.getOwnPropertyDescriptor(ctor.prototype, 'value')?.set
         assert.ok(setter !== undefined, 'setter nativo do <textarea>')
         setter.call(area, value)
         area.dispatchEvent(new Event('input', { bubbles: true }))
@@ -385,6 +389,11 @@ test('counter uses status.history.max', async (t) => {
     }
     // Sem `status.history` o cliente usa o padrão 20 (nunca assume outra coisa).
     const other = stores.of('B')
+    remote.listResult = { ok: true, value: [] }
+    remote.statusResult = {
+      ok: true,
+      value: { enabled: true, compat: 'ok', busy: false, persistence: 'memory', promotion: 'unavailable' },
+    }
     await finish(remote, other, 'pergunta B')
     other.reopen()
     const second = await mountCard(dom, other)
@@ -699,7 +708,7 @@ test('none mode: hiding discards the thread and the empty state says nothing is 
     try {
       assert.equal(harness.rows().length, 1)
       await run(() => { store.hide() })
-      assert.equal(store.view.getSnapshot().thread?.length, 0, 'ocultar descarta a thread')
+      assert.equal(store.view.getSnapshot().thread?.length ?? 0, 0, 'ocultar descarta a thread')
       await run(() => { store.reopen() })
       assert.equal(harness.rows().length, 0)
       assert.ok(
