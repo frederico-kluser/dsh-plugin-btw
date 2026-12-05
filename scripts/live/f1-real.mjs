@@ -467,6 +467,10 @@ async function run(options) {
       for (let index = 0; index < options.maxAttempts; index += 1) {
         attemptNo += 1
         const measured = await measure('idle', attemptNo, `Idle question ${index + 1}: reply with exactly OK and do not call any tool.`, index > 0)
+        // A miss after the parent turn is a WARMUP attempt (cache construction is
+        // best-effort, RC-22): it stays in the table and counts for assert (i),
+        // but not for the median of measured attempts.
+        if (measured.usage.cacheReadTokens === 0) measured.warmup = true
         addAttempt(measured)
         if (measured.usage.cacheReadTokens > 0) {
           idleFirstExchange = measured.exchange
@@ -493,7 +497,7 @@ async function run(options) {
         const measured = await measure('follow-up', index + 2, `Follow-up question ${index + 1}: reply with exactly OK and do not call any tool.`, false, history === null ? undefined : [history])
         measured.prefixOfFollowReference = followReference.wireRecord === null || measured.wireRecord === null
           ? null
-          : prefixEquals(followReference.wireRecord.messageHashes, measured.wireRecord.messageHashes, true)
+          : prefixEquals(followReference.wireRecord.messageHashes.slice(0, -1), measured.wireRecord.messageHashes.slice(0, -1))
         addAttempt(measured)
       }
     }
