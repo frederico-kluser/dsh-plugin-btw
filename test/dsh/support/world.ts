@@ -123,6 +123,28 @@ export async function waitFor(predicate: () => boolean, label: string, deadlineM
   }
 }
 
+/**
+ * Barreira determinística: espera o mock server capturar ao menos `count`
+ * pedidos (o pai terminou o turno, mas a requisição pode ainda estar no
+ * caminho sob carga). Nunca usa `sleep`.
+ * @param composition - composição com o `server` do mock.
+ * @param count - número mínimo de pedidos capturados.
+ * @param label - descrição do que se espera (vai na mensagem de falha).
+ * @param deadlineMs - teto em ms.
+ */
+export async function waitForRequestCount(
+  composition: { readonly server: { readonly requests: readonly unknown[] } },
+  count: number,
+  label: string,
+  deadlineMs = 20_000,
+): Promise<void> {
+  await waitFor(
+    () => composition.server.requests.length >= count,
+    `${label}: ${count} pedidos no mock (capturados ${composition.server.requests.length}) antes do ask`,
+    deadlineMs,
+  )
+}
+
 /** Observador passivo do waterfall `llm/stream` (nível pré-serializador). */
 export interface StreamRecorder {
   /** Toda `GenerateOptions` despachada, na ordem de chegada. */
