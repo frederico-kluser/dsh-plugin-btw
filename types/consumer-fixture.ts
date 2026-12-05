@@ -2,7 +2,7 @@
  * FIXTURE DE COMPILAÇÃO do consumidor da API pública (ROADMAP F4-01, PASSO 7).
  *
  * Este arquivo NÃO é executado por nenhum teste (`node --test` só varre
- * `test/**/*.test.ts`): ele existe para o `typecheck` provar que um consumidor
+ * `test/**` com o sufixo de teste): ele existe para o `typecheck` provar que um consumidor
  * TUI/CLI consegue usar `ctx.btw` sem `any` e sem conhecer nada do Host. A
  * F4-05 copia o bloco `consumer-snippet` VERBATIM para `docs/INTEGRATION.md`.
  *
@@ -23,7 +23,7 @@ import type { BtwErrorCode, BtwChunk } from '../src/shared/api.ts'
 import type { Context } from '@deepseek-ai/cordis'
 
 /** Plugin de TUI/CLI: o serviço público é injetado pelo Cordis. */
-export const inject = ['btw'] as const
+export const inject = ['btw']
 
 /** `true` para o chunk terminal (o consumidor para de ler depois dele). */
 export function isTerminal(chunk: BtwChunk): boolean {

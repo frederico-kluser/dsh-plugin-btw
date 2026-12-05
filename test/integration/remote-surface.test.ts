@@ -247,14 +247,17 @@ describe('remote-surface (F2-01, transporte b)', { skip: SKIP }, () => {
   it('S2 — Q14: sessionId é o 1º parâmetro de todos; signal é o ÚLTIMO do watch; nenhum agent/session', async () => {
     const world = await setup()
     try {
+      // F4-01: os nomes TS dos Remote `list`/`clear`/`status`/`promote` viraram
+      // `remoteList`/`remoteClear`/`remoteStatus`/`remotePromote` (a API pública
+      // síncrona usa os nomes nus); o nome de FIO segue fixado no decorador.
       const expected: Record<string, string[]> = {
         start: ['sessionId', 'request'],
         watch: ['sessionId', 'exchangeId', 'signal'],
         cancel: ['sessionId', 'exchangeId'],
-        list: ['sessionId'],
-        clear: ['sessionId'],
-        status: ['sessionId'],
-        promote: ['sessionId', 'exchangeId'],
+        remoteList: ['sessionId'],
+        remoteClear: ['sessionId'],
+        remoteStatus: ['sessionId'],
+        remotePromote: ['sessionId', 'exchangeId'],
       }
       for (const [method, names] of Object.entries(expected)) {
         const actual = parameterNames(world.service[method] as (...args: never[]) => unknown)
