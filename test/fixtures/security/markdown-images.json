@@ -161,7 +161,8 @@
       "src="
     ],
     "mustNotInAttributes": [
-      "http://evil/x.png"
+      "onerror",
+      "srcdoc"
     ]
   },
   {

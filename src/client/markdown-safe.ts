@@ -463,8 +463,11 @@ function fallbackCodeBlock(text: string): string {
 function sanitizeInternal(source: string, parser: (text: string) => Root): SanitizeResult {
   const counters: RoundCounters = { images: 0, html: 0, links: 0, definitions: 0 }
   let text = source
+  /** Árvore já parseada do texto da próxima rodada (evita reparse idêntico). */
+  let cachedTree: Root | undefined
   for (let round = 1; round <= MAX_ROUNDS; round += 1) {
-    const tree = parser(text)
+    const tree = cachedTree ?? parser(text)
+    cachedTree = undefined
     const edits: Edit[] = []
     collectEdits(tree, text, edits, round === 1 ? counters : undefined, false)
     let candidate = text
@@ -482,6 +485,22 @@ function sanitizeInternal(source: string, parser: (text: string) => Root): Sanit
         text: escaped,
         report: { ...counters, rounds: round, failedClosed: false },
       }
+    }
+    // A próxima rodada reprocessa o MESMO texto que acabou de ser parseado:
+    // se o passe de documento não mudou nada, reaproveita a árvore; se além
+    // disso não há edição pendente e a árvore verifica, o ponto fixo já foi
+    // alcançado e a rodada seguinte seria uma repetição exata.
+    if (escaped === candidate) {
+      const pending: Edit[] = []
+      collectEdits(candidateTree, candidate, pending, undefined, false)
+      if (pending.length === 0) {
+        verifyTree(candidateTree)
+        return {
+          text: candidate,
+          report: { ...counters, rounds: Math.min(MAX_ROUNDS, round + 1), failedClosed: false },
+        }
+      }
+      cachedTree = candidateTree
     }
     text = escaped
   }
