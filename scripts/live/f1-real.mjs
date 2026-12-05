@@ -550,7 +550,7 @@ async function run(options) {
     results.zeroWriteFailures = attempts.filter(attempt => attempt.zeroWrite === false).map(attempt => `${attempt.scenario}#${attempt.attempt}: ${attempt.zeroWriteReasons.join('; ')}`)
     results.zeroWrite = results.zeroWriteFailures.length === 0
     // Wire/service prefix evidence.
-    results.prefix = prefixEvidence({ composition, attempts, parentWireRecords: composition.wire.records.filter(record => record.purpose === 'parent') })
+    results.prefix = prefixEvidence({ composition, attempts })
     // ── asserts ───────────────────────────────────────────────────────────
     results.asserts = buildAsserts({ results, attempts, measuredAttempts, options, live })
     results.conclusion = conclusionText(results)
@@ -592,10 +592,15 @@ function btwCorePricingOverride(override) {
 }
 
 /** Evidence of prefix identity between parent and side requests (service and wire levels). */
-function prefixEvidence({ composition, attempts, parentWireRecords }) {
+function prefixEvidence({ composition, attempts }) {
+  const allRecords = composition.wire.records
   const byScenario = scenario => attempts.find(attempt => attempt.scenario === scenario && attempt.wireRecord !== null)
   const firstIdle = byScenario('idle')
-  const lastParent = parentWireRecords.length === 0 ? null : parentWireRecords[parentWireRecords.length - 1]
+  // The parent request that must be a prefix of the side request: the LAST
+  // parent request dispatched before the first measured side ask.
+  const idleIndex = firstIdle === undefined ? allRecords.length : allRecords.indexOf(firstIdle.wireRecord)
+  const parentsBeforeIdle = allRecords.slice(0, idleIndex).filter(record => record.purpose === 'parent')
+  const lastParent = parentsBeforeIdle.length === 0 ? null : parentsBeforeIdle[parentsBeforeIdle.length - 1]
   const service = {
     parentVsSide: lastParent !== null && firstIdle !== undefined
       ? prefixEquals(lastParent.messageHashes, firstIdle.wireRecord.messageHashes)
@@ -615,11 +620,13 @@ function prefixEvidence({ composition, attempts, parentWireRecords }) {
   let wire = null
   if (proxy !== undefined && proxy.stats.records.length === composition.wire.records.length) {
     const pairs = proxy.stats.records.map((record, index) => ({ proxy: record, service: composition.wire.records[index] }))
-    const parentPair = [...pairs].reverse().find(pair => pair.service.purpose === 'parent')
     const idleAttempt = attempts.find(attempt => attempt.scenario === 'idle' && attempt.wireRecord !== null)
     const idlePair = idleAttempt === undefined
       ? undefined
       : pairs.find(pair => pair.service === idleAttempt.wireRecord)
+    const parentPair = idleAttempt === undefined
+      ? undefined
+      : [...pairs].slice(0, allRecords.indexOf(idleAttempt.wireRecord)).reverse().find(pair => pair.service.purpose === 'parent')
     const followPairs = followAttempts.map(attempt => pairs.find(pair => pair.service === attempt.wireRecord)).filter(Boolean)
     wire = {
       parentVsSide: parentPair !== undefined && idlePair !== undefined
