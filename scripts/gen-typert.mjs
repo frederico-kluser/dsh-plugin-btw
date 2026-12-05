@@ -60,7 +60,22 @@ const ARTIFACTS = [
   'typert.remote-client.d.ts.map',
 ]
 const TYPES_ARTIFACT = 'types.d.ts'
+/**
+ * Runtime do protocolo COPIADO do checkout (MIT, `THIRD_PARTY_NOTICES.md`).
+ *
+ * O artefato `typert.remote-client.js` importa
+ * `createTypertRemoteInfo` de `@deepseek-ai/dsh-typert-protocol/remote-info`.
+ * O bundle do cliente INLINE esse runtime (o shell não o serve como módulo de
+ * plataforma) e o `check:lib` do CI roda SEM o checkout do DSH — por isso o
+ * runtime buildado é copiado para `lib/` e commitado aqui (arquivo autocontido,
+ * sem imports de runtime). O `check:typert` compara byte-a-byte, então um
+ * upgrade do DSH que mude o protocolo aparece na hora.
+ */
+const RUNTIME_ARTIFACT = 'typert.remote-info.js'
+const RUNTIME_SOURCE = join(DSH_CHECKOUT, 'packages', 'typert', 'protocol', 'lib', 'types', 'remote-info.js')
 const GENERATED = [...ARTIFACTS, TYPES_ARTIFACT]
+/** Tudo o que `gen:typert` publica/verifica em `lib/`. */
+const PUBLISHED = [...GENERATED, RUNTIME_ARTIFACT]
 const GENERATION_CEILING_MS = 60_000
 
 /** Erro de uso/ambiente com a mensagem no formato da casa. */
@@ -246,10 +261,10 @@ function emitTypes(pkgDir) {
   rmSync(join(pkgDir, 'lib', 'typegen'), { recursive: true, force: true })
 }
 
-/** `ls` + sha256 dos 6 artefatos de um diretório `lib/`. */
+/** `ls` + sha256 dos artefatos publicados de um diretório `lib/`. */
 function describeArtifacts(libDir) {
   const described = []
-  for (const file of GENERATED) {
+  for (const file of PUBLISHED) {
     const path = join(libDir, file)
     if (!present(path)) fail(`artefato gerado ausente: ${path}`, 'rode "pnpm run gen:typert" e verifique a geração')
     described.push({ file, bytes: readFileSync(path).length, sha256: sha256(path) })
@@ -257,12 +272,28 @@ function describeArtifacts(libDir) {
   return described
 }
 
-/** Copia os 6 artefatos do workspace para o `lib/` commitado. */
+/** Copia os artefatos do workspace para o `lib/` commitado. */
 function publishArtifacts(sourceLib) {
   mkdirSync(REPO_LIB, { recursive: true })
   for (const file of GENERATED) {
     cpSync(join(sourceLib, file), join(REPO_LIB, file))
   }
+}
+
+/**
+ * Copia o runtime do protocolo do checkout para o `lib/` (runtime INLINADO no
+ * bundle do cliente; commitado para o `check:lib` do CI não precisar do DSH).
+ * @param libDir - `lib/` de destino (o do repositório ou o temporário do `--check`).
+ */
+function publishRuntime(libDir) {
+  if (!present(RUNTIME_SOURCE)) {
+    fail(
+      `runtime do protocolo não buildado em ${RUNTIME_SOURCE}`,
+      'faça o build do checkout do DSH (pnpm run build) e exporte DSH_CHECKOUT',
+    )
+  }
+  mkdirSync(libDir, { recursive: true })
+  cpSync(RUNTIME_SOURCE, join(libDir, RUNTIME_ARTIFACT))
 }
 
 /** Compara texto gerado com os caminhos absolutos do workspace/temporário. */
@@ -298,8 +329,9 @@ async function check() {
     await generate(temp)
     emitTypes(join(temp, 'packages', PACKAGE_NAME))
     const tempLib = join(temp, 'packages', PACKAGE_NAME, 'lib')
+    publishRuntime(tempLib)
     const problems = []
-    for (const file of GENERATED) {
+    for (const file of PUBLISHED) {
       const current = readFileSync(join(REPO_LIB, file))
       const regenerated = readFileSync(join(tempLib, file))
       if (!current.equals(regenerated)) {
@@ -324,6 +356,7 @@ async function runGeneration() {
   const artifacts = await generate(WS_ROOT)
   emitTypes(WS_PKG)
   publishArtifacts(WS_LIB)
+  publishRuntime(REPO_LIB)
   const elapsed = Date.now() - started
   const described = describeArtifacts(REPO_LIB)
   console.log(`gen-typert: plano A — ${artifacts.length} contribuidor, ${described.length} arquivo(s), ${elapsed} ms`)

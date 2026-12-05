@@ -30,6 +30,15 @@ const PLUGIN_ID = 'dsh-btw-sidecar'
 const REMOTE_CLIENT_ARTIFACT = fileURLToPath(new URL('./lib/typert.remote-client.js', import.meta.url))
 
 /**
+ * Runtime do protocolo copiado do checkout pelo `gen:typert` (arquivo
+ * autocontido, sem imports). O bundle do cliente INLINE esse runtime (o shell
+ * não serve `@deepseek-ai/*` como módulo de plataforma); apontar o alias para o
+ * arquivo commitado faz o build ser determinístico TAMBÉM no CI, que roda o
+ * `check:lib` sem o checkout do DSH.
+ */
+const REMOTE_INFO_ARTIFACT = fileURLToPath(new URL('./lib/typert.remote-info.js', import.meta.url))
+
+/**
  * Tabela REAL de módulos da plataforma do shell
  * (`packages/client/web/src/platform.ts` do checkout do DSH, alpha.3).
  */
@@ -146,6 +155,8 @@ const client: UserConfig = {
       alias: {
         // Auto-referência do pacote → artefato Remote gerado (inlinado).
         'dsh-btw-sidecar/remote': REMOTE_CLIENT_ARTIFACT,
+        // Runtime do protocolo → cópia commitada do checkout (inlinada).
+        '@deepseek-ai/dsh-typert-protocol/remote-info': REMOTE_INFO_ARTIFACT,
       },
     },
   },
