@@ -27,6 +27,7 @@ import type { FakeClientContext } from './helpers/fake-ctx.ts'
 import { installDom } from './helpers/dom.ts'
 import type { InstalledDom } from './helpers/dom.ts'
 import { loadClient } from './helpers/tsx.ts'
+import type { BtwChunk } from '../../src/shared/wire.ts'
 
 /** Forma do módulo do cartão (F2-04) carregado da árvore transpilada. */
 interface CardModule {
@@ -213,7 +214,7 @@ async function pressEscape(target: EventTarget): Promise<Event> {
 }
 
 /** Cria uma troca `done` mínima do fio. */
-function doneExchange(id: string, answer = 'resposta final'): { kind: 'done'; exchange: Record<string, unknown> } {
+function doneExchange(id: string, answer = 'resposta final'): Extract<BtwChunk, { kind: 'done' }> {
   return {
     kind: 'done',
     exchange: { id, question: 'pergunta', answer, at: '2026-12-05T00:00:00.000Z', openTurn: false },
@@ -392,7 +393,7 @@ test('K4: clique em btw-stop produz a mesma cadeia; o botão só existe em accep
       const admission = await settledAdmission
       assert.equal((admission as { code?: string }).code, 'btw/aborted', 'o clique cancela a admissão')
       assert.equal(store.view.getSnapshot().state, 'idle', 'view volta ao estado anterior')
-      assert.equal(harness.stopButton()?.parentElement?.childElementCount === undefined, false, 'sem Stop quando não está ativo')
+      assert.equal(harness.stopButton(), null, 'sem Stop quando não está ativo')
 
       // (ii) streaming: clique produz a MESMA cadeia do K3.
       remote.manualStart = false
