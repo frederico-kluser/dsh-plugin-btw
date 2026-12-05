@@ -485,7 +485,7 @@ test('C8: helpers de métricas e as 4 variantes do rodapé', async (t) => {
     cancelled: true,
     usage: { inputTokens: 10, cacheReadTokens: 20, cacheWriteTokens: 30, outputTokens: 5, cacheHitRatio: null, costUsd: null },
   }))
-  assert.match(textOf(harness.container, 'btw-usage'), /in 60/u, 'entrada total inclui cacheRead e cacheWrite')
+  assert.match(textOf(harness.container, 'btw-usage'), /^60 in/u, 'entrada total inclui cacheRead e cacheWrite')
   assert.ok((harness.container.textContent ?? '').includes(translate('btw.card.cancelled')), 'estado interrompido visível')
   await harness.unmount()
 })
