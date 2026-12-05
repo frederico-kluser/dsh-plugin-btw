@@ -153,7 +153,9 @@ function assertCellInvariants(
   assertGrammar(chunks)
   const accepted = asAccepted(chunks)
   assert.equal(accepted.openTurn, false, 'pai ocioso nesta célula')
-  assert.deepEqual(accepted.route, { provider: 'deepseek-official', model: cell.model })
+  assert.equal(accepted.route.provider, 'deepseek-official')
+  assert.equal(accepted.route.model, cell.model)
+  assert.equal(accepted.route.effort, 'high', 'esforço herdado do pai (ADR-05)')
   const done = asDone(chunks)
   assert.equal(done.exchange.openTurn, false)
 

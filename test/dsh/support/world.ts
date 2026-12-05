@@ -394,6 +394,22 @@ export function wireHasBlockType(body: WireBody, ...types: readonly string[]): b
 }
 
 /**
+ * Conta blocos de um tipo (`tool_use`, `tool_result`, `text`, …) no corpo do fio.
+ * @param body - corpo capturado.
+ * @param type - tipo do bloco.
+ * @returns a contagem.
+ */
+export function countWireBlocks(body: WireBody, type: string): number {
+  let count = 0
+  for (const message of body.messages ?? []) {
+    for (const block of (message as WireMessage).content ?? []) {
+      if ((block as { type?: unknown }).type === type) count += 1
+    }
+  }
+  return count
+}
+
+/**
  * Conta eventos de um tipo no log de uma sessão.
  * @param session - sessão viva.
  * @param type - tipo durável.

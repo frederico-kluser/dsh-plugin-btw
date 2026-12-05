@@ -159,6 +159,7 @@ describe('F abort/cancelamento', { skip: skipWorld }, () => {
       const settled = composition.send(parent, 'use slow')
       await started.until
       assert.equal(parent.status, 'running')
+      const eventsBefore = events.events.length
       const before = await snapshotWorld(composition, parent.session)
       const core = await mountCore(composition)
       const controller = new AbortController()
@@ -169,7 +170,7 @@ describe('F abort/cancelamento', { skip: skipWorld }, () => {
       const after = await snapshotWorld(composition, parent.session)
       assertGrammar(chunks)
       assert.equal(asError(chunks).code, 'btw/aborted')
-      assert.equal(events.events.length, 0, 'R1: nenhum evento de sessão novo durante o ask')
+      assert.equal(events.events.length, eventsBefore, 'R1: nenhum evento de sessão novo durante o ask')
       assertZeroWrite(t, before, after, 'F2-abort-open-turn')
       assert.equal(parent.status, 'running', 'o pai continua no turno')
 

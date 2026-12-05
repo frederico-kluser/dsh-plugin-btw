@@ -24,7 +24,7 @@ import { snapshotWorld } from '../helpers/diff-session.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
-  assertZeroWrite, countEvents, lastWireText, mountCore, wireHasBlockType,
+  assertZeroWrite, countEvents, countWireBlocks, lastWireText, mountCore,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -96,7 +96,11 @@ describe('E sem ferramentas: o tool-call do modelo nunca executa (R4)', { skip: 
       assert.equal(JSON.stringify(lateralBody.tools), JSON.stringify(parentBody.tools), 'tools iguais às do pai')
       assert.equal(Array.isArray(lateralBody.tools) && lateralBody.tools.length > 0, true)
       assert.equal('tool_choice' in lateralBody, false)
-      assert.equal(wireHasBlockType(lateralBody, 'tool_use'), false, 'a tentativa não vira tool_use no pedido')
+      assert.equal(
+        countWireBlocks(lateralBody, 'tool_use'),
+        countWireBlocks(parentBody, 'tool_use'),
+        'a tentativa não acrescenta tool_use ao PEDIDO (o corpo é enviado antes da resposta)',
+      )
       assert.match(lastWireText(lateralBody), /leia o arquivo/)
     } finally {
       await composition.close()
