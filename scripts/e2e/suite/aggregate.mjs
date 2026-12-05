@@ -124,7 +124,7 @@ function readReport(dir, phase) {
  * Coleta as fases de UMA execução e grava `<RUN>/summary.json`.
  * @param {string} runDir - `<RUNS_ROOT>/run<N>`.
  * @param {{ name: string, phases: string[] }[]} groups - grupos da suíte.
- * @returns {Promise<{ run: string, runMs: number, entries: object[], ok: boolean }>} o resumo.
+ * @returns {Promise<{ run: string, runMs: number, entries: Record<string, any>[], ok: boolean }>} o resumo.
  */
 export async function collectRun(runDir, groups) {
   let runMs = 0
@@ -244,7 +244,7 @@ export function scanSecrets(runDir) {
  * Agrega TODAS as execuções `run<N>` de um `RUNS_ROOT`.
  * @param {string} runsRoot - raiz do runner.
  * @param {{ groups?: { name: string, phases: string[] }[] }} [options] - injetável nos testes.
- * @returns {Promise<{ report: object, exitCode: number, lines: string[] }>} relatório e saída.
+ * @returns {Promise<{ report: Record<string, any>, exitCode: number, lines: string[] }>} relatório e saída.
  */
 export async function evaluateRuns(runsRoot, options = {}) {
   const groups = options.groups ?? readGroups()

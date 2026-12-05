@@ -87,7 +87,7 @@ function environmentSection(environment, runsRoot) {
   lines.push(`| Jobs (grupos paralelos) | ${cell(env.jobs ?? '?')} |`)
   lines.push(`| Fases | ${cell(env.phases ?? '?')} |`)
   lines.push(`| Corpus XSS | ${cell(env.corpusEntries ?? '?')} payloads |`)
-  lines.push(`| Artefatos | \`${cell(runsRoot)}\` |`)
+  lines.push('| Artefatos | `<runs-root>` (fora do repositório, sob o HD externo) |')
   lines.push('')
   return lines
 }
@@ -208,7 +208,7 @@ function notesSection(report) {
  */
 function artifactSection(report, runsRoot) {
   const leaks = Array.isArray(report.leakFiles) ? report.leakFiles : []
-  const lines = ['## Artefatos e higiene', '', `- Raiz: \`${cell(runsRoot)}\``]
+  const lines = ['## Artefatos e higiene', '', '- Raiz: `<runs-root>` (relatórios e capturas ficam fora do repositório).']
   lines.push(`- Relatórios por fase: \`<run>/<grupo>/out/<fase>.report.json\` e \`crash.json\` em caso de falha.`)
   lines.push(`- Screenshots (PNG > 1 KiB): **${report.screenshots ?? 0}**.`)
   lines.push(`- Gate de segredos: \`token_leaks=${report.tokenLeaks ?? 0}\`${leaks.length === 0 ? ' (nenhum arquivo de `out/` com `token`).' : ` — arquivos: ${leaks.map((file) => `\`${cell(file)}\``).join(', ')}`}`)
