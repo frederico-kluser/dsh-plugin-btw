@@ -226,8 +226,12 @@ describe('S5: segredos por valor em 9 fluxos', { skip: skipWorld }, () => {
           warn: line => { pluginLog.push(line) },
         })
         const pending = drain(core.ask(parent.id, QUESTION))
-        await waitFor(() => clock.pending() > 0, 'timer de backoff registrado')
-        await clock.advance(10)
+        // Espera o timer de BACKOFF específico (1 ms): `clock.pending() > 0`
+        // também casaria o watchdog de 600 s, armado antes do 1.º `await` — a
+        // corrida fazia o `advance(10)` não disparar a espera de retry (F4-02
+        // acrescentou os timers de silêncio do provedor).
+        await waitFor(() => clock.timers().some(timer => timer.ms === 1), 'timer de backoff (1 ms) registrado')
+        await clock.advance(1)
         const chunks = await pending
         assert.equal(chunks.at(-1)?.kind, 'done', 'retry concluiu')
         assert.equal(retries.length, 1)
