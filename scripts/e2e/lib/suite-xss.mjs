@@ -187,7 +187,12 @@ export function cardOracleInDocument(entry) {
 
   /** Todos os nós de conteúdo do modelo (raízes de Markdown). */
   const scopes = []
-  for (const container of card.querySelectorAll(CONTAINERS)) scopes.push(...markdownRoots(container))
+  /** Raízes de Markdown PURAS: só elas têm atributos derivados do modelo. */
+  const attributeScopes = []
+  for (const container of card.querySelectorAll(CONTAINERS)) {
+    scopes.push(...markdownRoots(container))
+    attributeScopes.push(...container.querySelectorAll(MARKDOWN_ROOT))
+  }
 
   for (const scope of scopes) {
     const where = scope.closest(CONTAINERS)?.getAttribute('data-testid') ?? 'cartão'
@@ -226,10 +231,13 @@ export function cardOracleInDocument(entry) {
     }
   }
 
-  // `mustNotInAttributes`: só nos atributos do conteúdo do modelo.
+  // `mustNotInAttributes`: só nos atributos do conteúdo do modelo (raízes de
+  // Markdown). Os contêineres do plugin espelham texto do USUÁRIO em atributos
+  // (ex.: o `title` da linha do fio = a pergunta) — entrada escapada pelo React,
+  // não saída do modelo; um id de fixture com "iframe" dispararia falso positivo.
   const needles = (Array.isArray(entry?.mustNotInAttributes) ? entry.mustNotInAttributes : []).map((value) => String(value).toLowerCase())
   if (needles.length > 0) {
-    for (const scope of scopes) {
+    for (const scope of attributeScopes) {
       for (const node of [scope, ...scope.querySelectorAll('*')]) {
         for (const attribute of node.attributes) {
           const name = attribute.name.toLowerCase()
