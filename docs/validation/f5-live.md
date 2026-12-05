@@ -305,10 +305,11 @@ Hit-rate mediano por cenário (relatório `dsh-btw-live/1`):
 
 **Nota de integração**: a execução paga acima foi medida no commit
 `5ecf1e2` (uma única execução de aceite, conforme o HITL). Depois dela a branch
-foi atualizada com a `main` (merges do F4-04/PR #29 e do F3-06/PR #27); no HEAD
-mesclado foram repetidas **todas as provas gratuitas** (`test:live:offline` = 86
-verdes, `pnpm run test:live` = *skipped*/0, `pnpm run check:all` verde) — não
-houve nova execução paga (o custo real de diagnóstico não foi necessário).
+foi atualizada com a `main` (merges do F4-04/PR #29, F3-06/PR #27 e F2-04/PR #30);
+no HEAD mesclado foram repetidas **todas as provas gratuitas**
+(`test:live:offline` = 86 verdes, `pnpm run test:live` = *skipped*/0,
+`pnpm run check:all` verde com `920 + 22 + 99 + 184` testes) — não houve nova
+execução paga (o custo real de diagnóstico não foi necessário).
 
 ## 7. Provas gratuitas (sem gasto)
 
@@ -325,7 +326,7 @@ Todas rodadas no Mac mini antes da execução real:
 | teto inválido | `DSH_LIVE_DRY=1 DSH_LIVE_MAX_USD=0.5 pnpm run test:live` | `Erro: DSH_LIVE_MAX_USD=0.5 exceeds the US$ 0.30 ceiling …` · exit **2** |
 | suíte offline | `DSH_CHECKOUT=… pnpm run test:live:offline` | `ℹ tests 86 · pass 86 · fail 0 · skipped 0` |
 | segredos | `grep -rEn "sk-[A-Za-z0-9]{10,}" docs/validation scripts/live test/live \| wc -l` | **0** |
-| suíte padrão | `DSH_CHECKOUT=… pnpm run check:all` | `838 + 22 + 99 + 184` testes verdes (no HEAD mesclado com a `main` do F4-04/F3-06), `check-lib: lib/ == build fresco`, exit **0** |
+| suíte padrão | `DSH_CHECKOUT=… pnpm run check:all` | `920 + 22 + 99 + 184` testes verdes (no HEAD mesclado com a `main` do F4-04/F3-06/F2-04), `check-lib: lib/ == build fresco`, exit **0** |
 
 ## 8. Limitações e riscos residuais
 
