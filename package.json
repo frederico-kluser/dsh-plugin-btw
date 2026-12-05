@@ -121,6 +121,7 @@
     "test:e2e": "node scripts/e2e.mjs",
     "test:e2e:selftest": "node --test \"test/e2e/**/*.test.ts\"",
     "test:e2e:ui": "pnpm run check:lib && pnpm run test:e2e:selftest && bash scripts/e2e/run-ui-suite.sh",
+    "test:e2e:suite": "pnpm run check:lib && bash scripts/e2e/run-suite.sh",
     "test:live": "node scripts/live/run-live.mjs",
     "test:live:offline": "node --test \"test/live/*.test.ts\"",
     "test:perf": "node --expose-gc --test --test-concurrency=1 --test-timeout=600000 \"test/perf/*.test.ts\"",
