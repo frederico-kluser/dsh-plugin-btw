@@ -4,7 +4,7 @@
   "type": "module",
   "license": "MIT",
   "packageManager": "pnpm@11.23.0",
-  "description": "Pergunta lateral efêmera (/btw) para o DeepSeek Harness: sem ferramentas, sem escrever na sessão, preservando o prefixo de KV-cache.",
+  "description": "Ask a side question with /btw: it sees the whole conversation, uses no tools, writes nothing to the session and never interrupts the agent.",
   "main": "./lib/index.js",
   "engines": {
     "node": ">=24",
@@ -51,6 +51,7 @@
     "docs/DETAIL.zh.md",
     "docs/preview.svg",
     "README.md",
+    "README.pt-BR.md",
     "LICENSE",
     "CHANGELOG.md",
     "THIRD_PARTY_NOTICES.md"
@@ -106,6 +107,8 @@
   "scripts": {
     "setup:dev": "node scripts/setup-dev-env.mjs",
     "check:lib": "node scripts/check-lib.mjs",
+    "check:tarball": "node scripts/check-tarball.mjs --self-test && node scripts/check-tarball.mjs",
+    "check:pkg": "pnpm run check:tarball && pnpm dlx publint@0.3.25 && pnpm dlx @arethetypeswrong/cli@0.18.5 --pack . --profile esm-only --entrypoints . ./remote ./typert --ignore-rules untyped-resolution",
     "typecheck": "node scripts/setup-dev-env.mjs --check && tsc -p tsconfig.json && tsc -p tsconfig.host.json && tsc -p tsconfig.client.json",
     "gen:typert": "node scripts/gen-typert.mjs",
     "check:typert": "node scripts/gen-typert.mjs --check",
@@ -136,6 +139,7 @@
     "type": "git",
     "url": "git+https://github.com/frederico-kluser/dsh-plugin-btw.git"
   },
+  "author": "Frederico Kluser",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -143,6 +147,10 @@
     "side-question",
     "cordis"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "bugs": {
     "url": "https://github.com/frederico-kluser/dsh-plugin-btw/issues"
   },
