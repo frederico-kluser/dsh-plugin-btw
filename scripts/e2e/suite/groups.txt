@@ -1,0 +1,20 @@
+# Grupos da suíte E2E de browser da F5-02 (`scripts/e2e/run-suite.sh`).
+#
+# Formato: `<grupo> [--boot-per-phase] <fase>...`
+# - `#` comenta a linha;
+# - `--boot-per-phase` = UMA invocação do `with-server.sh` por fase (o processo
+#   do servidor é criado e morto entre as fases) sobre o MESMO `E2E_ROOT`;
+#   é o contrato das fases `restart-a`/`restart-b` (R6);
+# - sem a flag, o grupo inteiro roda dentro de UMA invocação do `with-server.sh`
+#   (servidor compartilhado; cada fase começa com um cartão/estado limpo).
+#
+# O runner roda os grupos em LOTES de `--jobs` (2 por padrão) e a matriz
+# fase × check × resultado precisa ser IDÊNTICA entre as execuções (sem flake).
+# `test/e2e/suite-contract.test.ts` exige que cada fase apareça EXATAMENTE uma vez.
+
+g1 followup keys insert narrow
+g2 esc-parent busy
+g3 promote retry-ux
+g4 reload-reopen
+g5 --boot-per-phase restart-a restart-b
+g6 xss-corpus

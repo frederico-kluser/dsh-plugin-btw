@@ -31,6 +31,18 @@
  *                               cacheWriteTokens:0, outputTokens:60} + finish stop
  *     E2E_SLOW ................ 60 deltas a 250 ms, abortável
  *     E2E_TOOL ................ tool-call bash {touch BTW_TOOL_RAN.marker} + finish tool-calls
+ *     E2E_SIDE_MD ............. raciocínio BTW-REASONING-1 + texto
+ *                               `MD-ANSWER **BOLD_MD** `code_MD`` (F5-02: o Markdown
+ *                               bruto difere do texto renderizado — oráculo da cópia)
+ *     E2E_SIDE_PROBE .......... texto `PROBE last=<bool> earlier=<bool>` para o 1.º
+ *                               token `E2E_Q_[A-Z0-9_]+` que aparece em ALGUMA
+ *                               mensagem do pedido (F5-02/R7: a troca anterior só
+ *                               pode existir no SUFIXO, nunca no prefixo)
+ *     E2E_SIDE_PAYLOAD <id> ... lê `BTW_E2E_PAYLOADS` NO MOMENTO DO PEDIDO e devolve
+ *                               o `md` do payload `<id>` como raciocínio E como texto
+ *                               (id desconhecido ⇒ texto `E2E-NO-PAYLOAD:<id>`);
+ *                               é o corpus XSS de `test/fixtures/security/`,
+ *                               mesclado pelo runner da suíte (F5-02/N5)
  *   comuns (qualquer propósito)
  *     E2E_HANG ................ abre um bloco de texto e espera o abort
  *     E2E_ERR429/E2E_ERR503 ... falham UMA vez por (propósito + sentinela + sha do texto)
@@ -51,7 +63,7 @@
  * `reason` ({kind:'stop'} | {kind:'tool-calls'} | {kind:'error'|'aborted', failure}).
  */
 import { createHash } from 'node:crypto'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -140,6 +152,55 @@ function lastUserTextOf(messages) {
     if (message !== null && typeof message === 'object' && message.role === 'user') return blockTexts(message.content).join('\n')
   }
   return ''
+}
+
+/**
+ * Texto de TODAS as mensagens, na ordem em que o pedido as carrega.
+ * @param {{ role?: unknown, content?: unknown }[]} messages - mensagens do pedido.
+ * @returns {string[]} um texto por mensagem (vazio quando não há texto).
+ */
+function allMessageTexts(messages) {
+  return (Array.isArray(messages) ? messages : []).map((message) =>
+    message !== null && typeof message === 'object' ? blockTexts(message.content).join('\n') : '')
+}
+
+/** Primeiro token `E2E_Q_<fase><n>` de TODAS as mensagens (head → cauda). */
+function firstQuestionToken(messages) {
+  const texts = allMessageTexts(messages)
+  for (let index = 0; index < texts.length; index += 1) {
+    const match = texts[index].match(/E2E_Q_[A-Z0-9_]+/)
+    if (match !== null) return { token: match[0], index, lastIndex: texts.length - 1 }
+  }
+  return undefined
+}
+
+/**
+ * Id do payload de `E2E_SIDE_PAYLOAD <id>` no último user message.
+ * @param {string} text - último user message.
+ * @returns {string | undefined} o id (`xss-script-01`, …), ou `undefined`.
+ */
+function payloadIdOf(text) {
+  const match = String(text).match(/E2E_SIDE_PAYLOAD\s+([A-Za-z0-9._-]+)/)
+  return match === null ? undefined : match[1]
+}
+
+/**
+ * Lê o corpus mesclado de `BTW_E2E_PAYLOADS` no INSTANTE do pedido (o arquivo é
+ * criado pelo runner antes do servidor subir; nunca na importação do módulo).
+ * @param {string} id - id do payload.
+ * @returns {string | undefined} o `md` da entrada, ou `undefined`.
+ */
+function payloadMarkdown(id) {
+  const file = process.env.BTW_E2E_PAYLOADS
+  if (id === undefined || file === undefined || file === '') return undefined
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    const entries = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : []
+    const entry = entries.find((candidate) => candidate !== null && typeof candidate === 'object' && candidate.id === id)
+    return entry !== undefined && typeof entry.md === 'string' ? entry.md : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Espera abortável: resolve no prazo ou quando o signal aborta. */
@@ -324,6 +385,51 @@ export const BEHAVIORS = {
     },
     'E2E_TOOL': async function* (ctx) {
       yield* callTool(ctx, 'bash', { command: 'touch BTW_TOOL_RAN.marker', description: 'E2E marker' })
+    },
+    /**
+     * F5-02 (`keys`): Markdown que distingue o texto BRUTO (`**BOLD_MD**`) do
+     * texto RENDERIZADO (`<strong>BOLD_MD</strong>`); a cópia (`c`) leva o
+     * Markdown bruto e o DOM mostra o negrito.
+     */
+    'E2E_SIDE_MD': async function* (ctx) {
+      const answer = 'MD-ANSWER **BOLD_MD** `code_MD`'
+      yield { type: 'block-start', index: 0, blockType: 'reasoning' }
+      yield { type: 'reasoning-delta', index: 0, text: REASONING_1 }
+      yield { type: 'block-end', index: 0, block: { type: 'reasoning', text: REASONING_1 } }
+      yield { type: 'block-start', index: 1, blockType: 'text' }
+      for (const piece of splitEven(answer, 5)) {
+        if (ctx.signal?.aborted === true) return yield* abortedFinish(ctx)
+        yield { type: 'text-delta', index: 1, text: piece }
+        await sleep(40, ctx.signal)
+      }
+      yield { type: 'block-end', index: 1, block: { type: 'text', text: answer } }
+      yield { type: 'usage', usage: { inputTokens: 40, cacheReadTokens: 900, cacheWriteTokens: 0, outputTokens: 60 } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    },
+    /**
+     * F5-02 (`followup`): relata onde o 1.º token `E2E_Q_*` do pedido aparece —
+     * `last=true earlier=false` prova que a troca anterior só entrou no SUFIXO
+     * (nunca no prefixo cache-safe).
+     */
+    'E2E_SIDE_PROBE': async function* (ctx) {
+      const found = firstQuestionToken(ctx.options.messages ?? [])
+      const last = found !== undefined && found.index === found.lastIndex
+      const earlier = found !== undefined && found.index < found.lastIndex
+      yield* say(ctx, `PROBE last=${last} earlier=${earlier}`)
+    },
+    /** F5-02 (`xss-corpus`): devolve o `md` de um corpus mesclado no DOM real. */
+    'E2E_SIDE_PAYLOAD': async function* (ctx) {
+      const id = payloadIdOf(lastUserTextOf(ctx.options.messages ?? []))
+      const md = payloadMarkdown(id)
+      if (md === undefined) return yield* say(ctx, `E2E-NO-PAYLOAD:${id ?? '<none>'}`)
+      yield { type: 'block-start', index: 0, blockType: 'reasoning' }
+      yield { type: 'reasoning-delta', index: 0, text: md }
+      yield { type: 'block-end', index: 0, block: { type: 'reasoning', text: md } }
+      yield { type: 'block-start', index: 1, blockType: 'text' }
+      yield { type: 'text-delta', index: 1, text: md }
+      yield { type: 'block-end', index: 1, block: { type: 'text', text: md } }
+      yield { type: 'usage', usage: { inputTokens: 40, cacheReadTokens: 900, cacheWriteTokens: 0, outputTokens: 60 } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
     },
   },
   common: {
