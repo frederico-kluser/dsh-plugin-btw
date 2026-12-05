@@ -85,6 +85,9 @@ export interface BtwConfig {
   }
   readonly fallbackCommand: {
     readonly enabled: boolean
+    readonly name: string
+    readonly maxResultChars: number
+    readonly showUsage: boolean
   }
   readonly allowSubagentSessions: boolean
   readonly cost: {
@@ -143,7 +146,7 @@ export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
   suffixFraming: 'append',
   expanded: 'auto',
   promotion: { enabled: true, delivery: 'parent' },
-  fallbackCommand: { enabled: false },
+  fallbackCommand: { enabled: false, name: 'btw', maxResultChars: 4000, showUsage: false },
   allowSubagentSessions: false,
   cost: { show: true },
 })
@@ -164,6 +167,7 @@ export const BTW_CONFIG_RANGES: Readonly<Record<string, readonly [number, number
   'limits.maxActiveGlobal': [1, 64],
   'limits.watchdogMs': [1000, 3600000],
   'model.maxTokens': [16, 1000000],
+  'fallbackCommand.maxResultChars': [200, 100000],
 }
 
 /**
@@ -171,6 +175,13 @@ export const BTW_CONFIG_RANGES: Readonly<Record<string, readonly [number, number
  * Fonte ÚNICA (usada por `resolveConfig` e pelo `pattern` do schema da F3-06).
  */
 export const BTW_SIDE_EFFORT_PATTERN = /^[a-z][a-z0-9-]{0,31}$/
+
+/**
+ * `fallbackCommand.name`: o MESMO padrão que o `CommandRuntime` do DSH exige
+ * (`/^[a-z][a-z0-9_-]*$/`). Fonte ÚNICA (usada por `resolveConfig` e pelo
+ * `pattern` do schema Cordis da F3-06).
+ */
+export const BTW_FALLBACK_NAME_PATTERN = /^[a-z][a-z0-9_-]*$/
 
 const ENUMS: Readonly<Record<string, readonly string[]>> = {
   persistence: PERSISTENCE_MODES,
@@ -180,7 +191,14 @@ const ENUMS: Readonly<Record<string, readonly string[]>> = {
   'promotion.delivery': PROMOTION_DELIVERIES,
 }
 
-const BOOLEANS = ['enabled', 'promotion.enabled', 'fallbackCommand.enabled', 'allowSubagentSessions', 'cost.show']
+const BOOLEANS = [
+  'enabled',
+  'promotion.enabled',
+  'fallbackCommand.enabled',
+  'fallbackCommand.showUsage',
+  'allowSubagentSessions',
+  'cost.show',
+]
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -302,6 +320,10 @@ function validateConfig(config: ConfigNode, problems: BtwConfigProblem[]): void 
   const sideEffort = look(config, 'model.sideEffort')
   if (typeof sideEffort !== 'string' || !(sideEffort === 'inherit' || BTW_SIDE_EFFORT_PATTERN.test(sideEffort))) {
     problems.push({ path: 'model.sideEffort', message: "deve ser 'inherit' ou casar /^[a-z][a-z0-9-]{0,31}$/" })
+  }
+  const fallbackName = look(config, 'fallbackCommand.name')
+  if (typeof fallbackName !== 'string' || !BTW_FALLBACK_NAME_PATTERN.test(fallbackName)) {
+    problems.push({ path: 'fallbackCommand.name', message: 'deve casar /^[a-z][a-z0-9_-]*$/' })
   }
   const perSession = look(config, 'limits.maxActivePerSession')
   const global = look(config, 'limits.maxActiveGlobal')

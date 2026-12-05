@@ -45,8 +45,34 @@ export interface BtwCardProps {
   hide(): void
   /** Texto localizado do namespace `dsh-btw` (o slot já entrega o `t` ligado). */
   t(key: BtwKey, params?: Record<string, unknown>): string
+  /**
+   * Hook seletor do modo expandido (F2-05; sintetizado de `inject.hooks.expanded`).
+   * Ausente no cartão da F2-04 sem a F2-05: o botão `btw-expand` não aparece.
+   */
+  readonly useExpanded?: <T>(select: (state: BtwCardExpandedState) => T, equal?: (left: T, right: T) => boolean) => T
+  /** Abre o modo expandido (F2-05; botão `btw-expand`). */
+  readonly expand?: () => void
   /** Renderizador de Factory do DSH (presente no slot real; omitido nos testes). */
   renderFactorySlot?: (name: string, props: object, options?: { fallback?: ReactNode }) => ReactNode
+}
+
+/** Estado mínimo do modo expandido que o cartão observa (contrato do `ExpandedHub`). */
+export interface BtwCardExpandedState {
+  readonly supported: boolean
+  readonly open: boolean
+}
+
+/** Estado do hub expandido quando o slot não entrega `useExpanded` (F2-04 puro). */
+const NO_EXPANDED_STATE: BtwCardExpandedState = { supported: false, open: false }
+
+/**
+ * Seletor de emergência do modo expandido (sem hooks: o slot o substitui pelo
+ * hook sintetizado da F2-05; a presença de `useExpanded` é estável por face).
+ * @param select - projeção sobre o estado "sem expandido".
+ * @returns o valor projetado.
+ */
+function useNoExpandedState<T>(select: (state: BtwCardExpandedState) => T): T {
+  return select(NO_EXPANDED_STATE)
 }
 
 /** `data-testid` estáveis do cartão para os E2E da F2-08 (não renomear). */
@@ -60,6 +86,7 @@ export const BTW_TEST_IDS = {
   error: 'btw-error',
   stop: 'btw-stop',
   hide: 'btw-hide',
+  expand: 'btw-expand',
 } as const
 
 /** Teto de caracteres para renderizar Markdown durante o *stream* (R14). */
@@ -300,6 +327,9 @@ function BtwCardView(props: BtwCardProps): ReactNode {
   const degraded = props.useBtw((view) => view.degraded)
   const cancelled = props.useBtw((view) => view.cancelled)
   const openTurn = props.useBtw((view) => view.openTurn)
+  const useExpanded = props.useExpanded ?? useNoExpandedState
+  const expandedSupported = useExpanded((state) => state.supported)
+  const expandedOpen = useExpanded((state) => state.open)
   const bodyRef = useRef<HTMLDivElement | null>(null)
   // "Gruda no fim" só enquanto o usuário estava a ≤ 24 px do fim do corpo.
   const stickToBottomRef = useRef(true)
@@ -359,6 +389,18 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           >
             {t('btw.action.hide')}
           </button>
+          {expandedSupported ? (
+            <button
+              type="button"
+              className="dsh-btw-btn"
+              data-testid={BTW_TEST_IDS.expand}
+              aria-label={t('btw.card.expand')}
+              aria-expanded={expandedOpen}
+              onClick={() => { props.expand?.() }}
+            >
+              {t('btw.card.expand')}
+            </button>
+          ) : null}
         </span>
       </header>
       {active ? (

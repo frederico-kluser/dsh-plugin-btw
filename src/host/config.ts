@@ -28,6 +28,7 @@ import z from '../../vendor/schemastery/index.mjs'
 import type { Volatile } from '@deepseek-ai/cordis'
 import {
   BTW_CONFIG_RANGES,
+  BTW_FALLBACK_NAME_PATTERN,
   BTW_SIDE_EFFORT_PATTERN,
   DEFAULT_BTW_CONFIG,
   EXPANDED_MODES,
@@ -83,6 +84,9 @@ export interface BtwPluginConfig {
   }>
   readonly fallbackCommand: {
     readonly enabled: boolean
+    readonly name: string
+    readonly maxResultChars: number
+    readonly showUsage: boolean
   }
   readonly allowSubagentSessions: Volatile<boolean>
   readonly cost: Volatile<{
@@ -199,6 +203,16 @@ export const BtwConfigSchema = z.object({
     enabled: z.boolean()
       .default(DEFAULT_BTW_CONFIG.fallbackCommand.enabled)
       .description('Register the opt-in Host fallback command for TUI/CLI (writes command lifecycle events to the session).'),
+    name: z.string()
+      .pattern(BTW_FALLBACK_NAME_PATTERN)
+      .default(DEFAULT_BTW_CONFIG.fallbackCommand.name)
+      .description('Command name registered by the fallback, without the leading slash (the DSH command registry pattern).'),
+    maxResultChars: integer('fallbackCommand.maxResultChars')
+      .default(DEFAULT_BTW_CONFIG.fallbackCommand.maxResultChars)
+      .description('Maximum characters of one fallback command result before it is truncated with a marker.'),
+    showUsage: z.boolean()
+      .default(DEFAULT_BTW_CONFIG.fallbackCommand.showUsage)
+      .description('Append a token/cache/cost usage line to the fallback command result.'),
   }).description('Opt-in Host command fallback (off by default: it writes to the parent session log).'),
   allowSubagentSessions: z.boolean()
     .default(DEFAULT_BTW_CONFIG.allowSubagentSessions)
