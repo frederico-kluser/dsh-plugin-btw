@@ -210,8 +210,10 @@ export function ensureWorktree(matrix, tag) {
   if (existsSync(path)) {
     const head = gitHead(path)
     if (head !== entry.commit) fail(`worktree ${path} está em ${head}, esperado ${entry.commit}`, `remova com node scripts/compat/worktree.mjs remove ${tag} e repita`)
-    const status = gitStatus(path)
-    if (status.length > 0) fail(`worktree ${path} tem mudanças não commitadas (${status.length})`, 'não reutilize uma worktree suja; remova-a e repita')
+    // O marcador de build desta tarefa (`.btw-compat-build.json`) é um arquivo
+    // NOSSO na worktree; ele não é "sujeira" do checkout do DSH.
+    const dirty = gitStatus(path).filter((line) => !line.includes('.btw-compat-build.json'))
+    if (dirty.length > 0) fail(`worktree ${path} tem mudanças não commitadas (${dirty.length})`, 'não reutilize uma worktree suja; remova-a e repita')
     return { path, primary: false, commit: head, tag }
   }
   mkdirSync(matrix.worktreeRoot, { recursive: true })
@@ -260,6 +262,8 @@ export function removeWorktree(matrix, tag) {
   const path = join(matrix.worktreeRoot, entry.tag)
   if (path === matrix.primaryCheckout) fail('recusa remover o checkout principal', 'o principal é somente leitura')
   if (!existsSync(path)) return { path, removed: false }
+  const marker = join(path, '.btw-compat-build.json')
+  if (existsSync(marker)) rmSync(marker, { force: true })
   const status = gitStatus(path)
   if (status.length > 0) fail(`worktree ${path} tem mudanças não commitadas`, 'nada foi removido; resolva à mão se necessário')
   runOk('git', ['-C', matrix.primaryCheckout, 'worktree', 'remove', path], { solution: 'veja git worktree list' })
@@ -418,16 +422,22 @@ export function packPlugin(matrix, options = {}) {
   const { stamp: runStamp = stamp(), env = {} } = options
   const dir = join(statePaths(matrix).pkg, runStamp)
   mkdirSync(dir, { recursive: true })
-  const before = new Set(readdirSync(dir))
+  const packageDir = join(dir, 'package')
+  // Idempotente por carimbo: S4 e S5 da MESMA rodada compartilham o pacote
+  // (o `pnpm pack` do plugin gera sempre o mesmo nome de tarball).
+  const existing = readdirSync(dir).find((name) => name.endsWith('.tgz'))
+  if (existing !== undefined && existsSync(join(packageDir, 'package.json'))) {
+    return { tarball: join(dir, existing), packageDir, dir }
+  }
+  if (existsSync(packageDir)) rmSync(packageDir, { recursive: true, force: true })
   runOk('pnpm', ['pack', '--pack-destination', dir], {
     cwd: REPO_ROOT,
     env: { ...env, TMPDIR: TMP_ROOT },
     solution: 'rode pnpm install no repo do plugin e verifique o HD externo',
   })
-  const tarball = readdirSync(dir).find((name) => name.endsWith('.tgz') && !before.has(name))
+  const tarball = readdirSync(dir).find((name) => name.endsWith('.tgz'))
   if (tarball === undefined) fail(`pnpm pack não gerou tarball em ${dir}`, 'veja a saída do pnpm')
   runOk('tar', ['-xzf', join(dir, tarball), '-C', dir], { solution: 'tar indisponível? use o tar do macOS' })
-  const packageDir = join(dir, 'package')
   if (!existsSync(join(packageDir, 'package.json'))) fail(`tarball sem package/package.json em ${dir}`, 'o pack do pnpm mudou de formato')
   return { tarball: join(dir, tarball), packageDir, dir }
 }

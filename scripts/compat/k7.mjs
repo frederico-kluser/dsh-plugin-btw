@@ -59,7 +59,10 @@ function main(argv) {
   const pairs = []
   for (const left of matrix.tags) {
     for (const right of matrix.tags) {
-      if (left === right) continue
+      // Par ordenado uma única vez (train[i] → train[i+1]).
+      const leftIndex = matrix.train.indexOf(left.version)
+      const rightIndex = matrix.train.indexOf(right.version)
+      if (leftIndex === -1 || rightIndex !== leftIndex + 1) continue
       if (!adjacentInTrain(matrix, left.tag, right.tag)) continue
       const leftResult = results.get(left.tag)
       const rightResult = results.get(right.tag)
@@ -124,9 +127,8 @@ function k7FailureReason(matrix, tested, results) {
   }
   const adjacent = []
   for (const left of matrix.tags) {
-    for (const right of matrix.tags) {
-      if (left !== right && adjacentInTrain(matrix, left.tag, right.tag)) adjacent.push(`${left.tag}+${right.tag}`)
-    }
+    const entry = matrix.tags.find((candidate) => matrix.train.indexOf(candidate.version) === matrix.train.indexOf(left.version) + 1)
+    if (entry !== undefined) adjacent.push(`${left.tag}+${entry.tag}`)
   }
   return `${parts.join('; ')} — par(es) adjacente(s) em train: ${adjacent.join(', ')}`
 }
