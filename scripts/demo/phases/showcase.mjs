@@ -62,6 +62,45 @@ async function expandedVisible(page) {
 }
 
 /**
+ * Estado observável do botão `btw-expand` e do corpo expandido (diagnóstico).
+ * @param {object} page - página da demo.
+ * @returns {Promise<object>} o retrato.
+ */
+async function expandedProbe(page) {
+  return page.evaluate(() => {
+    const button = document.querySelector('[data-testid="btw-expand"]')
+    const body = document.querySelector('[data-btw-expanded]')
+    return {
+      ariaExpanded: button?.getAttribute('aria-expanded') ?? null,
+      bodyInDom: body !== null,
+      bodyRect: body === null ? null : (({ x, y, width, height }) => ({ x, y, width, height }))(body.getBoundingClientRect()),
+      selectedTabs: [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].map((node) => (node.textContent ?? '').trim().slice(0, 40)),
+      dialogs: document.querySelectorAll('[role="dialog"]').length,
+      approvals: [...document.querySelectorAll('button')].filter((node) => /^(Approve|Allow|Deny|Reject)/u.test((node.textContent ?? '').trim())).length,
+    }
+  })
+}
+
+/**
+ * Abre o modo expandido pelo botão `btw-expand`, com até 4 cliques espaçados
+ * (o driver recusa enquanto a sessão tem pendência ou não está na coluna).
+ * @param {object} page - página da demo.
+ * @returns {Promise<{ ok: boolean, detail: string }>} se abriu e o diagnóstico.
+ */
+async function openExpanded(page) {
+  const probes = []
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    await page.locator(SEL.tid('btw-expand')).first().click()
+    if (await waitFor(() => expandedVisible(page), attempt === 1 ? 6000 : 4000, 100)) {
+      return { ok: true, detail: `tentativa=${attempt}${probes.length > 0 ? ` antes=${JSON.stringify(probes)}` : ''}` }
+    }
+    probes.push(await expandedProbe(page))
+    await hold(1500)
+  }
+  return { ok: false, detail: JSON.stringify(probes) }
+}
+
+/**
  * Executa a fase `showcase`.
  * @param {object} h - handle da fase.
  * @returns {Promise<void>} resolve com os prints gravados.
@@ -136,9 +175,8 @@ export default async function run(h) {
 
   // --- modo expandido encaixado na barra lateral direita (por último: muda o layout)
   await reopenCard(page)
-  await page.locator(SEL.tid('btw-expand')).first().click()
-  const expanded = await waitFor(() => expandedVisible(page), 15000, 100)
-  h.check('showcase: modo expandido aberto', expanded !== false)
+  const expanded = await openExpanded(page)
+  h.check('showcase: modo expandido aberto', expanded.ok, expanded.detail)
   const dock = page.getByRole('button', { name: 'Send back to the sidebar' })
   if ((await dock.count()) > 0) {
     await dock.first().click()
