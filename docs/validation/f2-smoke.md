@@ -130,6 +130,13 @@ pnpm run test:e2e:ui         # check:lib + selftest + run-ui-suite.sh
   `btw-retry`) e `test/e2e/selectors.test.ts` (renders `renderBanner`/
   `renderErrorRetry`). Depois do merge, as 3 execuções de aceite foram
   REEXECUTADAS do zero (é esta a matriz acima).
+- **Segundo avanço de `origin/main` (`e558f00`, #45 — matriz de replay C1–C8,
+  só `test/dsh/**` + fixtures):** merge feito antes de finalizar (`git merge
+  --no-edit origin/main`, sem conflito, `lib/`/`src/`/`scripts/e2e/` intocados);
+  `check:all` reexecutado na árvore final (**rc=0**, `test:dsh` 242/242) e uma
+  **4ª execução de confirmação** de `pnpm run test:e2e:ui` feita depois do
+  merge: `run: .../runs/20261205-032356-ui`, `summary: 15/15`, `total: 308 s`
+  (wall 310 s), selftest 32/32 e mesma matriz (ver Artefatos).
 - **`cwd` real do agente:** com o `DSH_HOME` isolado, a sessão nasce no
   workspace padrão `$E2E_ROOT/home/Documents/deepseek-harness/default-workspace`
   (config `workspace-controller.documentsDirectory` do `setup-isolated-home.sh`),
@@ -241,8 +248,8 @@ o teto de `budgetMs` (1–150 s; `errors` = 150 s).
 `check:client-bundle` (**351,2 KiB**, exige `react`/`react/jsx-runtime`/`zod`) +
 `pnpm test` (**1 178/1 178**) + `check:lib` (`lib/ == build fresco`) +
 `check:typert` + `test:compat:range` (**22/22**) + `lint:banned` +
-`test:contract` (**99/99**) + `test:dsh` (**195/195**, incluindo K4/K5 e o
-`drift do DSH`). O E2E de browser NÃO faz parte de `pnpm test`/`check:all`
+`test:contract` (**99/99**) + `test:dsh` (**242/242**, incluindo a matriz de
+replay C1–C8 da #45, K4/K5 e o `drift do DSH`). O E2E de browser NÃO faz parte de `pnpm test`/`check:all`
 (roda por `test:e2e:ui`).
 
 ## Fases avançadas (F2-09)
@@ -419,6 +426,6 @@ estado/arquivo ou oráculo), nunca com `retry`/`sleep`/limite relaxado:
 ## Artefatos
 
 - **Acer (execuções de aceite):** `/home/ondokai/Projects/dsh-plugin-btw.e2e/state/f2-09/runs/20261205-030616-ui/`, `.../20261205-031131-ui/` e `.../20261205-031640-ui/` (RUN1–RUN3 da matriz), além das rodadas de depuração `<carimbo>-ui/` — `summary.json`, `<fase>/out/<fase>.report.json` (checks, pageErrors, bootWarnings, consoleErrors, failedResponses), PNGs (`<fase>-*.png`, `light-dark.png`, `light-light.png`) e `server.log` 0600 (contém o token: **fica fora da checagem e nunca é lido**).
-- **Logs das execuções de estabilidade:** `/home/ondokai/Projects/dsh-plugin-btw.e2e/state/f2-09-stability/run{1,2,3}.log` (+ `status.txt` com `RUN<n>_RC` e duração de parede); logs das rodadas de depuração em `.../f2-09-group{1..4}.log` e `.../f2-09-baseline{,2}.log`.
+- **Logs das execuções de estabilidade:** `/home/ondokai/Projects/dsh-plugin-btw.e2e/state/f2-09-stability/run{1,2,3}.log` (+ `status.txt` com `RUN<n>_RC` e duração de parede), `run-confirm.log` (4.ª execução, pós-merge final), `check-all.log` e `check-all2.log` (check:all na árvore final); logs das rodadas de depuração em `.../f2-09-group{1..4}.log`, `.../f2-09-baseline{,2}.log` e `.../f2-09-postmerge.log`.
 - **Gate de segredos:** `grep -rEl "token=" "$RUN"/*/out "$RUN/summary.json"` ⇒ **0 arquivos** (o `E2E_SERVER_LOG` 0600 fica FORA e nunca é lido). Nenhum artefato em disco interno do Acer fora do workspace/estado local; nada no Mac mini.
 - **Smoke/discover (F0-06):** `PHASE=smoke` 5/5 e `PHASE=discover` 1/1, verdes.
