@@ -318,7 +318,7 @@ Todas rodadas no Mac mini antes da execução real:
 | teto inválido | `DSH_LIVE_DRY=1 DSH_LIVE_MAX_USD=0.5 pnpm run test:live` | `Erro: DSH_LIVE_MAX_USD=0.5 exceeds the US$ 0.30 ceiling …` · exit **2** |
 | suíte offline | `DSH_CHECKOUT=… pnpm run test:live:offline` | `ℹ tests 86 · pass 86 · fail 0 · skipped 0` |
 | segredos | `grep -rEn "sk-[A-Za-z0-9]{10,}" docs/validation scripts/live test/live \| wc -l` | **0** |
-| suíte padrão | `DSH_CHECKOUT=… pnpm run check:all` | `813 + 99 + 180` testes verdes, `check-lib: lib/ == build fresco`, exit **0** |
+| suíte padrão | `DSH_CHECKOUT=… pnpm run check:all` | `813 + 22 + 99 + 180` testes verdes (com `test:compat:range` da F4-04 já mesclada), `check-lib: lib/ == build fresco`, exit **0** |
 
 ## 8. Limitações e riscos residuais
 
