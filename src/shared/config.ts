@@ -135,7 +135,7 @@ export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
     maxActiveGlobal: 4,
     watchdogMs: 600000,
   },
-  model: { sideEffort: 'inherit', maxTokens: 16384 },
+  model: { sideEffort: 'inherit', maxTokens: 1536 },
   sessionIdPolicy: 'omit',
   suffixFraming: 'append',
   expanded: 'auto',
