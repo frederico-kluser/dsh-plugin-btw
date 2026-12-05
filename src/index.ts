@@ -21,6 +21,14 @@
  * `sessionId` é o que faz o Gateway derivar o recurso `session` da ACL
  * (`api/session-controller/src/session-resource.ts:22-25`); o teste S2 trava
  * esse nome porque renomear para `id` desligaria a autorização em silêncio.
+ *
+ * F4-01: além do Remote, a classe É a API pública `ctx.btw` ({@link BtwApi})
+ * para TUI/CLI/harnesses headless — mesmos núcleo e fio, **sem transporte**.
+ * Como uma classe não pode ter dois `ask`, o nome TS dos métodos `@Remote`
+ * conflitantes virou `remoteList`/`remoteClear`/`remoteStatus`/`remotePromote`
+ * e o nome de FIO foi fixado no decorador (`@Remote('list')` etc.); o
+ * descritor Typert e o cliente ficam intactos (`btw/list`, `btw/clear`,
+ * `btw/status`, `btw/promote`).
  */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -32,11 +40,23 @@ import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from '.
 import { BtwCore } from './host/service.ts'
 import { analyzeConfig, BtwConfigSchema, createConfigReader } from './host/config.ts'
 import type { BtwPluginConfig } from './host/config.ts'
-import { getAgent, getHomeDir, getSubagents, observeAgentDisposed } from './host/dsh-compat.ts'
+import {
+  detectWebSurface,
+  getAgent,
+  getCommands,
+  getHomeDir,
+  getSubagents,
+  observeAgentDisposed,
+  whenSettled,
+} from './host/dsh-compat.ts'
+import { installFallbackCommand } from './host/fallback-command.ts'
+import type { FallbackCommandHandle } from './host/fallback-command.ts'
 import { createPrivateJsonlPort } from './host/persistence.ts'
 import { createThreadStore } from './host/store.ts'
 import type { BtwThreadStore } from './host/store.ts'
+import { DEFAULT_BTW_CONFIG } from './shared/config.ts'
 import type { BtwConfig, DeepPartial } from './shared/config.ts'
+import type { BtwApi, BtwApiStatus, BtwAskOptions } from './shared/api.ts'
 import type {
   BtwAskRequest,
   BtwChunk,
@@ -48,10 +68,14 @@ import type {
 } from './shared/wire.ts'
 import type { BtwErrorDetails } from './shared/errors.ts'
 
-/** O serviço é o dono do namespace Cordis `btw` (`ctx.btw`). */
+/**
+ * O serviço é o dono do namespace Cordis `btw` (`ctx.btw`) e a superfície
+ * pública que TUI/CLI consomem é {@link BtwApi} (F4-01) — NÃO a classe
+ * concreta (que expõe detalhes internos como `BtwCore`/seams).
+ */
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    btw: BtwSidecarService
+    btw: BtwApi
   }
 }
 
@@ -71,11 +95,12 @@ export interface BtwServiceSeams {
   readonly promote?: BtwPromotePort
 }
 
-/** Opções do `ask` Cordis (TUI/CLI) — o Remote usa `start`/`watch`. */
-export interface BtwCordisAskOptions {
-  readonly signal?: AbortSignal
-  readonly clientRequestId?: string
-}
+/**
+ * Opções do `ask` Cordis (TUI/CLI) — o Remote usa `start`/`watch`.
+ * @deprecated F4-01: use {@link BtwAskOptions} (aceita `sideHistory`); este
+ *   alias existe só para não quebrar importadores da F2-01.
+ */
+export type BtwCordisAskOptions = BtwAskOptions
 
 /** Logger de uma linha: `ctx.logger.warn` quando existir; nunca lança. */
 function logLine(ctx: Context, line: string): void {
@@ -123,6 +148,20 @@ function disposedSessionId(payload: unknown): string | undefined {
 }
 
 /**
+ * Gera o `clientRequestId` padrão da API pública (F4-01): 16 bytes aleatórios
+ * com `crypto.getRandomValues` — **nunca** `crypto.randomUUID` (indefinido em
+ * HTTP de LAN, RC-38/N6). O formato casa com o do fio (`/^[A-Za-z0-9._:-]{1,128}$/`).
+ * @returns um id de correlação (só de log; nunca entra no pedido).
+ */
+function newClientRequestId(): string {
+  const bytes = new Uint8Array(16)
+  globalThis.crypto.getRandomValues(bytes)
+  let id = 'crid-'
+  for (const byte of bytes) id += byte.toString(16).padStart(2, '0')
+  return id
+}
+
+/**
  * Serviço Cordis `btw` + Remote Typert (namespace `btw`).
  *
  * `static inject` lista só os 2 serviços essenciais (RC-15): eles garantem a
@@ -131,7 +170,7 @@ function disposedSessionId(payload: unknown): string | undefined {
  * demanda. Nenhum serviço do gateway é injetado: ele descobre este serviço pelo
  * binding `typertRemote` que `TypertRemoteService` publica sozinho.
  */
-export class BtwSidecarService extends TypertRemoteService {
+export class BtwSidecarService extends TypertRemoteService implements BtwApi {
   /**
    * Schema Cordis da config (F3-06, Plano A): defaults/faixas do §5.4 vêm de
    * `src/shared/config.ts`; campos voláteis são aplicados sem remontar o plugin.
@@ -144,6 +183,10 @@ export class BtwSidecarService extends TypertRemoteService {
   private readonly core: BtwCorePort
   /** Fio lateral efêmero (F3-01); uma instância por serviço. */
   private readonly thread: BtwThreadStore
+  /** Porta da promoção `f` (F3-04); `undefined` = promoção indisponível. */
+  private readonly promotePort: BtwPromotePort | undefined
+  /** Comando de fallback opt-in (F4-01); o handle existe mesmo desligado. */
+  private readonly fallback: FallbackCommandHandle
   private readonly ctxOfPlugin: Context
 
   /**
@@ -218,6 +261,7 @@ export class BtwSidecarService extends TypertRemoteService {
       })
       : undefined
     const promote: BtwPromotePort | undefined = seams.promote ?? promoter
+    this.promotePort = promote
     this.api = createBtwRemoteApi({
       core: this.core,
       // `seams.thread` (teste) substitui SÓ a porta do Remote; o store real
@@ -229,6 +273,32 @@ export class BtwSidecarService extends TypertRemoteService {
       },
       log: (line) => { logLine(this.ctxOfPlugin, line) },
     })
+    // F4-01 (ADR-09): comando de fallback para TUI/CLI — OPT-IN, desligado por
+    // padrão, NUNCA em perfil com superfície Web. A decisão acontece só depois
+    // de `loader.await()` (o `webApp`/`clientModules` pode montar depois do
+    // `apply`). O handler consome a API PÚBLICA (`this.ask`/`this.list`): o
+    // fallback nunca toca o núcleo direto. A config do bloco é ORDINÁRIA (mudá-la
+    // exige remontar o plugin), por isso o snapshot inicial.
+    this.fallback = installFallbackCommand({
+      getCommands: () => getCommands(this.ctxOfPlugin),
+      detectWebSurface: () => detectWebSurface(this.ctxOfPlugin),
+      whenSettled: () => whenSettled(this.ctxOfPlugin),
+      btw: {
+        ask: (sessionId, question, options) => this.ask(sessionId, question, options),
+        list: (sessionId) => this.list(sessionId),
+      },
+      logger: { warn: (line) => { logLine(this.ctxOfPlugin, line) } },
+      effect: (body) => {
+        const effect = (ctx as unknown as { readonly effect?: unknown }).effect
+        if (typeof effect !== 'function') return undefined
+        try {
+          return (effect as (body: () => () => void, label?: string) => unknown)
+            .call(ctx, body, 'dsh-btw: fallback command')
+        } catch {
+          return undefined
+        }
+      },
+    }, initial.fallbackCommand)
     const effect = (ctx as unknown as { readonly effect?: unknown }).effect
     if (typeof effect === 'function') {
       try {
@@ -254,17 +324,80 @@ export class BtwSidecarService extends TypertRemoteService {
 
   /**
    * API Cordis do `/btw` para TUI/CLI (F4-01): mesmo gerador do núcleo, sem
-   * transporte. NÃO é um método Remote.
+   * transporte. NÃO é um método Remote. **Nunca lança** por falha esperada.
    * @param sessionId - sessão-pai viva.
    * @param question - pergunta lateral.
-   * @param options - sinal do chamador e correlação.
+   * @param options - sinal do chamador, histórico do fio e correlação.
    * @returns o gerador de chunks (`accepted` primeiro).
    */
   ask(sessionId: string, question: string, options: BtwCordisAskOptions = {}): AsyncIterable<BtwChunk> {
     return this.core.ask(sessionId, question, {
       ...(options.signal === undefined ? {} : { signal: options.signal }),
-      ...(options.clientRequestId === undefined ? {} : { clientRequestId: options.clientRequestId }),
+      clientRequestId: options.clientRequestId ?? newClientRequestId(),
+      ...(options.sideHistory === undefined ? {} : { sideHistory: options.sideHistory }),
     })
+  }
+
+  /**
+   * Trocas guardadas da sessão (cópia congelada do anel; F3-01).
+   * @param sessionId - sessão-pai.
+   * @returns as trocas da mais antiga para a mais nova (`[]` sem fio).
+   */
+  list(sessionId: string): readonly BtwExchange[] {
+    return this.thread.list(sessionId)
+  }
+
+  /**
+   * Descarta o fio da sessão e aborta as trocas em voo dela.
+   * @param sessionId - sessão-pai.
+   */
+  clear(sessionId: string): void {
+    // O `clear` do Remote (que também aborta os buffers) é síncrono por dentro;
+    // engolimos a rejeição para preservar "nunca lança" em sessão inválida.
+    void this.api.clear(sessionId).catch(() => {})
+  }
+
+  /**
+   * Estado observável do serviço + `apiVersion`/`fallbackCommand` (F4-01).
+   * Sem `sessionId`: `busy` = `false` e `promotion` = `'unavailable'`.
+   * @param sessionId - sessão-pai (opcional).
+   * @returns o `BtwApiStatus` (síncrono; nunca lança).
+   */
+  status(sessionId?: string): BtwApiStatus {
+    const config = this.core.config
+    const fallbackState = this.fallback.state()
+    return {
+      enabled: config.enabled,
+      compat: this.core.compat,
+      busy: sessionId === undefined ? false : this.core.isBusy(sessionId),
+      persistence: this.thread.effectiveMode(),
+      promotion: sessionId === undefined
+        ? 'unavailable'
+        : this.promotePort?.availability?.(sessionId) ?? (this.promotePort === undefined ? 'unavailable' : 'available'),
+      history: { max: config.history?.maxExchanges ?? DEFAULT_BTW_CONFIG.history.maxExchanges },
+      promotionDelivery: config.promotion?.delivery ?? DEFAULT_BTW_CONFIG.promotion.delivery,
+      apiVersion: 1,
+      fallbackCommand: fallbackState.registered
+        ? { registered: true }
+        : { registered: false, ...(fallbackState.reason === undefined ? {} : { reason: fallbackState.reason }) },
+    }
+  }
+
+  /**
+   * Promoção `f` (F3-04): delega ao MESMO caminho interno do Remote.
+   * Rejeita com `Error & { code: BtwErrorCode }` (ex.: `btw/disabled`).
+   * @param sessionId - sessão-pai viva.
+   * @param exchangeId - troca da sessão.
+   * @param options - reservado; `signal` não cancela a promoção (Q13/ADR-10).
+   * @returns `{ childId, name }` do subagente criado.
+   */
+  promote(
+    sessionId: string,
+    exchangeId: string,
+    options: { readonly signal?: AbortSignal } = {},
+  ): Promise<BtwPromoteReceipt> {
+    void options.signal
+    return this.api.promote(sessionId, exchangeId)
   }
 
   /** Abre a troca em segundo plano e devolve o ACK (transporte `(b)`). */
@@ -285,27 +418,33 @@ export class BtwSidecarService extends TypertRemoteService {
     return this.api.cancel(sessionId, exchangeId)
   }
 
-  /** Trocas guardadas da sessão (fio da F3-01). */
-  @Remote
-  list(sessionId: string): Promise<BtwExchange[]> {
+  /**
+   * Trocas guardadas da sessão (fio da F3-01) — nome de FIO `list`.
+   * O nome TS difere do de fio porque `list` é a API pública síncrona (F4-01).
+   */
+  @Remote('list')
+  remoteList(sessionId: string): Promise<BtwExchange[]> {
     return this.api.list(sessionId)
   }
 
-  /** Descarta o fio da sessão e aborta as trocas em voo. */
-  @Remote
-  clear(sessionId: string): Promise<void> {
+  /** Descarta o fio da sessão — nome de fio `clear` (API pública síncrona). */
+  @Remote('clear')
+  remoteClear(sessionId: string): Promise<void> {
     return this.api.clear(sessionId)
   }
 
-  /** Estado observável do serviço (enabled/compat/busy/persistence/promotion). */
-  @Remote
-  status(sessionId: string): Promise<BtwStatus> {
+  /**
+   * Estado observável do serviço no FIO (`BtwStatus` sem os campos públicos)
+   * — nome de fio `status`.
+   */
+  @Remote('status')
+  remoteStatus(sessionId: string): Promise<BtwStatus> {
     return this.api.status(sessionId)
   }
 
-  /** Promoção `f`: cria o subagente fork (F3-04; `btw/disabled` sem porta). */
-  @Remote
-  promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt> {
+  /** Promoção `f` pelo fio — nome de fio `promote` (API pública homônima). */
+  @Remote('promote')
+  remotePromote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt> {
     return this.api.promote(sessionId, exchangeId)
   }
 }

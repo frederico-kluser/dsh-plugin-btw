@@ -66,3 +66,54 @@ provado; nenhuma tarefa é reaberta.
   somente-leitura e canário provando que avisos/logs não têm texto de troca.
   Nenhum teste usa o `~/.dsh` do Mac (`mkdtemp`).
 
+## Adendo de implementação — F4-01 (2026-12-05)
+
+**A decisão acima fica INALTERADA**: `ctx.btw` é a superfície para TUI/CLI e o
+comando de fallback continua **opt-in, desligado por padrão** e documentado como
+degradação que viola o R2. Este adendo só registra como a API pública e o
+fallback foram implementados e provados; nenhuma tarefa é reaberta.
+
+- **API pública (`src/shared/api.ts`, §5.3):**
+  `BtwApi` (`ask`/`list`/`clear`/`promote`/`status`), `BtwAskOptions`
+  (`signal`/`sideHistory`/`clientRequestId`) e `BtwApiStatus` = `BtwStatus` do
+  fio + `apiVersion: 1` + `fallbackCommand`. O nome de fio dos Remotes **não
+  mudou**: como uma classe não pode ter dois `ask`/`list`, o nome TS dos
+  métodos `@Remote` conflitantes virou `remoteList`/`remoteClear`/
+  `remoteStatus`/`remotePromote` com `@Remote('list'|'clear'|'status'|
+  'promote')`; o descritor Typert continua `btw/*` (`lib/typert.*` gerado no
+  Mac). Sem `sessionId`, `status()` devolve `busy: false` e
+  `promotion: 'unavailable'`.
+- **`sideHistory`:** indefinido ⇒ o STORE é dono do fio (fio lido na admissão,
+  troca gravada no anel); definido ⇒ o CHAMADOR é dono (a lista entra no
+  sufixo, nada vai ao anel — provado no caso (c) do teste F4-01).
+- **Fallback (`src/host/fallback-command.ts`):** estados exatamente
+  `disabled` (padrão) → `pending-settle` (antes de `loader.await()`) →
+  `commands-unavailable` | `web-surface` | `name-conflict` | registrado; em
+  `web-surface` e `name-conflict`, UM aviso `[dsh-btw] fallbackCommand
+  ignorado: …`. A detecção é a PRESENÇA de `webApp`/`clientModules`
+  (heurística declarada: o Host não vê serviços do Cliente; um perfil Web cujo
+  cliente do plugin falhou não ativa o fallback, e um perfil custom que monte
+  `clientModules` sem navegador o ativa). **Não existe opção `force`**
+  (RC-27/R22).
+- **R2 provado por design (caso f):** com o fallback LIGADO e sem superfície
+  Web, `CommandRuntime.execute('/btw …')` acrescenta **exatamente**
+  `['command/run','command/done']` ao log do pai — `command/run` SEM `args`
+  (`recordInput: false`, a pergunta não é duplicada) e `command/done.text` com
+  a resposta — porque o `CommandRuntime` grava sempre (RC-14). O caminho
+  público (`ctx.btw.ask`) não grava NADA.
+- **Config (`fallbackCommand`):** `{ enabled: false, name: 'btw',
+  maxResultChars: 4000, showUsage: false }`; `name` casa
+  `/^[a-z][a-z0-9_-]*$/`, `maxResultChars` é inteiro 200..100000 e `showUsage`
+  booleano (validados por `resolveConfig` e pelo schema Cordis da F3-06; a
+  paridade de chaves segue verde).
+- **Tipos para consumidores:** `types/consumer-fixture.ts` tem o bloco
+  `// BEGIN consumer-snippet … // END consumer-snippet` (compilado pelo
+  `typecheck`, nunca executado) e `tsconfig.host.json` passou a incluir
+  `types/**`. A geração de `lib/types/**/*.d.ts` a partir de `src/index.ts`
+  foi **adiada** (escape hatch do PASSO 7b): a emissão de declaração arrasta
+  os tipos internos de `@deepseek-ai/dsh-{agent,llm,session,subagent}`
+  (importados por `src/host/dsh-compat.ts`) e o `vendor/schemastery` (`.mjs`
+  sem declaração), que consumidores externos não instalam; publicar isso
+  quebraria o `import type {} from 'dsh-btw-sidecar'` da F4-05. A limitação
+  fica registrada para a F5-06/F5-07 (que já preveem `lib/types/**` *se* o
+  build os gerar).

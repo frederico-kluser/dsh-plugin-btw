@@ -137,9 +137,12 @@ export interface PromoteComposition {
 /** Subconjunto do `ctx.btw` usado pelos testes (o serviço Cordis real). */
 export interface PromoteServiceLike {
   ask(sessionId: string, question: string, options?: { readonly signal?: AbortSignal }): AsyncIterable<BtwChunk>
-  promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt>
-  status(sessionId: string): Promise<BtwStatus>
-  list(sessionId: string): Promise<BtwExchange[]>
+  /** F4-01: o nome TS do Remote `promote` virou `remotePromote` (a API pública é `promote`). */
+  remotePromote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt>
+  /** F4-01: o nome TS do Remote `status` virou `remoteStatus` (a API pública é `status`). */
+  remoteStatus(sessionId: string): Promise<BtwStatus>
+  /** F4-01: o nome TS do Remote `list` virou `remoteList` (a API pública é `list`). */
+  remoteList(sessionId: string): Promise<BtwExchange[]>
 }
 
 /** Uma ferramenta de fixture do teste (a `write` real vem do `ToolFs`). */
@@ -524,13 +527,13 @@ export async function createPromoteComposition(options: PromoteComposeOptions): 
         return exchange
       },
       promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt> {
-        return service.promote(sessionId, exchangeId)
+        return service.remotePromote(sessionId, exchangeId)
       },
       status(sessionId: string): Promise<BtwStatus> {
-        return service.status(sessionId)
+        return service.remoteStatus(sessionId)
       },
       list(sessionId: string): Promise<BtwExchange[]> {
-        return service.list(sessionId)
+        return service.remoteList(sessionId)
       },
       eventsOf(session: unknown): readonly PromoteSessionEvent[] {
         return eventsOf(session as Parameters<typeof eventsOf>[0]) as readonly PromoteSessionEvent[]
