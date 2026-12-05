@@ -182,6 +182,11 @@ describe('followup-suffix (F3-01/R7/G6)', { skip }, () => {
       // Corpo 1: sem bloco de histórico. Corpo 2: histórico com a troca 1.
       const suffix1 = lastMessageText(side1)
       const suffix2 = lastMessageText(side2)
+      console.log('DEBUG suffix1 idx=', suffix1.indexOf('<previous-side-exchanges>'))
+      console.log('DEBUG suffix1 head=', JSON.stringify(suffix1.slice(0, 160)))
+      console.log('DEBUG msgcounts=', side1.messages?.length, side2.messages?.length)
+      console.log('DEBUG lastmsg1 roles=', JSON.stringify((side1.messages ?? []).map(m => m.role)))
+      console.log('DEBUG store=', JSON.stringify(store.list(sessionId).map(e => ({ id: e.id, q: e.question }))))
       assert.equal(suffix1.includes('<previous-side-exchanges>'), false)
       assert.match(suffix2, /<previous-side-exchanges>/)
       assert.match(suffix2, /<exchange n="1">/)
