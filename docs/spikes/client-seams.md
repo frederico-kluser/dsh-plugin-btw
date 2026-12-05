@@ -36,23 +36,26 @@
   não é vacuoso (E9).
 - **Housekeeping/tripwire limpos**: 0 `pageerror`, 0 `web boot: warning`, 0
   segredos/tokens nos relatórios; boot sem `dsh-btw-sidecar` (home dedicado).
-- Resultado final da execução padrão (Mac mini): `SUMMARY pass=51/51
-  failed=[]` + `client-seams: 51/51 checks; pageErrors=0 bootWarnings=0` (exit 0).
+- Resultado final da execução padrão (Mac mini): `SUMMARY pass=58/58
+  failed=[]` + `client-seams: 58/58 checks; pageErrors=0 bootWarnings=0` (exit 0).
+  Disruptivos (execuções separadas): E3 `SUMMARY pass=19/19 failed=[]` (12 checks
+  da matriz), E8 `pass=7/7 failed=[]` (HMR sem reload) e E12 `pass=5/5
+  failed=[]`; `pnpm run check` verde no Mac (`CHECK_RC=0`).
 
 | Exp. | O que mede | Resultado | Evidência |
 |---|---|---|---|
-| E1 | `/btw Q` + Enter: rascunho/trilha/0 pedidos/marcador | **PASS** | `clearMs=34`; trilha DOM/oferecida `accepting→streaming→done`; `requests 0→0`; `userBubbles=false` |
-| E2 | chip, linha inteira, `/btw` vazio, menu `/`, `__throw`, `__fail` | **PASS** (11 checks) | `clearMs=32/56`; chip=`btw`; `E2-THROW`/`E2-FAIL` em `[role=alert]` com rascunho retido |
+| E1 | `/btw Q` + Enter: rascunho/trilha/0 pedidos/marcador | **PASS** | `clearMs=38`; trilha DOM `idle→accepting→streaming→done` (store `accepting→streaming→done`); `requests 0→0`; `userBubbles=false` |
+| E2 | chip, linha inteira, `/btw` vazio, menu `/`, `__throw`, `__fail` | **PASS** (11 checks) | `clearMs=34/56`; chip=`btw`; `E2-THROW`/`E2-FAIL` em `[role=alert]` com rascunho retido |
 | E3 | matriz `order × rival` (opcional) | **PASS** | 6 combinações, ver §Ordem de fontes |
 | E4 | cartão no hero (sessão em branco) | **PASS** | `cardVisible=true`, `data-btw-session` = sessão em tela; sem workspace: `card=0`, `composer inert` |
 | E5 | (a) cartão cede a pergunta; (b) aprovação; (c) overlay cede | **PASS (a)/(c)**; (b) opcional | (a) `[data-chain-overlay-fallback] display:none`, mesmo estado `done`; (b) **não provocável** com o mock da F0-06; (c) B some, A permanece |
-| E6 | expandido A × B (P1–P6) | **PASS** | ver tabela E6 |
+| E6 | expandido A × B (P1–P6) | **PASS** (inclui P2 com painel visível de B + corpo de A retido, e P3 reload) | ver tabela E6 |
 | E7 | Esc×2 no cartão × no compositor | **PASS** | Stop `1→1` após Esc no cartão; `PARENT-FINISHED`; controle para o turno |
-| E8 | HMR do bundle (opcional) | **PASS** | rebuild muda `__btwSpike.rev` **sem reload** (stat-poll de 500 ms) |
+| E8 | HMR do bundle (opcional) | **PASS** | `rev1 → rev2` **sem reload** em ~1 s de rebuild (stat-poll de 500 ms) |
 | E9 | segurança do Markdown malicioso | **PASS** | canário 0 (sanitizado) × 2 (controle); DOM sem `img`/`script`/`javascript:` |
 | E10 | catálogo/introspecção da instância | **PASS** | ver §Serviços não catalogados |
 | E11 | tripwire de console | **PASS** | 0 `pageerror`, 0 `web boot: warning` em todos os experimentos |
-| E12 | ablação de `dsh.client.inject` (opcional) | **PASS** | plugin **funciona** sem o pacote na lista (a lista é só ordem de chegada de fábrica) |
+| E12 | ablação de `dsh.client.inject` (opcional) | **PASS** | sem `ui-input-trigger` na lista (restam 9) o plugin **funciona**; a lista é só ordem de chegada de fábrica |
 | E13 | indicador "BTW em andamento…" (opcional) | **PASS** | some sob takeover; não ocupa o compositor |
 
 ## Método
@@ -122,8 +125,8 @@ Screenshot: `client-seams-e1-done.png`. **PASS**.
 - (ii) linha inteira inserida de uma vez `/btw Q-E2-line` + Enter ⇒
   `adjudicate` → `matchEnter` ⇒ rascunho **56 ms**, pergunta no cartão;
   `/btw` vazio reabre a última troca (`state=done`) **nos dois caminhos**;
-  o menu `/` lista `btw` (`[data-trigger-menu] [role="option"]`, 78 opções no
-  ambiente — a fonte do spike é a primeira).
+  o menu `/` lista `btw` (`[data-trigger-menu] [role="option"]`, 9–78 opções
+  conforme o catálogo da sessão — a fonte do spike é a primeira).
 - (iii) `/btw __throw` (sem chip) ⇒ `matchEnter` lança `E2-THROW` ⇒ aviso em
   `[role="alert"]` (**seletor do aviso**) e rascunho **intacto**
   (`contenteditable=true`, texto `/btw __throw`) — `adjudication-failed`.
@@ -170,8 +173,8 @@ documentado.**
 
 | Critério | A — `sidebarRight` float | B — `shell.overlay` | Evidência |
 |---|---|---|---|
-| **P1** abre ≤ 1 s | **14–37 ms** | **3–6 ms** | `e6-sidebar-float.png`, `e6-overlay.png` |
-| **P2** sobrevive à troca de sessão sem vazar estado | **PASS** — `key = sessionId`; abrir no B mostra `data-btw-session=B` sem o texto de A; voltar para A mantém o float de A aberto | n/a (escopo `root`; resolve a sessão por `sidebarRight.mounted` e some quando a sessão em tela muda) | `E6 P2` no `spike-report.json` |
+| **P1** abre ≤ 1 s | **38 ms** (14–46 ms entre execuções) | **2–6 ms** | `e6-sidebar-float.png`, `e6-overlay.png` |
+| **P2** sobrevive à troca de sessão sem vazar estado | **PASS** — `key = sessionId`; na sessão B o painel **visível** tem `data-btw-session=B` e nenhum texto de A, e o corpo de A continua **retido montado** (a sidebar-right mantém visitados; o teste lê o visível por `getClientRects()`) | n/a (escopo `root`; resolve a sessão por `sidebarRight.mounted` e some quando a sessão em tela muda) | `E6 P2` no `spike-report.json` |
 | **P3** reload | **fecha** (efêmero por construção) | **some** (estado só em memória) | após reload `[data-btw-expanded]=0` |
 | **P4** não rouba Esc/Enter, sem `role="dialog"`, não impede o Stop | **PASS** — 0 `[role=dialog]` no painel; com A aberto a pergunta foi respondida (radio+Submit) e o **Stop** funcionou (`Esc`×2 no compositor parou o turno) | **PASS** — cede por `pendingInteractions` (não cobre a pergunta, some durante a pendência) | `dialogsInside=0`; `questionGone=true`; `stopped=true` |
 | **P5** usável em 390×844 | **PASS** — 380×262, botão fechar visível | **PASS** — 359×591 em x=15 | `e6-mobile.png` |
@@ -205,10 +208,11 @@ Screenshot: `client-seams-e7-after-card-esc.png`. **PASS.**
 Com a página aberta, o driver reconstrói o pacote
 (`pnpm exec tsdown --config spikes/client/tsdown.config.ts`, `SPIKE_REV=rev2`).
 O host do DSH faz **stat-poll de 500 ms** por linha do grafo e publica
-`rebuilt(id)`; em **< 15 s** `window.__btwSpike.rev` vira `rev2` **sem reload**
-(gatilho mínimo = reconstruir o arquivo do bundle; HMR do cliente **funciona**
-para plugin externo servido por `./client`, sem `pnpm run dev:web` no checkout).
-O driver restaura `pkg/lib/client.js` para `rev1` ao final.
+`rebuilt(id)`; medido: `revBefore=rev1`, `revAfter=rev2`, `hmr=true`,
+`buildMs=991`, **sem reload** (gatilho mínimo = reconstruir o arquivo do bundle;
+HMR do cliente **funciona** para plugin externo servido por `./client`, sem
+`pnpm run dev:web` no checkout). O driver restaura `pkg/lib/client.js` para
+`rev1` ao final.
 
 **PASS.**
 
@@ -233,8 +237,8 @@ Screenshots: `client-seams-e9-sanitized.png`, `client-seams-e9-control.png`.
 `__btwSpike.introspect()` na instância: `rev=rev1`, `flags={sidebar:true,
 overlay:true}`; `has` = `{slots, locale, sessions, inputTriggers, commandUi,
 sidebarRight, sidebarRightTabs, uiSession, remote, shortcuts}` **todos `true`**;
-`services` = `Object.keys(ctx.reflect.props)` (93 nomes, ver
-`spike-report.json`). Os **não catalogados** pelo `cordis_inspect` do cliente
+`services` = `Object.keys(ctx.reflect.props)` (**112 nomes** na última
+execução; varia com a composição — ver `spike-report.json`). Os **não catalogados** pelo `cordis_inspect` do cliente
 (RC-25) que o spike usa: **`inputTriggers`, `sidebarRight`,
 `sidebarRightTabs`, `uiSession`** (e `commandUi`, `remote`, `shortcuts` como
 leitura). Ver §Serviços não catalogados.
@@ -247,8 +251,10 @@ leitura). Ver §Serviços não catalogados.
 ### E12 — ablação de `dsh.client.inject` (opcional)
 
 `SPIKE_ABLATE=@deepseek-ai/dsh-client-ui-input-trigger prepare-home.sh` remove o
-pacote da lista e uma **nova** instância sobe: o plugin carrega e `/btw`
-**funciona** — a lista `dsh.client.inject` é **ordem de chegada de fábricas**
+pacote da lista (`prepare-home: E12 ablação removeu @deepseek-ai/dsh-client-ui-input-trigger
+(restam 9)`) e uma **nova** instância sobe: o plugin carrega e `/btw` **funciona**
+(`btwWorks=true`; `introspect().has` verdadeiro para todos os serviços, inclusive
+`inputTriggers`) — a lista `dsh.client.inject` é **ordem de chegada de fábricas**
 (`WebBootEntry.inject`), não uma dependência de composição: o `ctx.inject([
 'inputTriggers'])` do Cordis resolve o serviço quando ele existe. Regra para
 F2-02: declarar a lista **informativa** e **degradar sem registrar** quando o
@@ -276,6 +282,9 @@ segunda fonte `/`, `order: 0`, claim `rival`):
 | late | ausente | `dsh-btw` | `dsh-btw` | sim (Espaço e Enter) |
 | late | before | `dsh-btw` | `dsh-btw-rival` | sim pelo Espaço; não pelo Enter |
 | late | after | `dsh-btw` | `dsh-btw` | sim (Espaço e Enter) |
+
+Execução: `SUMMARY pass=19/19 failed=[]` / `E3_RC=0` (as 6 combinações
+completas; o `/btw` continua funcionando pela via vencedora em todas).
 
 Conclusões para a F2-03: **`matchSpace` é ordenado por `order`** (a fonte −10
 sempre vence o Espaço, mesmo registrada por último); **`matchEnter` é ordenado
