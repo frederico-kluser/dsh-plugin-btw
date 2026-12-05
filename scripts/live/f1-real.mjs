@@ -640,13 +640,19 @@ function prefixEvidence({ composition, attempts }) {
       ? undefined
       : [...pairs].slice(0, allRecords.indexOf(idleAttempt.wireRecord)).reverse().find(pair => pair.service.purpose === 'parent')
     const followPairs = followAttempts.map(attempt => pairs.find(pair => pair.service === attempt.wireRecord)).filter(Boolean)
+    const followMismatches = followPairs.length < 2
+      ? []
+      : followPairs.slice(1).map(pair => ({
+          mismatch: prefixMismatch(followPairs[0].proxy.messageHashes.slice(0, -1), pair.proxy.messageHashes.slice(0, -1)),
+          referenceMessages: followPairs[0].proxy.messageCount,
+          candidateMessages: pair.proxy.messageCount,
+        }))
     wire = {
       parentVsSide: parentPair !== undefined && idlePair !== undefined
         ? prefixEquals(parentPair.proxy.messageHashes, idlePair.proxy.messageHashes)
         : null,
-      followUpPrefix: followPairs.length === 0
-        ? null
-        : followPairs.slice(1).every(pair => prefixEquals(followPairs[0].proxy.messageHashes, pair.proxy.messageHashes, true)),
+      followUpPrefix: followPairs.length < 2 ? null : followMismatches.every(entry => entry.mismatch === -1),
+      followMismatches,
       systemAtPosition0: parentPair === undefined ? null : parentPair.proxy.messageRoles?.[0] === 'system',
       pinned: proxy.stats.pinned,
       requests: proxy.stats.requests,
