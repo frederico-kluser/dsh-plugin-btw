@@ -95,6 +95,20 @@ function inertRequire() {
 }
 
 /**
+ * Emula o `document` do shell para o bundle poder carregar fora do navegador.
+ *
+ * O build resolve a condição `browser` e `decode-named-character-reference`
+ * usa `document.createElement('i')` no nível do módulo (decodificador DOM,
+ * mesma semântica, bundle menor). O shell real sempre tem `document`; este
+ * harness (Node) precisa do mínimo para a avaliação dos módulos.
+ * @returns {{ createElement: () => { innerHTML: string, textContent: string } }}
+ *   um `document` mínimo.
+ */
+function documentStub() {
+  return { createElement: () => ({ innerHTML: '', textContent: '' }) }
+}
+
+/**
  * Executa o bundle num `window` falso e devolve o que o loader recebeu.
  * @param {string} source - conteúdo de `lib/client.cjs`.
  * @returns {{ id: string, factory: Function }} o spec capturado.
@@ -170,6 +184,7 @@ function checkText(source, file) {
  * Ponto de entrada do contrato.
  */
 function main() {
+  if (globalThis.document === undefined) globalThis.document = documentStub()
   const file = fileFromArgs(process.argv.slice(2))
   if (!existsSync(file)) {
     fail(`artefato ausente: ${file}`, 'rode "pnpm run build" antes de "pnpm run check:client-bundle"')
