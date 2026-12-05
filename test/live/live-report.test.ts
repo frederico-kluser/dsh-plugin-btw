@@ -82,8 +82,8 @@ function rawFixture(overrides: Record<string, unknown> = {}) {
   }
 }
 
-/** A valid report built from the fixtures. */
-function reportFixture(overrides: Record<string, unknown> = {}) {
+/** A valid report built from the fixtures (loosely typed for the assertions). */
+function reportFixture(overrides: Record<string, unknown> = {}): Record<string, any> {
   return buildReport({
     summary: summaryFixture(),
     raw: rawFixture(),
@@ -95,7 +95,7 @@ function reportFixture(overrides: Record<string, unknown> = {}) {
     exit: EXIT.OK,
     result: 'pass',
     ...overrides,
-  })
+  }) as Record<string, any>
 }
 
 describe('live-report · schema fechado dsh-btw-live/1', () => {
@@ -130,7 +130,7 @@ describe('live-report · schema fechado dsh-btw-live/1', () => {
         ceilingUsd: 0.3,
         exit: EXIT.OK,
         result: 'pass',
-      })
+      }) as Record<string, any>
       assert.equal(validateReport(report), true)
       assert.equal(report.mode, 'dry')
       assert.equal(report.scenariosRun, report.scenarios.length)
