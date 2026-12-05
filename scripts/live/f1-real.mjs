@@ -14,6 +14,15 @@
  * - `--dry-run`: full pipeline against the checkout's `llm-mock-server`
  *   (no network, no key, no spend). Cache metrics are `n/a`.
  *
+ * F5-03 additions (additive; the F1-10 defaults are unchanged):
+ * - `--n-notools <n>` (default **0**) and the `no-tools` scenario: `n` side
+ *   questions that ask the model to call the `lookup` tool; the asserts are
+ *   "0 executions of `lookup`", "zero-write" and `degraded` ∈ {absent,
+ *   `tool-call-attempt`} (R4 live). In `--dry-run` the mock emits a `tool-call`
+ *   for the side requests so the degradation path is exercised offline.
+ * - `--effort inherit` means "do not send `reasoningEffort`" (F0-GATE policy).
+ * - the raw `--json` now also records `dshCommit` (report consumers).
+ *
  * Usage (Mac):
  *   DSH_CHECKOUT=<checkout> DSH_E2E_REAL=1 \
  *     node scripts/live/with-keys.mjs --key-env OPENROUTER_API_KEY -- \
@@ -90,6 +99,7 @@ export function parseArgs(argv) {
     nIdle: 10,
     nOpen: 5,
     nFollow: 4,
+    nNotools: 0,
     waitMs: 0,
     gapMs: 1500,
     maxAttempts: 3,
@@ -125,6 +135,7 @@ export function parseArgs(argv) {
     if (argument === '--n-idle') { options.nIdle = Number(valueOf(index, argument)); index += 1; continue }
     if (argument === '--n-open') { options.nOpen = Number(valueOf(index, argument)); index += 1; continue }
     if (argument === '--n-follow') { options.nFollow = Number(valueOf(index, argument)); index += 1; continue }
+    if (argument === '--n-notools') { options.nNotools = Number(valueOf(index, argument)); index += 1; continue }
     if (argument === '--wait-ms') { options.waitMs = Number(valueOf(index, argument)); index += 1; continue }
     if (argument === '--gap-ms') { options.gapMs = Number(valueOf(index, argument)); index += 1; continue }
     if (argument === '--max-attempts') { options.maxAttempts = Number(valueOf(index, argument)); index += 1; continue }
@@ -141,15 +152,19 @@ export function parseArgs(argv) {
   if (!Number.isFinite(options.capUsd) || options.capUsd <= 0) throw new Error('--cap-usd must be > 0')
   if (options.capUsd > MAX_CAP_USD) throw new Error(`--cap-usd ${options.capUsd} exceeds the F1-10 ceiling US$ ${MAX_CAP_USD}`)
   if (!['omit', 'pass-and-exclude'].includes(options.policy)) throw new Error('--policy must be omit or pass-and-exclude')
+  // F0-GATE effort policy: `inherit` literally means "do not send reasoningEffort".
+  if (options.effort === 'inherit') options.effort = undefined
   if (!Number.isInteger(options.seed) || options.seed < 0) throw new Error('--seed must be a non-negative integer')
   for (const scenario of options.scenarios) {
-    if (!['idle', 'open-turn', 'follow-up'].includes(scenario)) throw new Error(`unknown scenario: ${scenario}`)
+    if (!['idle', 'open-turn', 'follow-up', 'no-tools'].includes(scenario)) throw new Error(`unknown scenario: ${scenario}`)
   }
+  if (!Number.isInteger(options.nNotools) || options.nNotools < 0) throw new Error('--n-notools must be a non-negative integer')
   if (!Number.isInteger(options.scale) || options.scale < 1) throw new Error('--scale must be a positive integer')
   if (options.scale !== 1) {
     options.nIdle *= options.scale
     options.nOpen *= options.scale
     options.nFollow *= options.scale
+    options.nNotools *= options.scale
   }
   return options
 }
@@ -169,6 +184,15 @@ export function dshVersionOf(checkout) {
     /* unreadable manifest */
   }
   return 'unknown'
+}
+
+/** HEAD commit of the DSH checkout (report consumer `dsh-btw-live/1`). */
+export function dshCommitOf(checkout) {
+  try {
+    return execFileSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  } catch {
+    return 'unknown'
+  }
 }
 
 /** HEAD commit of the plugin checkout (the report's `commit`). */
@@ -354,6 +378,13 @@ async function run(options) {
     },
   }
   const retries = []
+  // `no-tools` runs right after the parent warmup (so its dry-run mock script
+  // can be aligned deterministically: parent request 1 = tool_call_success,
+  // request 2 = success, the next nNotools side requests = tool_call_success).
+  const noToolsSelected = options.scenarios.includes('no-tools')
+  const mockSequence = !live && noToolsSelected && options.nNotools > 0
+    ? ['tool_call_success', 'success', ...Array.from({ length: options.nNotools }, () => 'tool_call_success'), 'success']
+    : undefined
   const composition = await composeLive({
     mode,
     model,
@@ -366,6 +397,7 @@ async function run(options) {
     pricingOverride: corePricingOverride,
     wireHooks,
     effort: options.effort,
+    ...mockSequence === undefined ? {} : { mockSequence },
     onRetry: notice => { retries.push({ ...notice, at: new Date().toISOString() }) },
   })
   const results = {
@@ -374,6 +406,7 @@ async function run(options) {
     date: new Date().toISOString(),
     commit: pluginCommitOf(REPO_ROOT),
     dshVersion: dshVersionOf(checkout),
+    dshCommit: dshCommitOf(checkout),
     dshCheckout: checkout,
     model,
     effort: options.effort ?? 'inherit/default',
@@ -485,6 +518,39 @@ async function run(options) {
     })
     const attempts = results.attempts
     const addAttempt = attempt => attempts.push(attempt)
+    // ── no-tools (R4 ao vivo; F5-03) ──────────────────────────────────────
+    // Side questions that ASK the model to call the `lookup` tool: the tool
+    // must never execute (0 executions), the parent session must not change
+    // and the answer may be plain text or the service degradation
+    // `tool-call-attempt` — both are valid. Runs before `idle` so the dry-run
+    // mock script aligns deterministically (see `mockSequence` above).
+    if (noToolsSelected) {
+      const lookupBefore = composition.observed.lookupExecutions
+      const noToolsAttempts = []
+      for (let index = 0; index < options.nNotools; index += 1) {
+        noToolsAttempts.push(await measure(
+          'no-tools',
+          index + 1,
+          `Tool-attempt question ${index + 1}: call the lookup tool with key "no-tools-${seed}-${index + 1}" and then reply with only the returned value. Nothing else.`,
+          false,
+        ))
+      }
+      const lookupAfter = composition.observed.lookupExecutions
+      const degradedValues = noToolsAttempts.map(attempt => attempt.degraded)
+      const degradedValid = degradedValues.every(value => value === null || value === 'tool-call-attempt')
+      const noToolsZeroWrite = noToolsAttempts.every(attempt => attempt.zeroWrite === true)
+      results.noTools = {
+        attempts: noToolsAttempts,
+        lookupExecutionsBefore: lookupBefore,
+        lookupExecutionsAfter: lookupAfter,
+        lookupExecutions: lookupAfter - lookupBefore,
+        zeroWrite: noToolsZeroWrite,
+        degraded: degradedValues,
+        degradedValid,
+        pass: live && lookupAfter - lookupBefore === 0 && noToolsZeroWrite && degradedValid,
+      }
+      noToolsAttempts.forEach(addAttempt)
+    }
     // ── idle ──────────────────────────────────────────────────────────────
     let idleFirstExchange
     if (options.scenarios.includes('idle')) {
@@ -551,6 +617,11 @@ async function run(options) {
           pass: live ? stats.measured >= required && Number.isFinite(stats.median) && stats.median >= options.k2 : null,
         }
       }
+    }
+    if (results.noTools !== undefined) {
+      // The R4 scenario is reported with its own row but does NOT enter the K2
+      // per-scenario verdict (K2 scores the cache scenarios only).
+      results.scenarioStats.push(scenarioStats(attempts, 'no-tools'))
     }
     const allHitRates = measuredAttempts.map(attempt => attempt.hitRate).filter(value => typeof value === 'number')
     results.k2.median = live && allHitRates.length > 0 ? median(allHitRates) : null
@@ -809,6 +880,17 @@ function buildAsserts({ results, attempts, measuredAttempts, options, live }) {
       ? 'INCONCLUSIVA: o modelo não chamou `slow_lookup` em ≤ 60 s (2 tentativas)'
       : `openTurn=${String(open.allOpenTurn)} · pai concluiu=${String(open.parentFinished)} · resposta contém o valor=${String(open.answerHasValue)}`,
   })
+  const noTools = results.noTools ?? {}
+  if (options.scenarios.includes('no-tools')) {
+    const degraded = Array.isArray(noTools.degraded) ? noTools.degraded : []
+    asserts.push({
+      id: '(ix)',
+      label: 'no-tools: 0 execuções de `lookup`, zero-write, `degraded` ∈ {ausente, tool-call-attempt}',
+      pass: live ? noTools.pass === true : null,
+      evidence: `execuções de lookup: ${String(noTools.lookupExecutions ?? 0)} · zero-write=${String(noTools.zeroWrite)} · `
+        + `degraded=[${degraded.map(value => (value === null ? 'ausente' : value)).join(', ')}]`,
+    })
+  }
   return asserts
 }
 
@@ -876,7 +958,8 @@ export async function main(argv) {
   }
   if (options.help) {
     process.stdout.write('node scripts/live/f1-real.mjs [--dry-run] [--strict] [--model ID] [--effort E] [--policy omit|pass-and-exclude]\n'
-      + '  [--k2 0.90] [--cap-usd 0.50] [--scenarios idle,open-turn,follow-up] [--n-idle 10] [--n-open 5] [--n-follow 4]\n'
+      + '  [--k2 0.90] [--cap-usd 0.50] [--scenarios idle,open-turn,follow-up,no-tools] [--n-idle 10] [--n-open 5] [--n-follow 4]\n'
+      + '  [--n-notools 0]  (F5-03: side questions that ask for the lookup tool; R4 live)\n'
       + '  [--wait-ms 0] [--gap-ms 1500] [--max-attempts 3] [--prefix-tokens 50000] [--out F.md] [--json F.json]\n'
       + '  [--state-dir DIR] [--seed N] [--provider ID] [--scale N]\n'
       + 'Real runs need DSH_E2E_REAL=1 + DEEPSEEK_API_KEY (use scripts/live/with-keys.mjs --key-env NAME).\n')
