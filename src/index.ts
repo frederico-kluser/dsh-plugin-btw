@@ -85,8 +85,8 @@ function logLine(ctx: Context, line: string): void {
  * `static inject` lista só os 2 serviços essenciais (RC-15): eles garantem a
  * ORDEM de carga; drift de FORMA é tratado pelo `dsh-compat` em modo
  * `degraded`, e `sessions`/`subagents`/`sessionLogDeepSeek` são lidos sob
- * demanda. `typertGateway` NUNCA é injetado (o Gateway descobre o serviço pelo
- * binding `typertRemote`).
+ * demanda. Nenhum serviço do gateway é injetado: ele descobre este serviço pelo
+ * binding `typertRemote` que `TypertRemoteService` publica sozinho.
  */
 export class BtwSidecarService extends TypertRemoteService {
   static inject = ['llm', 'agents']
