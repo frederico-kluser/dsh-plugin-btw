@@ -92,6 +92,24 @@ const SECRET_RULES = [
 const MACHINE_PATH = /\/(?:Volumes|Users|home)\//u
 
 /**
+ * Normaliza um URL de remote git para comparação (C5): remove um `git+` inicial,
+ * as barras finais e o sufixo `.git`. O checkout do CI (actions/checkout) deixa o
+ * `origin` SEM `.git` (`https://github.com/owner/repo`), enquanto o `remote` do
+ * mantenedor costuma terminar em `.git` — o `repository.url` do manifesto é o
+ * MESMO repositório nos dois formatos. O resto do URL (owner/repo, maiúsculas e
+ * minúsculas) continua sendo comparado caractere a caractere.
+ * @param {string} value - URL do `origin` ou `repository.url`.
+ * @returns {string} a forma canônica para comparação.
+ */
+export function normalizeGitUrl(value) {
+  return String(value)
+    .trim()
+    .replace(/^git\+/u, '')
+    .replace(/\/+$/u, '')
+    .replace(/\.git$/u, '')
+}
+
+/**
  * Converte uma entrada de `files` em RegExp (`*` não cruza `/`, `**` cruza).
  * @param {string} entry entrada do allowlist.
  * @returns {RegExp} regex ancorada.
@@ -277,7 +295,7 @@ export function validate({
     }
   }
   if (repository !== null) {
-    if (pkg.repository?.url !== repository) {
+    if (normalizeGitUrl(pkg.repository?.url) !== normalizeGitUrl(repository)) {
       problems.push(problem(`repository.url "${String(pkg.repository?.url)}" != origin "${repository}"`, 'igualar repository.url ao git remote (inclusive maiúsculas/minúsculas)'))
     }
   }
@@ -582,6 +600,24 @@ const CASES = []
       return input
     },
     expect: [/repository\.url/],
+  })
+  CASES.push({
+    name: 'origin sem sufixo .git é o mesmo repositório (checkout do CI)',
+    mutate: () => {
+      const input = base()
+      input.repository = 'git+https://github.com/frederico-kluser/dsh-plugin-btw'
+      return input
+    },
+    expect: [],
+  })
+  CASES.push({
+    name: 'origin com barra final e sem .git continua equivalente',
+    mutate: () => {
+      const input = base()
+      input.repository = 'https://github.com/frederico-kluser/dsh-plugin-btw/'
+      return input
+    },
+    expect: [],
   })
   CASES.push({
     name: 'dependência github:',
