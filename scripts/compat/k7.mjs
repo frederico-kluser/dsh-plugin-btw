@@ -43,8 +43,14 @@ function clientState(matrix, entry) {
   const result = readResult(matrix, entry.tag)
   if (result === undefined) return { label: 'n/d', ok: false }
   const s5 = result.suites?.S5
-  if (entry.clientSupported === true && s5?.status === 'pass') return { label: `${entry.tag} ✔ (cliente)`, ok: true }
-  if (s5?.status === 'pass') return { label: `${entry.tag} ✔ (estrutural; renderização não verificada)`, ok: true }
+  if (entry.clientSupported === true) {
+    return s5?.status === 'pass'
+      ? { label: `${entry.tag} ✔ (cliente)`, ok: true }
+      : { label: `${entry.tag}: cliente ✘ (S5 ${s5?.status ?? 'n/d'})`, ok: false }
+  }
+  // clientSupported !== true: Host-only. A causa pode ser o próprio S5 (vermelho)
+  // ou os fatos estáticos do cliente (React 18 / ui-slots sem dsh.client), que o
+  // S5 estrutural não enxerga — o `clientCause` do results/<tag>.json carrega isso.
   const cause = result.clientCause ?? s5?.note ?? 'cliente incompatível'
   return { label: `${entry.tag}: Host-only (${String(cause).replace(/\s+/gu, ' ').slice(0, 160)})`, ok: false }
 }
