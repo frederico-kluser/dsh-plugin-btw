@@ -35,7 +35,8 @@ import { diffWorld, snapshotWorld } from '../helpers/diff-session.ts'
 import { wireBody } from '../helpers/wire-diff.ts'
 import { asDone, assertGrammar, collect } from './support/grammar.ts'
 import {
-  assertZeroWrite, installStreamRecorder, mountCore, sessionIds, typesWithPrefix, type StreamRecorder,
+  assertZeroWrite, installStreamRecorder, mountCore, sessionIds, typesWithPrefix, waitForRequestCount,
+  type StreamRecorder,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -108,6 +109,7 @@ async function worldWithParentTurn(mockSequence: readonly MockLlmBehavior[], opt
     const recorder = installStreamRecorder(composition.ctx)
     const parent = await composition.createParent('b-parent')
     await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
+    await waitForRequestCount(composition, 2, 'turno de ferramenta do pai')
     return { composition, recorder, sessionId: String(parent.session.id), parentSession: parent.session }
   } catch (error) {
     await composition.close().catch(() => {})

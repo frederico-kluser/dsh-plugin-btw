@@ -35,7 +35,8 @@ import {
   asAccepted, asDone, assertGrammar, collect,
 } from './support/grammar.ts'
 import {
-  assertZeroWrite, installStreamRecorder, lastWireText, mountCore, type StreamRecorder,
+  assertZeroWrite, installStreamRecorder, lastWireText, mountCore, waitForRequestCount,
+  type StreamRecorder,
 } from './support/world.ts'
 
 const skipWorld = dshSkip()
@@ -111,8 +112,10 @@ async function runParityCell(t: TestContext, cell: ParityCell): Promise<ParityRu
     const recorder = installStreamRecorder(composition.ctx)
     const parent = await composition.createParent(`a-${cell.model}-${cell.policy}-${String(cell.toolAdded)}-${cell.framing}`)
     await composition.send(parent, 'use a ferramenta lookup para a cor de deploy')
+    await waitForRequestCount(composition, 2, 'turno 1 do pai (2 pedidos)')
     if (cell.toolAdded) composition.registerTool(lateTool())
     await composition.send(parent, 'e agora?')
+    await waitForRequestCount(composition, 3, 'turno 2 do pai (3.º pedido)')
     const before = await snapshotWorld(composition, parent.session)
     const core = await mountCore(composition, {
       sessionIdPolicy: cell.policy,
