@@ -108,11 +108,66 @@ function btwNamespaceOf(ctx: unknown): BtwRemoteApi | undefined {
   return candidate as unknown as BtwRemoteApi
 }
 
+/** Snapshot mínimo do catálogo `sessions.list` (campos usados pela UI). */
+interface SessionListSnapshotLike {
+  readonly ids: readonly string[]
+  readonly phase: string
+  /** `SessionSummary` por id — `retainedBy.mainView` diz quem está em tela. */
+  readonly byId?: unknown
+}
+
+/** Catálogo observável de sessões (`sessions.list`). */
+interface SessionListLike {
+  getSnapshot(): SessionListSnapshotLike
+  subscribe(listener: () => void): () => void
+}
+
 /** `true` quando o `sessions.list` tem a forma observável esperada. */
-function isUsableList(value: unknown): value is { getSnapshot(): { readonly ids: readonly string[]; readonly phase: string }; subscribe(l: () => void): () => void } {
+function isUsableList(value: unknown): value is SessionListLike {
   if (!isObjectLike(value)) return false
   const record = value as Record<string, unknown>
   return typeof record['getSnapshot'] === 'function' && typeof record['subscribe'] === 'function'
+}
+
+/** `true` quando os dois conjuntos têm exatamente os mesmos ids. */
+function sameIds(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
+  if (left.size !== right.size) return false
+  for (const id of left) {
+    if (!right.has(id)) return false
+  }
+  return true
+}
+
+/**
+ * Deriva o conjunto observável de sessões NA TELA PRINCIPAL do catálogo
+ * `sessions.list` (F2-06): `byId[id].retainedBy.mainView > 0`, o mesmo critério
+ * do `ui-open-in-app`. O snapshot é memoizado por conteúdo (o consumidor pode
+ * usá-lo como snapshot de `useSyncExternalStore` sem re-render infinito).
+ * @param list - catálogo observável de sessões (já validado).
+ * @returns o observável de ids em tela.
+ */
+function createOnScreenObservable(list: SessionListLike): BtwObservable<ReadonlySet<string>> {
+  let cached: ReadonlySet<string> = new Set<string>()
+  return {
+    getSnapshot(): ReadonlySet<string> {
+      const snapshot = list.getSnapshot()
+      const byId = snapshot.byId
+      const next = new Set<string>()
+      if (isObjectLike(byId)) {
+        for (const [sessionId, row] of Object.entries(byId)) {
+          if (!isObjectLike(row)) continue
+          const retainedBy = row['retainedBy']
+          const mainView = isObjectLike(retainedBy) ? retainedBy['mainView'] : undefined
+          if (typeof mainView === 'number' && mainView > 0) next.add(sessionId)
+        }
+      }
+      if (!sameIds(cached, next)) cached = next
+      return cached
+    },
+    subscribe(listener: () => void): () => void {
+      return list.subscribe(listener)
+    },
+  }
 }
 
 /** `true` quando o serviço-base está entre os nomes quebrados do probe. */
@@ -214,7 +269,11 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
       const t = services.locale.bind(NS)
       if (typeof t !== 'function') throw new Error('bind inválido')
 
-      // 2. Stores por sessão + Remote `btw` montado.
+      // 2. Catálogo de sessões, stores por sessão e Remote `btw` montado.
+      const sessions = services.sessions
+      const list = sessions.list
+      // F2-06: política de saída de tela (só sessões com `mainView > 0`).
+      const onScreen = isUsableList(list) ? createOnScreenObservable(list) : undefined
       const btw = btwNamespaceOf(scope)
       if (btw === undefined) throw new Error('remote.btw ausente')
       const stores = new BtwStores({
@@ -224,11 +283,11 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
         ...(options.ackTimeoutMs === undefined ? {} : { ackTimeoutMs: options.ackTimeoutMs }),
         timers,
         warn: (line) => { warn(line) },
+        ...(onScreen === undefined ? {} : { onScreen }),
       })
       undo.push(() => { stores.disposeAll() })
 
       // 3. Fonte `/btw` (duplicata de nome lança).
-      const sessions = services.sessions
       const subagentAddress = sessions.subagentAddress
       const isSubagent = (id: string): boolean => {
         if (typeof subagentAddress !== 'function') return false
@@ -259,7 +318,6 @@ export async function mountBtw(ctx: unknown, contribution: unknown, options: Mou
         faces.set(sessionId, face)
         return face
       }
-      const list = sessions.list
       if (isUsableList(list)) {
         const readyList = list
         const sync = (): void => {
