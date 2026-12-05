@@ -134,7 +134,9 @@ describe('followup-ring (F3-01/R7)', { skip }, () => {
       const sides = bodies.filter(isSideBody)
       assert.equal(sides.length, 21, `corpos laterais: ${sides.length}`)
       const lastSuffix = lastMessageText(sides[20] as WireBody)
-      assert.match(lastSuffix, /<previous-side-exchanges>\n<exchange n="20">/)
+      // O bloco mantém as trocas MAIS NOVAS (n absoluto): n=20 é a última.
+      assert.match(lastSuffix, /<previous-side-exchanges>\n<exchange n="\d+">/)
+      assert.match(lastSuffix, /<exchange n="20">/)
       // (c) orçamento de 24.000 chars: só as mais novas cabem; a 1.ª não aparece.
       assert.match(lastSuffix, /pergunta-20/)
       assert.equal(lastSuffix.includes('pergunta-01'), false, 'a troca mais antiga deveria sair primeiro')

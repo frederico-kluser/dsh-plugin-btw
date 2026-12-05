@@ -436,6 +436,9 @@ export class BtwCore {
   async *ask(sessionId: string, question: string, options: AskOptions = {}): AsyncGenerator<BtwChunk, void, void> {
     const task = activeTask()
     let release: (() => void) | undefined
+    /** F3-01: o STORE é dono do fio (sem `sideHistory` do chamador). */
+    let ownsThread = false
+    let threadExchangeId: string | undefined
     try {
       // F3-01: hidratação da persistência (`private-jsonl`) ANTES da admissão.
       await this.#thread?.ready
@@ -502,15 +505,12 @@ export class BtwCore {
       let watchdog: Watchdog | undefined
       let detachAbort: (() => void) | undefined
       let released = false
-      /** F3-01: o STORE é dono do fio (sem `sideHistory` do chamador). */
-      let ownsThread = false
       release = (): void => {
         if (released) return
         released = true
         detachAbort?.()
         detachAbort = undefined
         watchdog?.disarm()
-        if (ownsThread) this.#thread?.abandon(sessionId, exchangeId)
         slot.release()
         this.#tasks.delete(task)
         task.resolve()
@@ -519,6 +519,7 @@ export class BtwCore {
       // dono do fio — a janela é lida aqui (admissão síncrona, depois do await
       // de `ready`) e a época é fixada; o `ask` em voo não a repõe após `clear`.
       ownsThread = options.sideHistory === undefined
+      threadExchangeId = exchangeId
       const sideHistory = options.sideHistory ?? this.#thread?.snapshot(sessionId) ?? []
       if (ownsThread) this.#thread?.begin(sessionId, exchangeId)
 
@@ -648,6 +649,11 @@ export class BtwCore {
       this.#warn(`[dsh-btw] internal error: ${oneLine(messageOf(error), 160)}`)
       yield errorChunk('btw/internal', oneLine(messageOf(error)))
     } finally {
+      // F3-01: o `abandon` fica no `finally` (e NÃO no `release`, que dispara
+      // no abort interno do controller para tool-call/orçamento): num sucesso
+      // degradado o `commit` já aconteceu e o `abandon` é no-op; em erro,
+      // aborto ou consumidor que chama `return()` cedo o pendente é descartado.
+      if (ownsThread && threadExchangeId !== undefined) this.#thread?.abandon(sessionId, threadExchangeId)
       release?.()
     }
   }
