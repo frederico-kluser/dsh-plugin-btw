@@ -16,7 +16,12 @@
  *   `messageCount` nas duas; o prefixo de `messageShas` é idêntico e o último
  *   difere; `toolsSha` das duas = o do pai; `hasSessionId` conforme o ADR-04;
  * - **fu5** R2: `sha256` do JSONL do pai idêntico ao `S0`, 0 ocorrências de
- *   QUALQUER token `E2E_Q_*` da fase, mesma contagem de sessões e 0 `command/*`.
+ *   QUALQUER token `E2E_Q_*` da fase, mesma contagem de sessões e 0 `command/*`;
+ * - **fu7** ponteiro, com cliques SIMPLES (sem o `clickWhenStable`, que foca
+ *   antes de clicar): o foco num botão não move o cartão e o 1.º clique vindo
+ *   do compositor acerta o botão; a dica de teclas fica escondida no campo de
+ *   follow-up e aparece com foco de teclado num botão; o limpar arma no 1.º
+ *   clique e limpa as 2 trocas com o 2.º clique no MESMO ponto da tela.
  *
  * @module suite/phases/followup
  */
@@ -37,7 +42,8 @@ import {
   waitChatContains,
   waitFor,
 } from '../../lib/btw-page.mjs'
-import { answerText, expandReasoning } from '../../lib/suite-page.mjs'
+import { englishText } from '../../lib/btw-locale.mjs'
+import { answerText, expandReasoning, liveText } from '../../lib/suite-page.mjs'
 import { SEL } from '../../lib/btw-sel.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -185,5 +191,71 @@ export default async function run(h) {
 
   await expandReasoning(page).catch(() => {})
   await h.shot('01-followup')
+
+  // --- fu7: o cartão não muda de lugar sob o ponteiro -------------------
+  // Encaixado sobre o compositor, o cartão cresce para CIMA: uma linha que
+  // surgisse no foco movia os botões entre o mousedown e o mouseup.
+  h.trace('followup:fu7 ponteiro')
+  const composer = page.locator('[data-composer-input]').first()
+  const cardBox = () => page.locator(SEL.card).first().boundingBox()
+  const hintVisibility = () => page.evaluate(() => {
+    const hint = document.querySelector('[data-testid="btw-keys-hint"]')
+    return hint === null ? null : getComputedStyle(hint).visibility
+  })
+  const sameBox = (a, b) => a !== null && b !== null && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.height - b.height) < 0.5
+  await composer.focus()
+  const boxBefore = await cardBox()
+  await page.locator(SEL.tid('btw-copy')).first().focus()
+  const boxFocused = await cardBox()
+  await composer.focus()
+  const liveBefore = await liveText(page)
+  await page.locator(SEL.tid('btw-copy')).first().click()
+  const announced = await waitFor(async () => {
+    const live = (await liveText(page)).trim()
+    return live !== '' && live !== liveBefore.trim()
+  }, 5000, 100)
+  h.check(
+    'followup/fu7a: foco num botão não move o cartão e o 1.º clique vindo do compositor acerta o botão',
+    sameBox(boxBefore, boxFocused) && announced !== false,
+    `antes=${JSON.stringify(boxBefore)} foco=${JSON.stringify(boxFocused)} cliqueAcertou=${announced !== false}`,
+  )
+
+  // Base nova: o aviso da cópia acima da barra já mudou a altura (esperado).
+  const followField = page.locator(SEL.tid('btw-followup')).first()
+  const boxBeforeField = await cardBox()
+  await followField.click()
+  const hintInField = await hintVisibility()
+  const boxInField = await cardBox()
+  await page.keyboard.press('Shift+Tab')
+  const hintOnButton = await hintVisibility()
+  const boxOnButton = await cardBox()
+  const activeInCard = await page.evaluate(() => document.activeElement?.closest('[data-btw-card]') != null
+    && document.activeElement?.tagName === 'BUTTON')
+  h.check(
+    'followup/fu7b: dica de teclas escondida no campo de follow-up e visível com foco de teclado num botão, sem mover o cartão',
+    hintInField === 'hidden' && hintOnButton === 'visible' && activeInCard && sameBox(boxBeforeField, boxInField) && sameBox(boxBeforeField, boxOnButton),
+    `campo=${hintInField} botão=${hintOnButton} focoNoCartão=${activeInCard} caixas=${JSON.stringify([boxBeforeField, boxInField, boxOnButton])}`,
+  )
+
+  await composer.focus()
+  const clearBox = await page.locator(SEL.tid('btw-clear')).first().boundingBox()
+  let armed = false
+  let rowsWhenArmed = -1
+  let cleared = false
+  if (clearBox !== null) {
+    const x = clearBox.x + clearBox.width / 2
+    const y = clearBox.y + clearBox.height / 2
+    const confirm = englishText('btw.confirm.clear').replace('{n}', '2')
+    await page.mouse.click(x, y)
+    armed = (await waitFor(async () => (await liveText(page)).includes(confirm), 5000, 100)) !== false
+    rowsWhenArmed = await page.locator(SEL.tid('btw-thread-row')).count()
+    await page.mouse.click(x, y)
+    cleared = (await waitFor(async () => (await page.locator(SEL.tid('btw-thread-row')).count()) === 0, 8000, 100)) !== false
+  }
+  h.check(
+    'followup/fu7c: limpar pelo mouse — o 1.º clique arma e o 2.º, no MESMO ponto, limpa as 2 trocas',
+    armed && rowsWhenArmed === 2 && cleared,
+    `armou=${armed} linhasArmado=${rowsWhenArmed} limpou=${cleared}`,
+  )
   h.check('followup/tripwire: sem pageErrors nem bootWarnings', tripwire.ok(), tripwire.detail())
 }

@@ -19,6 +19,14 @@ import {
 } from './render-card.ts'
 import type { FactoryRecord } from './render-card.ts'
 
+/**
+ * Elementos que uma string do modelo/usuário NUNCA pode virar no cartão. Os
+ * glifos do próprio plugin (`svg[data-btw-glyph]`, desenhados em
+ * `src/client/icons.tsx`) são cromagem constante — iguais com texto benigno ou
+ * hostil — e ficam fora; qualquer outro `svg` continua contando.
+ */
+const DANGEROUS_ELEMENTS = 'script,iframe,img,svg:not([data-btw-glyph]),object,embed'
+
 /** Payloads mais perigosos de ≤ 120 chars (todos do corpus ampliado). */
 export const CARDS_MOST_DANGEROUS: readonly string[] = Object.freeze([
   '<script>alert(1)</script>',
@@ -94,7 +102,9 @@ export async function renderCardPayloads(
       else check(recorded.props.text, 'texto inteiro')
     } else {
       const root = mounted.container.querySelector('[data-btw-card]') ?? mounted.container
-      const dangerous = root.querySelectorAll('script,iframe,img,svg,object,embed')
+      // Os glifos do próprio cartão (`svg[data-btw-glyph]`, ícones dos botões) são
+      // cromagem constante do plugin, nunca derivada do texto: ficam fora da contagem.
+      const dangerous = root.querySelectorAll(DANGEROUS_ELEMENTS)
       let events = 0
       for (const element of [root, ...root.querySelectorAll('*')]) {
         for (const attribute of (element as Element).attributes) {
@@ -193,7 +203,7 @@ export async function renderStructuralInvariant(
   }
   const questionText = container.querySelector('[data-testid="btw-question"]')?.textContent ?? ''
   const errorText = container.querySelector('[data-testid="btw-error"]')?.textContent ?? ''
-  const rawHtmlElements = container.querySelectorAll('img,script,iframe,svg,object,embed').length
+  const rawHtmlElements = container.querySelectorAll(DANGEROUS_ELEMENTS).length
   return {
     benignSignature: benignMeasured.signature,
     hostileSignature: hostileMeasured.signature,

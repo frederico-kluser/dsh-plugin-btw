@@ -34,6 +34,14 @@
  * `data-btw-focused`. Só `data-*`/`role`/classes `dsh-btw-*` são âncoras (nada
  * de seletor ligado à estrutura do DSH) e o CSS usa só tokens `--dsw-alias-*`.
  *
+ * Layout (redesign de UX): cabeçalho enxuto (marca + título + Parar/Expandir/
+ * Ocultar), pergunta como citação, resposta em cor primária, avisos como
+ * *callouts* com ícone, barra de ações da resposta (métricas à esquerda;
+ * copiar, inserir, promover e limpar à direita), aviso da promoção logo abaixo
+ * do botão e o follow-up num campo próprio com botão de envio — distinto do
+ * compositor. O fio só aparece a partir de 2 trocas (com 1 ele repetiria a
+ * pergunta; o DOM continua lá para os contratos de teste).
+ *
  * Markdown: a resposta e o raciocínio passam pelo Factory
  * `conversation.chat.reasoning.content` do DSH (via `renderFactorySlot`) dentro
  * de um `ErrorBoundary`; sem o Factory (ou se ele lançar) o fallback é o texto
@@ -46,6 +54,8 @@ import { Component, memo, useDeferredValue, useEffect, useId, useLayoutEffect, u
 import type { FocusEvent, KeyboardEvent, ReactNode, UIEvent } from 'react'
 import type { BtwUsage } from '../shared/wire.ts'
 import { restoreComposerFocus } from './focus.ts'
+import { Glyph } from './icons.tsx'
+import type { GlyphName } from './icons.tsx'
 import { copyText, createClearConfirm, insertIntoDraft, isEditableTarget, resolveKey } from './keys.ts'
 import type { InputActionsLike, InputStateLike } from './keys.ts'
 import { describeError } from './locales.ts'
@@ -405,6 +415,7 @@ const Reasoning = memo(function Reasoning(props: ReasoningProps): ReactNode {
         aria-controls={bodyId}
         onClick={() => { setOpen((value) => !value) }}
       >
+        <Glyph name="chevron" className="dsh-btw-chevron" size={14} />
         {props.toggleLabel}
       </button>
       <div className="dsh-btw-reasoning-body" id={bodyId} hidden={!open}>
@@ -419,10 +430,92 @@ const Usage = memo(function Usage(props: UsageProps): ReactNode {
   const { text, title } = usageTextOf(props.usage, props.t)
   return (
     <div className="dsh-btw-footer" data-testid={BTW_TEST_IDS.usage} title={title}>
-      {text}
+      <span className="dsh-btw-footer-text">{text}</span>
     </div>
   )
 })
+
+/** Props de um botão só de ícone. */
+interface IconButtonProps {
+  readonly glyph: GlyphName
+  /** Nome acessível (texto oculto) e dica (`title`), com o atalho entre parênteses. */
+  readonly label: string
+  readonly testId?: string
+  readonly shortcut?: string
+  readonly disabled?: boolean
+  /** `danger` pinta o hover com o tom destrutivo (limpar). */
+  readonly tone?: 'danger'
+  readonly ariaLabel?: string
+  readonly ariaExpanded?: boolean
+  onClick(): void
+}
+
+/**
+ * Botão só de ícone (28 px, alvo confortável): o nome acessível é texto real
+ * oculto (`.dsh-btw-sr`) — o `textContent` nunca fica vazio — e o `title` mostra
+ * o mesmo rótulo com o atalho no hover.
+ * @param props - glifo, rótulo e ação.
+ * @returns o botão.
+ */
+function IconButton(props: IconButtonProps): ReactNode {
+  return (
+    <button
+      type="button"
+      className="dsh-btw-icon"
+      data-testid={props.testId}
+      data-btw-tone={props.tone}
+      aria-keyshortcuts={props.shortcut}
+      aria-label={props.ariaLabel}
+      aria-expanded={props.ariaExpanded}
+      title={props.label}
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      <Glyph name={props.glyph} />
+      <span className="dsh-btw-sr">{props.label}</span>
+    </button>
+  )
+}
+
+/** Props de um botão com ícone e rótulo visível. */
+interface LabeledButtonProps {
+  readonly glyph: GlyphName
+  readonly label: string
+  /** Classes extras (`dsh-btw-btn-primary`, `dsh-btw-btn-outline`, …). */
+  readonly variant?: string
+  readonly testId?: string
+  readonly shortcut?: string
+  readonly disabled?: boolean
+  readonly busy?: boolean
+  readonly emphasis?: 'primary'
+  readonly glyphClassName?: string
+  onClick(): void
+}
+
+/**
+ * Botão com ícone + rótulo; em cartões estreitos o rótulo vira texto oculto
+ * (container query) e o botão fica só com o ícone, sem perder o nome acessível.
+ * @param props - glifo, rótulo, variante e ação.
+ * @returns o botão.
+ */
+function LabeledButton(props: LabeledButtonProps): ReactNode {
+  return (
+    <button
+      type="button"
+      className={props.variant === undefined ? 'dsh-btw-btn' : `dsh-btw-btn ${props.variant}`}
+      data-testid={props.testId}
+      data-btw-emphasis={props.emphasis}
+      aria-keyshortcuts={props.shortcut}
+      aria-busy={props.busy === true ? true : undefined}
+      title={props.label}
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      <Glyph name={props.glyph} className={props.glyphClassName} />
+      <span className="dsh-btw-btn-label">{props.label}</span>
+    </button>
+  )
+}
 
 /** Props de uma linha da *thread*. */
 interface ThreadRowProps {
@@ -455,7 +548,8 @@ const ThreadRow = memo(function ThreadRow(props: ThreadRowProps): ReactNode {
       title={props.row.question}
       onClick={onFocus}
     >
-      {props.row.question}
+      <span className="dsh-btw-row-text">{props.row.question}</span>
+      {props.promoted ? <Glyph name="branch" size={14} /> : null}
     </button>
   )
 })
@@ -673,7 +767,9 @@ function BtwCardView(props: BtwCardProps): ReactNode {
       props.clear?.()
       return
     }
-    setLiveMessage(t('btw.confirm.clear', { n: total }))
+    // O aviso vem de `clearArmed` e some quando a confirmação expira; um texto
+    // guardado aqui ficaria na tela depois disso, pedindo um 2.º x que já não limpa.
+    setLiveMessage('')
   }
 
   const submitFollowUp = async (): Promise<void> => {
@@ -779,6 +875,15 @@ function BtwCardView(props: BtwCardProps): ReactNode {
     n: rows.length,
   })
   const armedMessage = clearArmed ? t('btw.confirm.clear', { n: rows.length }) : ''
+  const liveText = armedMessage !== '' ? armedMessage : (promoteErrorMessage ?? liveMessage)
+  const liveTone = armedMessage !== '' ? 'warn' : (promoteErrorMessage !== undefined ? 'error' : undefined)
+  const retryOffered = !active && pane.error?.retryable === true && props.retry !== undefined
+  const promoteRetryOffered = promoteState.kind === 'error' && promoteState.retryable && promoteError?.hidesButton !== true
+  // Barra de ações: some só enquanto a pergunta ainda não tem nenhum texto de
+  // resposta (o "Pensando…" é o único sinal útil nesse instante).
+  const toolbarShown = !active || pane.answer !== ''
+  const sendDisabled = active || followPending || props.follow === undefined || draftValue.trim() === ''
+  const questionEmpty = pane.question === '' && emptyMessage !== null
   return (
     <section
       ref={rootRef}
@@ -795,102 +900,42 @@ function BtwCardView(props: BtwCardProps): ReactNode {
     >
       <style data-btw-style="">{CARD_CSS}</style>
       <header className="dsh-btw-header">
+        <span className="dsh-btw-lead" aria-hidden="true">
+          <Glyph name="side" />
+        </span>
         <span className="dsh-btw-title">{t('btw.card.title')}</span>
-        {view.openTurn === true ? <span className="dsh-btw-subtle">{t('btw.card.openTurn')}</span> : null}
+        {view.openTurn === true ? (
+          <span className="dsh-btw-chip" title={t('btw.card.openTurn')}>
+            <span className="dsh-btw-chip-text">{t('btw.card.openTurn')}</span>
+          </span>
+        ) : null}
         <span className="dsh-btw-actions">
           {active ? (
-            <button
-              type="button"
-              className="dsh-btw-btn dsh-btw-btn-primary"
-              data-testid={BTW_TEST_IDS.stop}
+            <LabeledButton
+              glyph="stop"
+              variant="dsh-btw-btn-outline"
+              label={t('btw.action.stop')}
+              testId={BTW_TEST_IDS.stop}
               onClick={() => { disarm(); props.cancel() }}
-            >
-              {t('btw.action.stop')}
-            </button>
+            />
           ) : null}
-          {!active && pane.error?.retryable === true && props.retry !== undefined ? (
-            <button
-              type="button"
-              className="dsh-btw-btn dsh-btw-btn-primary"
-              data-testid={BTW_TEST_IDS.retry}
-              onClick={() => { disarm(); props.retry?.() }}
-            >
-              {t('btw.action.retry')}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="dsh-btw-btn"
-            data-testid={BTW_TEST_IDS.copy}
-            aria-keyshortcuts="c"
-            disabled={pane.answer === ''}
-            onClick={() => { disarm(); void doCopy() }}
-          >
-            {t('btw.action.copy')}
-          </button>
-          <button
-            type="button"
-            className="dsh-btw-btn"
-            data-testid={BTW_TEST_IDS.insert}
-            disabled={pane.answer === ''}
-            onClick={() => { disarm(); void doInsert() }}
-          >
-            {t('btw.action.insert')}
-          </button>
-          <button
-            type="button"
-            className="dsh-btw-btn"
-            data-testid={BTW_TEST_IDS.clear}
-            aria-keyshortcuts="x"
-            onClick={() => { disarm(); doClear() }}
-          >
-            {t('btw.action.clear')}
-          </button>
-          {promoteOffered ? (
-            <button
-              type="button"
-              className="dsh-btw-btn"
-              data-testid={BTW_TEST_IDS.promote}
-              aria-keyshortcuts="f"
-              aria-busy={promotePromising ? true : undefined}
-              disabled={promotePromising}
-              data-btw-emphasis={pane.degraded === 'tool-call-attempt' ? 'primary' : undefined}
-              onClick={() => { disarm(); props.promote?.(pane.id) }}
-            >
-              {t('btw.action.promote')}
-            </button>
-          ) : null}
-          {promoteState.kind === 'error' && promoteState.retryable && promoteError?.hidesButton !== true ? (
-            <button
-              type="button"
-              className="dsh-btw-btn"
-              data-testid={BTW_TEST_IDS.promoteRetry}
-              onClick={() => { disarm(); props.promote?.(pane.id) }}
-            >
-              {t('btw.action.retry')}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="dsh-btw-btn"
-            data-testid={BTW_TEST_IDS.hide}
-            aria-keyshortcuts="Escape"
-            onClick={() => { disarm(); returnComposerFocus(); props.hide() }}
-          >
-            {t('btw.action.hide')}
-          </button>
           {expandedSupported ? (
-            <button
-              type="button"
-              className="dsh-btw-btn"
-              data-testid={BTW_TEST_IDS.expand}
-              aria-label={t('btw.card.expand')}
-              aria-expanded={expandedOpen}
+            <IconButton
+              glyph="expand"
+              label={t('btw.card.expand')}
+              ariaLabel={t('btw.card.expand')}
+              ariaExpanded={expandedOpen}
+              testId={BTW_TEST_IDS.expand}
               onClick={() => { props.expand?.() }}
-            >
-              {t('btw.card.expand')}
-            </button>
+            />
           ) : null}
+          <IconButton
+            glyph="hide"
+            label={t('btw.action.hide')}
+            testId={BTW_TEST_IDS.hide}
+            shortcut="Escape"
+            onClick={() => { disarm(); returnComposerFocus(); props.hide() }}
+          />
         </span>
       </header>
       {active ? (
@@ -912,68 +957,42 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           {t(view.banner.messageKey, view.banner.params)}
         </div>
       ) : null}
-      {promoteSection ? (
-        <div
-          className="dsh-btw-promote"
-          data-testid={BTW_TEST_IDS.promoteNote}
-          data-btw-promote-state={promoteState.kind}
-        >
-          {promoteState.kind === 'done' ? (
-            <>
-              <div className="dsh-btw-promote-created">
-                {t('btw.promote.created', { name: promoteState.name })}
-              </div>
-              {props.openSubagent !== undefined ? (
-                <button
-                  type="button"
-                  className="dsh-btw-btn"
-                  data-testid={BTW_TEST_IDS.openSubagent}
-                  onClick={() => { props.openSubagent?.(props.sessionId, promoteState.childId) }}
-                >
-                  {t('btw.promote.open')}
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <>
-              {/* Avisos persistentes e discretos: o filho NUNCA pede aprovações. */}
-              <div className="dsh-btw-promote-warning">{t('btw.promote.warning')}</div>
-              <div className="dsh-btw-promote-delivery">{t(promoteDeliveryKey)}</div>
-              {props.session?.running === true ? (
-                <div className="dsh-btw-promote-snapshot">{t('btw.promote.snapshot')}</div>
-              ) : null}
-              {promotePromising ? (
-                <div className="dsh-btw-promote-busy" role="status">{t('btw.promote.promoting')}</div>
-              ) : null}
-            </>
-          )}
-        </div>
-      ) : null}
       {rows.length > 0 ? (
         <div className="dsh-btw-thread" data-testid={BTW_TEST_IDS.thread} data-btw-thread-count={rows.length}>
-          {visibleRows.map((row, offset) => (
-            <ThreadRow
-              key={row.id === '' ? `live-${offset}` : row.id}
-              row={row}
-              index={firstVisibleIndex + offset}
-              focused={focused?.index === firstVisibleIndex + offset}
-              promoted={promoteSnapshot.states[row.id]?.kind === 'done'}
-              onFocusRow={(index) => { disarm(); props.focusAt?.(index) }}
-            />
-          ))}
-          {rows.length > THREAD_VISIBLE_ROWS ? (
-            <div className="dsh-btw-older" data-testid={BTW_TEST_IDS.older}>
-              {t('btw.thread.older', { k: rows.length - THREAD_VISIBLE_ROWS })}
+          {rows.length > THREAD_VISIBLE_ROWS || threadCount > 0 ? (
+            <div className="dsh-btw-thread-meta">
+              {rows.length > THREAD_VISIBLE_ROWS ? (
+                <span className="dsh-btw-older" data-testid={BTW_TEST_IDS.older}>
+                  {t('btw.thread.older', { k: rows.length - THREAD_VISIBLE_ROWS })}
+                </span>
+              ) : null}
+              {threadCount > 0 ? (
+                <span className="dsh-btw-counter" data-testid={BTW_TEST_IDS.counter} aria-label={counterLabel}>
+                  {t('btw.thread.counter', { n: threadCount, max: historyMax })}
+                </span>
+              ) : null}
             </div>
           ) : null}
-          {threadCount > 0 ? (
-            <div className="dsh-btw-counter" data-testid={BTW_TEST_IDS.counter} aria-label={counterLabel}>
-              {t('btw.thread.counter', { n: threadCount, max: historyMax })}
-            </div>
-          ) : null}
+          <div className="dsh-btw-thread-list">
+            {visibleRows.map((row, offset) => (
+              <ThreadRow
+                key={row.id === '' ? `live-${offset}` : row.id}
+                row={row}
+                index={firstVisibleIndex + offset}
+                focused={focused?.index === firstVisibleIndex + offset}
+                promoted={promoteSnapshot.states[row.id]?.kind === 'done'}
+                onFocusRow={(index) => { disarm(); props.focusAt?.(index) }}
+              />
+            ))}
+          </div>
         </div>
       ) : null}
-      <div className="dsh-btw-question" data-testid={BTW_TEST_IDS.question}>
+      <div
+        className="dsh-btw-question"
+        data-testid={BTW_TEST_IDS.question}
+        data-btw-empty={questionEmpty ? '' : undefined}
+        title={pane.question !== '' ? pane.question : undefined}
+      >
         {pane.question !== '' ? pane.question : emptyMessage}
       </div>
       <div className="dsh-btw-body" ref={bodyRef} onScroll={onBodyScroll}>
@@ -985,7 +1004,7 @@ function BtwCardView(props: BtwCardProps): ReactNode {
             renderFactorySlot={props.renderFactorySlot}
           />
         ) : null}
-        {streamingPane && pane.answer === '' ? <div className="dsh-btw-subtle">{t('btw.card.thinking')}</div> : null}
+        {streamingPane && pane.answer === '' ? <div className="dsh-btw-thinking">{t('btw.card.thinking')}</div> : null}
         <div
           className="dsh-btw-answer"
           data-testid={BTW_TEST_IDS.answer}
@@ -996,44 +1015,179 @@ function BtwCardView(props: BtwCardProps): ReactNode {
         </div>
       </div>
       {pane.degraded !== undefined ? (
-        <div className="dsh-btw-degraded" data-testid={BTW_TEST_IDS.degraded} role="status">
-          {pane.degraded === 'max-tokens' ? t('btw.degraded.maxTokens') : t('btw.degraded.tool')}
+        <div className="dsh-btw-callout dsh-btw-degraded" data-testid={BTW_TEST_IDS.degraded} role="status">
+          <Glyph name="warning" />
+          <span className="dsh-btw-callout-text">
+            {pane.degraded === 'max-tokens' ? t('btw.degraded.maxTokens') : t('btw.degraded.tool')}
+          </span>
         </div>
       ) : null}
       {pane.error !== undefined ? (
-        <div className="dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={pane.error.code}>
-          {describeError(pane.error.code, pane.error.message, t, pane.error.reason)}
-          {pane.answer !== '' ? ` ${t('btw.error.partialNote')}` : null}
+        <div className="dsh-btw-error-row">
+          <div className="dsh-btw-callout dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={pane.error.code}>
+            <Glyph name="warning" />
+            <span className="dsh-btw-callout-text">
+              {describeError(pane.error.code, pane.error.message, t, pane.error.reason)}
+              {pane.answer !== '' ? ` ${t('btw.error.partialNote')}` : null}
+            </span>
+          </div>
+          {retryOffered ? (
+            <LabeledButton
+              glyph="retry"
+              variant="dsh-btw-btn-primary"
+              label={t('btw.action.retry')}
+              testId={BTW_TEST_IDS.retry}
+              onClick={() => { disarm(); props.retry?.() }}
+            />
+          ) : null}
         </div>
       ) : null}
-      {pane.usage !== undefined ? <Usage usage={pane.usage} t={t} /> : null}
       {view.cancelled === true ? <div className="dsh-btw-cancelled">{t('btw.card.cancelled')}</div> : null}
-      <textarea
-        className="dsh-btw-followup"
-        data-testid={BTW_TEST_IDS.followup}
-        rows={1}
-        aria-label={t('btw.followup.label')}
-        placeholder={t('btw.placeholder')}
-        value={draftValue}
-        disabled={active}
-        onChange={(event) => { onDraftChange(event.currentTarget.value) }}
-        onKeyDown={onDraftKeyDown}
-      />
+      {/* O cartão cresce para CIMA (fica encaixado sobre o compositor): avisos
+          entram acima dos controles a que respondem, e nada abaixo deles muda
+          de lugar entre um clique e o seguinte (o 2.º clique do limpar). */}
+      <div className="dsh-btw-live" data-testid={BTW_TEST_IDS.live} data-btw-tone={liveText === '' ? undefined : liveTone} aria-live="polite">
+        {liveText}
+      </div>
+      {toolbarShown ? (
+        <div className="dsh-btw-toolbar">
+          {/* Uso e dica de teclas dividem a mesma célula: o foco só troca a
+              visibilidade, nunca a altura do cartão. */}
+          <div className="dsh-btw-status">
+            {pane.usage !== undefined ? <Usage usage={pane.usage} t={t} /> : null}
+            <div className="dsh-btw-keys-hint" data-testid={BTW_TEST_IDS.keysHint}>
+              {keysHint}
+            </div>
+          </div>
+          <div className="dsh-btw-tools" role="group" aria-label={t('btw.card.actions')}>
+            <IconButton
+              glyph="copy"
+              label={t('btw.action.copy')}
+              testId={BTW_TEST_IDS.copy}
+              shortcut="c"
+              disabled={pane.answer === ''}
+              onClick={() => { disarm(); void doCopy() }}
+            />
+            <IconButton
+              glyph="insert"
+              label={t('btw.action.insert')}
+              testId={BTW_TEST_IDS.insert}
+              disabled={pane.answer === ''}
+              onClick={() => { disarm(); void doInsert() }}
+            />
+            {promoteOffered ? (
+              <LabeledButton
+                glyph="branch"
+                label={t('btw.action.promote')}
+                testId={BTW_TEST_IDS.promote}
+                shortcut="f"
+                busy={promotePromising}
+                disabled={promotePromising}
+                emphasis={pane.degraded === 'tool-call-attempt' ? 'primary' : undefined}
+                onClick={() => { disarm(); props.promote?.(pane.id) }}
+              />
+            ) : null}
+            {promoteRetryOffered ? (
+              <LabeledButton
+                glyph="retry"
+                label={t('btw.action.retry')}
+                testId={BTW_TEST_IDS.promoteRetry}
+                onClick={() => { disarm(); props.promote?.(pane.id) }}
+              />
+            ) : null}
+            <span className="dsh-btw-tools-sep" aria-hidden="true" />
+            <IconButton
+              glyph="trash"
+              label={t('btw.action.clear')}
+              testId={BTW_TEST_IDS.clear}
+              shortcut="x"
+              tone="danger"
+              onClick={() => { doClear() }}
+            />
+          </div>
+        </div>
+      ) : null}
+      {promoteSection ? (
+        <div
+          className="dsh-btw-promote"
+          data-testid={BTW_TEST_IDS.promoteNote}
+          data-btw-promote-state={promoteState.kind}
+        >
+          {promoteState.kind === 'done' ? (
+            <>
+              <Glyph name="check" />
+              <span className="dsh-btw-promote-text dsh-btw-promote-created">
+                {t('btw.promote.created', { name: promoteState.name })}
+              </span>
+              {props.openSubagent !== undefined ? (
+                <LabeledButton
+                  glyph="open"
+                  variant="dsh-btw-btn-outline"
+                  label={t('btw.promote.open')}
+                  testId={BTW_TEST_IDS.openSubagent}
+                  onClick={() => { props.openSubagent?.(props.sessionId, promoteState.childId) }}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Glyph name={promotePromising ? 'spinner' : 'warning'} className={promotePromising ? 'dsh-btw-spin' : undefined} />
+              <span className="dsh-btw-promote-text">
+                {promotePromising ? (
+                  <>
+                    <span className="dsh-btw-promote-busy" role="status">{t('btw.promote.promoting')}</span>
+                    {' '}
+                  </>
+                ) : null}
+                {/* Avisos persistentes e discretos, logo abaixo do botão: o filho NUNCA pede aprovações. */}
+                <span className="dsh-btw-promote-warning">{t('btw.promote.warning')}</span>
+                {' '}
+                <span className="dsh-btw-promote-delivery">{t(promoteDeliveryKey)}</span>
+                {props.session?.running === true ? (
+                  <>
+                    {' '}
+                    <span className="dsh-btw-promote-snapshot">{t('btw.promote.snapshot')}</span>
+                  </>
+                ) : null}
+              </span>
+            </>
+          )}
+        </div>
+      ) : null}
       {followError !== undefined ? (
         <div
-          className="dsh-btw-error"
+          className="dsh-btw-callout dsh-btw-error"
           data-testid="btw-followup-error"
           role="alert"
           data-code={followError.code}
         >
-          {followError.message}
+          <Glyph name="warning" />
+          <span className="dsh-btw-callout-text">{followError.message}</span>
         </div>
       ) : null}
-      <div className="dsh-btw-live" data-testid={BTW_TEST_IDS.live} aria-live="polite">
-        {armedMessage !== '' ? armedMessage : (promoteErrorMessage ?? liveMessage)}
-      </div>
-      <div className="dsh-btw-keys-hint" data-testid={BTW_TEST_IDS.keysHint}>
-        {keysHint}
+      <div className="dsh-btw-compose">
+        <textarea
+          className="dsh-btw-followup"
+          data-testid={BTW_TEST_IDS.followup}
+          rows={1}
+          aria-label={t('btw.followup.label')}
+          placeholder={t('btw.followup.placeholder')}
+          value={draftValue}
+          disabled={active}
+          onChange={(event) => { onDraftChange(event.currentTarget.value) }}
+          onKeyDown={onDraftKeyDown}
+        />
+        <button
+          type="button"
+          className="dsh-btw-icon dsh-btw-send"
+          data-btw-action="send"
+          title={t('btw.followup.send')}
+          disabled={sendDisabled}
+          onClick={() => { disarm(); void submitFollowUp() }}
+        >
+          <Glyph name="send" />
+          <span className="dsh-btw-sr">{t('btw.followup.send')}</span>
+        </button>
       </div>
     </section>
   )
