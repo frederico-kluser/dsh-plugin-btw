@@ -179,7 +179,7 @@ interface CardHarness {
   text(selector: string): string
   rows(): HTMLElement[]
   focusedRow(): HTMLElement | null
-  press(init: KeyInit, target?: EventTarget): Promise<Event>
+  press(init: KeyInit, target?: EventTarget | null): Promise<Event>
   click(target: EventTarget): Promise<void>
   type(value: string): Promise<void>
   unmount(): Promise<void>
@@ -261,8 +261,9 @@ async function mountCard(dom: InstalledDom, store: BtwStore, overrides: CardOver
     focusedRow(): HTMLElement | null {
       return container.querySelector<HTMLElement>('[data-testid="btw-thread-row"][data-btw-focused="true"]')
     },
-    async press(init: KeyInit, target?: EventTarget): Promise<Event> {
-      const event = new dom.window.KeyboardEvent('keydown', {
+    async press(init: KeyInit, target?: EventTarget | null): Promise<Event> {
+      // Os construtores globais são instalados pelo `installDom` (jsdom).
+      const event = new KeyboardEvent('keydown', {
         key: init.key,
         bubbles: true,
         cancelable: true,
@@ -290,10 +291,10 @@ async function mountCard(dom: InstalledDom, store: BtwStore, overrides: CardOver
       const area = textarea()
       assert.ok(area !== null, 'campo de follow-up no DOM')
       await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value')?.set
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
         assert.ok(setter !== undefined, 'setter nativo do <textarea>')
         setter.call(area, value)
-        area.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+        area.dispatchEvent(new Event('input', { bubbles: true }))
       })
     },
     async unmount(): Promise<void> {

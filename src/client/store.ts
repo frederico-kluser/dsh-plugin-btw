@@ -171,20 +171,40 @@ export interface BtwStore {
    * Hidrata `status` + `list` do Host e mescla com o fio local (mais antiga →
    * mais nova, dedupe por `id`, aparado em `historyMax`). Falha ⇒ mantém o
    * estado local, sem erro visível.
+   *
+   * OPCIONAL no TIPO só para as fixtures da F2-05 continuarem compilando: toda
+   * store real implementa (ver {@link ThreadedBtwStore}).
    */
-  hydrate(): Promise<void>
+  hydrate?(): Promise<void>
   /** Foca a linha `index` de {@link buildRows} (todas, inclusive as antigas). */
-  focusAt(index: number): void
+  focusAt?(index: number): void
   /** Foca a troca anterior à em foco (da mais nova para a mais antiga). */
-  focusPrev(): void
+  focusPrev?(): void
   /** Foca a próxima troca; passar da mais nova volta a acompanhá-la. */
-  focusNext(): void
+  focusNext?(): void
   /** Atualiza o rascunho do campo de follow-up. */
-  setFollowUpDraft(text: string): void
+  setFollowUpDraft?(text: string): void
   /** Descarta o fio local (modo `none`; nada além da própria view). */
-  discard(): void
+  discard?(): void
   dispose(): void
 }
+
+/** Controles do fio lateral da F3-03 (implementados por TODA store real). */
+export interface BtwThreadControls {
+  hydrate(): Promise<void>
+  focusAt(index: number): void
+  focusPrev(): void
+  focusNext(): void
+  setFollowUpDraft(text: string): void
+  discard(): void
+}
+
+/**
+ * Store completa de uma sessão: a face da F2-02 + os controles do fio da
+ * F3-03. É o tipo devolvido por {@link BtwStores.of}; as fixtures antigas
+ * continuam usando só {@link BtwStore}.
+ */
+export type ThreadedBtwStore = BtwStore & BtwThreadControls
 
 /** View inicial: nada a mostrar e o cartão invisível (hero/sessão nova). */
 export const INITIAL_VIEW: BtwView = {
@@ -446,7 +466,8 @@ function mergeThread(
   }
   for (const exchange of remote) {
     if (!isExchange(exchange)) continue
-    if (exchange.degraded === 'aborted') continue
+    // `aborted` é defensivo: o Host atual não envia `done` depois de abortar.
+    if ((exchange.degraded as string | undefined) === 'aborted') continue
     byId.set(exchange.id, exchange)
   }
   const merged = [...byId.values()].sort((left, right) => timeOf(left) - timeOf(right))
@@ -928,7 +949,7 @@ class BtwSessionStore implements BtwStore {
     if (next.persistence === 'none' && next.visible !== true) return this.noneHiddenView()
     const exchange = chunk['exchange']
     if (!isExchange(exchange)) return next
-    if (exchange.degraded === 'aborted') return next
+    if ((exchange.degraded as string | undefined) === 'aborted') return next
     const max = historyMaxOf(next)
     const before = next.thread ?? EMPTY_THREAD
     const pending = liveRowIndex(next)
@@ -1109,7 +1130,7 @@ export class BtwStores {
    * @param sessionId - sessão-pai.
    * @returns a store estável daquela sessão.
    */
-  of(sessionId: string): BtwStore {
+  of(sessionId: string): ThreadedBtwStore {
     const existing = this.stores.get(sessionId)
     if (existing !== undefined) return existing
     const created = new BtwSessionStore(sessionId, this.deps)
@@ -1122,7 +1143,7 @@ export class BtwStores {
    * @param sessionId - sessão-pai.
    * @returns a store, ou `undefined`.
    */
-  peek(sessionId: string): BtwStore | undefined {
+  peek(sessionId: string): ThreadedBtwStore | undefined {
     return this.stores.get(sessionId)
   }
 
