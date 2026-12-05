@@ -294,6 +294,10 @@ function verdict(entry) {
 function caveats(entry, result) {
   const parts = []
   const s4 = result?.suites?.S4
+  if (entry.supported === false) {
+    const hostGreen = HOST_SUITES.every((name) => result?.suites?.[name]?.status === 'pass')
+    if (hostGreen) parts.push('Host S1–S4 ✔; fora do range (exceção npm latest: cliente React 18)')
+  }
   if (s4 !== undefined && s4.route !== undefined && s4.route !== 'direct') {
     parts.push(`boot: ${s4.route}${s4.degraded === true ? ' (degradação)' : ''}`)
   }

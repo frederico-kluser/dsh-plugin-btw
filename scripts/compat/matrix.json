@@ -15,8 +15,8 @@
       "channel": "npm-latest",
       "node": ">=24.9.0",
       "required": true,
-      "supported": null,
-      "clientSupported": null
+      "supported": false,
+      "clientSupported": false
     },
     {
       "tag": "dsh-v0.2.3-alpha.1",

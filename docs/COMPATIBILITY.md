@@ -62,10 +62,19 @@ A regra do ROADMAP F4-04 passo 9 foi aplicada com a matriz medida:
   `alpha.2` (e `rc.5`, se medido) fica **Host-only** — a UI Web só existe a partir
   do `alpha.3`; abaixo disso `/btw …` digitado no compositor vai ao modelo como
   mensagem comum e o `/btw` só está disponível via `ctx.btw`/headless.
-- **`rc.5` (npm `latest`) fora do range** pela exceção do passo 9: o Host pode
-  até ser verde, mas o cliente é React 18/`ui-slots` sem `dsh.client`; incluir o
-  canal `latest` prometeria uma UI que não funciona. Usuários do npm `latest`
-  precisam de `npm i -g @deepseek-ai/dsh@alpha`.
+- **`rc.5` (npm `latest`) fora do range** pela exceção do passo 9, com a matriz
+  medida: o Host (`rc.5`) é **S1–S4 verde** (S2 com as 2 variantes de seam +
+  range puladas; S3 com 26 suítes puladas pela ausência de
+  `tool-registry-native`), mas o cliente é React 18/`ui-slots` sem `dsh.client`.
+  Incluir o canal `latest` prometeria uma UI que não funciona; usuários do npm
+  `latest` precisam de `npm i -g @deepseek-ai/dsh@alpha`. O veredito da matriz
+  fica **não suportada** (declarada) com a nota “Host verde, fora do range”.
+- **Peers alinhados ao piso** (passo 10: nenhum peer `@deepseek-ai/dsh*` mais
+  estreito que `engines.dsh`): `@deepseek-ai/dsh-typert-protocol` passa de
+  `^0.2.3-alpha.3` para `>=0.2.3-alpha.2 <0.3.0-0`; `@deepseek-ai/cordis` passa
+  de `~4.2.0-alpha.2` para `~4.2.0-alpha.1` (o `alpha.2` traz
+  `vendor/cordis@4.2.0-alpha.1`). Extensões declaradas — o `package-manifest.test.ts`
+  mudou só as três asserções correspondentes.
 - **Prova executável**: `test/compat/host-compatibility-range.test.ts` (aceita
   `alpha.2`/`alpha.3`/`0.2.3`/`0.2.9`, recusa `< 0.2.3-alpha.2`, `rc.5`,
   `0.3.0-*` e `1.0.0`, e cruza com o `evaluatePluginCompatibility` real). Sem a
@@ -200,10 +209,13 @@ proíbe no repo do plugin.
 - **`alpha.2` (e `rc.5`, `alpha.1`) são Host-only**: React 18 e `ui-slots` sem
   `dsh.client`; ver §4. O `/btw` na UI Web não existe nessas versões — a
   mensagem vai ao modelo como mensagem comum.
-- **`rc.5` é opcional** no escopo (HITL): se não for buildado/testado a tempo,
-  a matriz registra a ausência e a decisão **não o inclui** (npm `latest` do
-  `@deepseek-ai/dsh` é `0.2.2-rc.5`: usuários do canal `latest` precisam de
-  `npm i -g @deepseek-ai/dsh@alpha`).
+- **`rc.5` foi buildado e medido** (opcional no HITL, viável no Mac): Host
+  S1–S4 verde, cliente React 18 → **fora do range** pela exceção do passo 9.
+  Usuários do npm `latest` (que hoje é `0.2.2-rc.5`) precisam de
+  `npm i -g @deepseek-ai/dsh@alpha`.
+- **`alpha.1` não foi testada** (`required:false` em `matrix.json`): ela só
+  entraria na matriz se o piso fosse o `rc.5`; com o piso no `alpha.2` ela fica
+  abaixo e não é interpolada (a faixa não a alcança).
 - **S5 não renderiza**: valida o grafo de boot e o módulo servido; a renderização
   real (React/slots) é da UI E2E F2-08. Um S5 verde no baseline vale junto dela.
 - **Node do Mac**: o build do `alpha.2`/`alpha.3` exige `engines.node`
