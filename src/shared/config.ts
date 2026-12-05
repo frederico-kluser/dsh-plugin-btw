@@ -110,6 +110,21 @@ export interface BtwConfig {
     readonly maxActiveGlobal: number
     readonly watchdogMs: number
   }
+  /**
+   * Relógio de resiliência do `/btw` (F4-03): aviso de silêncio do provedor e
+   * teto do 1.º chunk. NÃO substitui o *idle timeout* do adaptador (DeepSeek
+   * 300 s; `profile.streamIdleTimeoutMs` no pi-ai) — ele é da linha do provedor
+   * e é ZERADO pelos comentários keep-alive do SSE; o watchdog global
+   * (`limits.watchdogMs`, 10 min) continua o teto absoluto.
+   */
+  readonly resilience: {
+    /** 1.º aviso de `waiting` quando o provedor fica em silêncio (ms, ≥ 1000). */
+    readonly stalledNoticeMs: number
+    /** Repetição do aviso de `waiting` (ms, ≥ 1000). */
+    readonly stalledRepeatMs: number
+    /** Teto do silêncio até o 1.º chunk de conteúdo (ms; `0` desliga; ≥ 5000). */
+    readonly firstChunkTimeoutMs: number
+  }
   readonly model: {
     readonly sideEffort: string
     readonly maxTokens: number
@@ -180,6 +195,11 @@ export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
     maxActiveGlobal: 4,
     watchdogMs: 600000,
   },
+  resilience: {
+    stalledNoticeMs: 8000,
+    stalledRepeatMs: 10000,
+    firstChunkTimeoutMs: 180000,
+  },
   model: { sideEffort: 'inherit', maxTokens: 1536 },
   providerPolicy: {
     toolChoiceNone: false,
@@ -211,6 +231,13 @@ export const BTW_CONFIG_RANGES: Readonly<Record<string, readonly [number, number
   'limits.maxActivePerSession': [1, 16],
   'limits.maxActiveGlobal': [1, 64],
   'limits.watchdogMs': [1000, 3600000],
+  'resilience.stalledNoticeMs': [1000, 600000],
+  'resilience.stalledRepeatMs': [1000, 600000],
+  // Faixa do schema: `0` desliga; o piso efetivo (≥ 5000) e o teto
+  // (`limits.watchdogMs`; no máximo 10 min) são validação cruzada em
+  // `validateConfig` (`BTW_CONFIG_RANGES` é a fonte única do schema Cordis,
+  // que aceita 1..4999 e 0..600000).
+  'resilience.firstChunkTimeoutMs': [0, 600000],
   'model.maxTokens': [16, 1000000],
   'fallbackCommand.maxResultChars': [200, 100000],
 }
@@ -409,8 +436,20 @@ function cloneMaxTokensByFamily(value: unknown): Readonly<Partial<Record<RouteFa
   return deepFreeze(clone)
 }
 
-/** Valida o objeto já mesclado (tipos, enums, faixas, cross-field e preços). */
-function validateConfig(config: ConfigNode, problems: BtwConfigProblem[]): void {
+/**
+ * Valida o objeto já mesclado (tipos, enums, faixas, cross-field e preços).
+ * @param config - objeto mesclado com os defaults.
+ * @param problems - acumulador de problemas.
+ * @param explicit - quais campos o parcial DEFINIU (a checagem
+ *   `resilience.firstChunkTimeoutMs <= limits.watchdogMs` só vale para um valor
+ *   explícito: baixar só o watchdog não invalida o default de 180 s, que
+ *   simplesmente cede ao watchdog menor em runtime).
+ */
+function validateConfig(
+  config: ConfigNode,
+  problems: BtwConfigProblem[],
+  explicit: { readonly firstChunkTimeoutMs: boolean },
+): void {
   for (const path of BOOLEANS) {
     if (typeof look(config, path) !== 'boolean') problems.push({ path, message: 'deve ser booleano' })
   }
@@ -438,6 +477,16 @@ function validateConfig(config: ConfigNode, problems: BtwConfigProblem[]): void 
   const global = look(config, 'limits.maxActiveGlobal')
   if (isFiniteNumber(perSession) && isFiniteNumber(global) && perSession > global) {
     problems.push({ path: 'limits.maxActivePerSession', message: 'deve ser <= limits.maxActiveGlobal' })
+  }
+  const firstChunkTimeoutMs = look(config, 'resilience.firstChunkTimeoutMs')
+  const watchdogMs = look(config, 'limits.watchdogMs')
+  if (isFiniteNumber(firstChunkTimeoutMs)) {
+    if (firstChunkTimeoutMs !== 0 && firstChunkTimeoutMs < 5000) {
+      problems.push({ path: 'resilience.firstChunkTimeoutMs', message: 'deve ser 0 (desligado) ou >= 5000' })
+    } else if (explicit.firstChunkTimeoutMs && firstChunkTimeoutMs !== 0
+      && isFiniteNumber(watchdogMs) && firstChunkTimeoutMs > watchdogMs) {
+      problems.push({ path: 'resilience.firstChunkTimeoutMs', message: 'deve ser <= limits.watchdogMs' })
+    }
   }
 }
 
@@ -516,7 +565,14 @@ export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
     validatePricingOverride(pricingOverrideRaw, problems)
   }
   const config = merged as unknown as BtwConfig
-  validateConfig(merged, problems)
+  // "Explícito" = diferente do default: um perfil que só BAIXA o watchdog
+  // (mantendo o default de 180 s de `firstChunkTimeoutMs`) continua válido — o
+  // watchdog é o teto absoluto em runtime e aborta antes. Já um valor
+  // customizado precisa CABER no watchdog vigente.
+  const resilienceNode = merged['resilience']
+  const explicitFirstChunkTimeout = isPlainObject(resilienceNode)
+    && resilienceNode['firstChunkTimeoutMs'] !== DEFAULT_BTW_CONFIG.resilience.firstChunkTimeoutMs
+  validateConfig(merged, problems, { firstChunkTimeoutMs: explicitFirstChunkTimeout })
   validateProviderFamilies(providerFamiliesRaw, problems)
   validateMaxTokensByFamily(providerMaxTokensRaw, problems)
   if (problems.length > 0) throw new BtwConfigError(problems)
@@ -534,6 +590,7 @@ export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
     privateJsonl: { ...config.privateJsonl },
     history: { ...config.history },
     limits: { ...config.limits },
+    resilience: { ...config.resilience },
     model: { ...config.model },
     providerPolicy: {
       toolChoiceNone: config.providerPolicy.toolChoiceNone,

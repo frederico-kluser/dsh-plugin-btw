@@ -19,6 +19,11 @@ const LITERAL: BtwConfig = {
     maxActiveGlobal: 4,
     watchdogMs: 600000,
   },
+  resilience: {
+    stalledNoticeMs: 8000,
+    stalledRepeatMs: 10000,
+    firstChunkTimeoutMs: 180000,
+  },
   model: { sideEffort: 'inherit', maxTokens: 1536 },
   providerPolicy: {
     toolChoiceNone: false,
@@ -111,6 +116,11 @@ test('valores inválidos são rejeitados com o caminho exato no problema', () =>
     [{ providerPolicy: { toolChoiceNone: false, extra: true } }, 'providerPolicy.extra'],
     [{ limitz: {} }, 'limitz'],
     [{ limits: { watchdog: {} } }, 'limits.watchdog'],
+    [{ resilience: { stalledNoticeMs: 999 } }, 'resilience.stalledNoticeMs'],
+    [{ resilience: { stalledRepeatMs: 999 } }, 'resilience.stalledRepeatMs'],
+    [{ resilience: { firstChunkTimeoutMs: 1000 } }, 'resilience.firstChunkTimeoutMs'],
+    [{ resilience: { firstChunkTimeoutMs: 900000 } }, 'resilience.firstChunkTimeoutMs'],
+    [{ resilience: { extra: true } }, 'resilience.extra'],
   ]
   for (const [value, path] of cases) {
     const error = bad(value)
@@ -201,4 +211,16 @@ test('cada chamada devolve objetos distintos', () => {
 test('cost sem pricingOverride não ganha a chave', () => {
   const config = resolveConfig()
   assert.deepEqual(config.cost, { show: true })
+})
+
+test('resilience: firstChunkTimeoutMs 0 desliga e o teto é limits.watchdogMs', () => {
+  assert.equal(resolveConfig({ resilience: { firstChunkTimeoutMs: 0 } }).resilience.firstChunkTimeoutMs, 0)
+  assert.equal(resolveConfig({ resilience: { firstChunkTimeoutMs: 5000 } }).resilience.firstChunkTimeoutMs, 5000)
+  assert.equal(
+    resolveConfig({ limits: { watchdogMs: 600000 }, resilience: { firstChunkTimeoutMs: 600000 } })
+      .resilience.firstChunkTimeoutMs,
+    600000,
+  )
+  const error = bad({ limits: { watchdogMs: 10000 }, resilience: { firstChunkTimeoutMs: 20000 } })
+  assert.equal(error.problems[0]?.path, 'resilience.firstChunkTimeoutMs')
 })

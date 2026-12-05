@@ -14,6 +14,12 @@
  * ({@link sanitizeMarkdown}), rodapé de métricas, degradação/erro da linha em
  * foco e a11y.
  *
+ * Resiliência operacional (F4-03): o banner `btw-banner` (`role="status"`,
+ * `aria-live="polite"`, `data-btw-substate`) mostra retry/fila/espera do
+ * provedor e o botão `btw-retry` reenvia a MESMA pergunta quando o erro é
+ * `retryable` — sem criar um 2.º botão de cancelar (`btw-stop` continua
+ * visível nos estados de espera).
+ *
  * O cartão **nunca rouba foco** (sem `.focus()` automático/`autoFocus`), nunca
  * é uma camada modal — as camadas modais do DSH bloqueiam os
  * comandos de aplicação, inclusive a parada do turno — e os atalhos vivem num
@@ -89,6 +95,11 @@ export interface BtwCardProps {
   readonly hydrate?: () => Promise<void>
   /** Descarta o fio local (modo `none`). */
   readonly discard?: () => void
+  /**
+   * Reenvia a mesma pergunta depois de um erro retentável (F4-03). Ausente ⇒ o
+   * botão `btw-retry` não aparece (fixtures antigas continuam válidas).
+   */
+  readonly retry?: () => void
   /** Atualiza o rascunho do follow-up (sobrevive a `hide()`/`reopen()`). */
   readonly setFollowUpDraft?: (text: string) => void
   /**
@@ -185,6 +196,8 @@ export const BTW_TEST_IDS = {
   openSubagent: 'btw-open-subagent',
   promoteNote: 'btw-promote-note',
   promoteRetry: 'btw-promote-retry',
+  banner: 'btw-banner',
+  retry: 'btw-retry',
 } as const
 
 /** Quantas linhas do fio ficam visíveis na lista (as demais viram contagem). */
@@ -795,6 +808,16 @@ function BtwCardView(props: BtwCardProps): ReactNode {
               {t('btw.action.stop')}
             </button>
           ) : null}
+          {!active && pane.error?.retryable === true && props.retry !== undefined ? (
+            <button
+              type="button"
+              className="dsh-btw-btn dsh-btw-btn-primary"
+              data-testid={BTW_TEST_IDS.retry}
+              onClick={() => { disarm(); props.retry?.() }}
+            >
+              {t('btw.action.retry')}
+            </button>
+          ) : null}
           <button
             type="button"
             className="dsh-btw-btn"
@@ -876,6 +899,18 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           role="progressbar"
           aria-label={state === 'accepting' ? t('btw.status.accepting') : t('btw.status.streaming')}
         />
+      ) : null}
+      {view.banner !== undefined ? (
+        <div
+          className="dsh-btw-banner"
+          data-testid={BTW_TEST_IDS.banner}
+          data-btw-substate={view.substate}
+          data-tone={view.banner.tone}
+          role="status"
+          aria-live="polite"
+        >
+          {t(view.banner.messageKey, view.banner.params)}
+        </div>
       ) : null}
       {promoteSection ? (
         <div
@@ -967,7 +1002,8 @@ function BtwCardView(props: BtwCardProps): ReactNode {
       ) : null}
       {pane.error !== undefined ? (
         <div className="dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={pane.error.code}>
-          {describeError(pane.error.code, pane.error.message, t)}
+          {describeError(pane.error.code, pane.error.message, t, pane.error.reason)}
+          {pane.answer !== '' ? ` ${t('btw.error.partialNote')}` : null}
         </div>
       ) : null}
       {pane.usage !== undefined ? <Usage usage={pane.usage} t={t} /> : null}

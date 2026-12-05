@@ -10,6 +10,8 @@
  * o DSH: as funções recebem a função `t` já ligada ao namespace.
  */
 
+import type { BtwFailureReason } from '../shared/wire.ts'
+
 /** Namespace de locale do plugin (`dsh-btw`, prefixo das chaves `btw.`). */
 export const NS = 'dsh-btw'
 
@@ -20,6 +22,9 @@ export const en = {
   'btw.status.streaming': 'Answering…',
   'btw.status.retrying': 'Retrying ({n}/{max})…',
   'btw.status.waiting': 'Waiting for capacity (concurrency limit)…',
+  'btw.status.retryingAfter': 'Retrying ({n}/{max}) in {seconds}s…',
+  'btw.status.queued': 'Waiting for a free slot (position {position})…',
+  'btw.status.stalled': 'Waiting for the provider ({seconds}s without a response)…',
   'btw.footer.usage': '{in} in · {out} out · cache {hit}% · ≈ ${cost}',
   'btw.reasoning.toggle': 'Reasoning ({tokens} tokens)',
   'btw.degraded.tool': 'This question needs tools. Press f to continue in a sub-agent.',
@@ -30,7 +35,22 @@ export const en = {
   'btw.error.tooLong': 'Question too long (max {max} characters).',
   'btw.error.attachments': "Side questions don't accept attachments.",
   'btw.error.provider': 'The provider refused or failed ({code}). {hint}',
-  'btw.error.quota': 'Insufficient balance or quota at the provider (402).',
+  'btw.error.quota': 'Insufficient balance or quota (402). Add credit and try again.',
+  'btw.error.rate-limit': 'Rate or concurrency limit reached on your account (429). Try again in a moment.',
+  'btw.error.overloaded': 'The provider is overloaded (503). Try again shortly.',
+  'btw.error.gateway-timeout': 'The provider took too long to respond (504). Try again.',
+  'btw.error.server-error': 'The provider failed while answering (5xx). Try again.',
+  'btw.error.timeout': 'The provider did not answer in time. Try again.',
+  'btw.error.first-chunk-timeout': 'The provider stayed silent too long before answering. Try again.',
+  'btw.error.network': 'The connection to the provider dropped. Check the network and try again.',
+  'btw.error.auth': 'The provider rejected the credentials (401/403). Check the API key or sign-in.',
+  'btw.error.invalid-request': 'The provider rejected this side question. Edit it and try again.',
+  'btw.error.context-window': "This conversation exceeds the model's context window. Compact the session and ask again.",
+  'btw.error.empty-response': 'The provider returned an empty answer. Try again.',
+  'btw.error.stream-closed': 'The provider closed the answer stream before it finished. Try again.',
+  'btw.error.http-error': 'The provider refused the request (HTTP error). Try again.',
+  'btw.error.unknown': 'The side question failed for an unknown reason. Try again.',
+  'btw.error.partialNote': 'The partial answer above is what arrived before the failure.',
   'btw.error.compat': '/btw plugin in degraded mode: {problem}. See the DSH log.',
   'btw.error.disabled': '/btw is disabled in the configuration.',
   'btw.action.copy': 'Copy (c)',
@@ -105,6 +125,9 @@ export const pt: Record<BtwKey, string> = {
   'btw.status.streaming': 'Respondendo…',
   'btw.status.retrying': 'Tentando de novo ({n}/{max})…',
   'btw.status.waiting': 'Aguardando vaga (limite de concorrência)…',
+  'btw.status.retryingAfter': 'Tentando de novo ({n}/{max}) em {seconds} s…',
+  'btw.status.queued': 'Aguardando vaga na fila (posição {position})…',
+  'btw.status.stalled': 'Aguardando o provedor ({seconds} s sem resposta)…',
   'btw.footer.usage': '{in} entrada · {out} saída · cache {hit}% · ≈ US$ {cost}',
   'btw.reasoning.toggle': 'Raciocínio ({tokens} tokens)',
   'btw.degraded.tool': 'Esta pergunta exige acesso a ferramentas. Pressione f para continuar num subagente.',
@@ -115,7 +138,22 @@ export const pt: Record<BtwKey, string> = {
   'btw.error.tooLong': 'Pergunta longa demais (máx. {max} caracteres).',
   'btw.error.attachments': 'Perguntas laterais não aceitam anexos.',
   'btw.error.provider': 'O provedor recusou ou falhou ({code}). {hint}',
-  'btw.error.quota': 'Saldo ou cota insuficiente no provedor (402).',
+  'btw.error.quota': 'Saldo ou cota insuficiente (402). Recarregue e tente de novo.',
+  'btw.error.rate-limit': 'Limite de requisições ou de concorrência da conta atingido (429). Tente de novo em instantes.',
+  'btw.error.overloaded': 'O provedor está sobrecarregado (503). Tente de novo em instantes.',
+  'btw.error.gateway-timeout': 'O provedor demorou demais para responder (504). Tente de novo.',
+  'btw.error.server-error': 'O provedor falhou ao responder (5xx). Tente de novo.',
+  'btw.error.timeout': 'O provedor não respondeu a tempo. Tente de novo.',
+  'btw.error.first-chunk-timeout': 'O provedor ficou em silêncio demais antes de responder. Tente de novo.',
+  'btw.error.network': 'A conexão com o provedor caiu. Verifique a rede e tente de novo.',
+  'btw.error.auth': 'O provedor recusou as credenciais (401/403). Verifique a chave de API ou o login.',
+  'btw.error.invalid-request': 'O provedor recusou esta pergunta lateral. Edite e tente de novo.',
+  'btw.error.context-window': 'A conversa excede a janela de contexto do modelo. Compacte a sessão e pergunte de novo.',
+  'btw.error.empty-response': 'O provedor devolveu uma resposta vazia. Tente de novo.',
+  'btw.error.stream-closed': 'O provedor encerrou o stream da resposta antes de terminar. Tente de novo.',
+  'btw.error.http-error': 'O provedor recusou o pedido (erro HTTP). Tente de novo.',
+  'btw.error.unknown': 'A pergunta lateral falhou por um motivo desconhecido. Tente de novo.',
+  'btw.error.partialNote': 'A resposta parcial acima é o que chegou antes da falha.',
   'btw.error.compat': 'Plugin /btw em modo degradado: {problem}. Veja o log do DSH.',
   'btw.error.disabled': 'O /btw está desativado na configuração.',
   'btw.action.copy': 'Copiar (c)',
@@ -187,6 +225,9 @@ export const zh: Record<BtwKey, string> = {
   'btw.status.streaming': '正在回答…',
   'btw.status.retrying': '正在重试（{n}/{max}）…',
   'btw.status.waiting': '正在等待可用名额（并发上限）…',
+  'btw.status.retryingAfter': '{seconds} 秒后重试（{n}/{max}）…',
+  'btw.status.queued': '正在等待可用名额（队列位置 {position}）…',
+  'btw.status.stalled': '正在等待提供方（已 {seconds} 秒无响应）…',
   'btw.footer.usage': '{in} 输入 · {out} 输出 · 缓存 {hit}% · ≈ US$ {cost}',
   'btw.reasoning.toggle': '推理（{tokens} tokens）',
   'btw.degraded.tool': '此问题需要工具权限。按 f 在子代理中继续。',
@@ -197,7 +238,22 @@ export const zh: Record<BtwKey, string> = {
   'btw.error.tooLong': '问题过长（最多 {max} 个字符）。',
   'btw.error.attachments': '侧问不接受附件。',
   'btw.error.provider': '提供方拒绝或失败（{code}）。{hint}',
-  'btw.error.quota': '提供方余额或配额不足（402）。',
+  'btw.error.quota': '余额或配额不足（402）。请充值后重试。',
+  'btw.error.rate-limit': '账户的请求或并发上限已达到（429）。请稍后重试。',
+  'btw.error.overloaded': '提供方过载（503）。请稍后重试。',
+  'btw.error.gateway-timeout': '提供方响应过慢（504）。请重试。',
+  'btw.error.server-error': '提供方在回答时失败（5xx）。请重试。',
+  'btw.error.timeout': '提供方未能及时响应。请重试。',
+  'btw.error.first-chunk-timeout': '提供方在回答前沉默过久。请重试。',
+  'btw.error.network': '与提供方的连接中断。请检查网络后重试。',
+  'btw.error.auth': '提供方拒绝了凭据（401/403）。请检查 API 密钥或登录状态。',
+  'btw.error.invalid-request': '提供方拒绝了该侧问。请修改后重试。',
+  'btw.error.context-window': '该对话超出模型的上下文窗口。请压缩会话后重新提问。',
+  'btw.error.empty-response': '提供方返回了空回答。请重试。',
+  'btw.error.stream-closed': '提供方在完成前关闭了回答流。请重试。',
+  'btw.error.http-error': '提供方拒绝了请求（HTTP 错误）。请重试。',
+  'btw.error.unknown': '侧问因未知原因失败。请重试。',
+  'btw.error.partialNote': '上方的部分回答是失败前收到的内容。',
   'btw.error.compat': '/btw 插件处于降级模式：{problem}。请查看 DSH 日志。',
   'btw.error.disabled': '/btw 已在配置中禁用。',
   'btw.action.copy': '复制 (c)',
@@ -296,6 +352,39 @@ export function errorKeyOf(code: string): BtwKey {
 }
 
 /**
+ * Chave de mensagem de CADA motivo estável de falha (F4-03). É a tabela única
+ * usada pelo cartão (`describeError`) e pelo banner de erro (`error-ui.ts`).
+ * `btw.error.quota` é a chave do Apêndice E.2 SOBRESCRITA pela F4-03 com o texto
+ * acionável de 402.
+ */
+export const FAILURE_REASON_KEYS: Readonly<Record<BtwFailureReason, BtwKey>> = {
+  'rate-limit': 'btw.error.rate-limit',
+  quota: 'btw.error.quota',
+  overloaded: 'btw.error.overloaded',
+  'gateway-timeout': 'btw.error.gateway-timeout',
+  'server-error': 'btw.error.server-error',
+  timeout: 'btw.error.timeout',
+  'first-chunk-timeout': 'btw.error.first-chunk-timeout',
+  network: 'btw.error.network',
+  auth: 'btw.error.auth',
+  'invalid-request': 'btw.error.invalid-request',
+  'context-window': 'btw.error.context-window',
+  'empty-response': 'btw.error.empty-response',
+  'stream-closed': 'btw.error.stream-closed',
+  'http-error': 'btw.error.http-error',
+  unknown: 'btw.error.unknown',
+}
+
+/**
+ * Chave de mensagem de um motivo estável de falha.
+ * @param reason - motivo do catálogo (`BtwFailureReason`).
+ * @returns a chave de i18n (fallback `btw.error.unknown`).
+ */
+export function reasonKeyOf(reason: string): BtwKey {
+  return FAILURE_REASON_KEYS[reason as BtwFailureReason] ?? 'btw.error.unknown'
+}
+
+/**
  * Extrai o token curto de diagnóstico de uma mensagem de provedor.
  * @param message - mensagem do Host (uma linha, pt-BR).
  * @returns um token em maiúsculas (`RATE_LIMIT`), o status HTTP (`429`) ou `provider`.
@@ -326,9 +415,17 @@ function clip(text: string, max: number): string {
  * @param code - código estável do fio.
  * @param hostMessage - mensagem curta vinda do Host (entra só como `hint/problem/message`).
  * @param t - função do namespace (`locale.bind(NS)`).
+ * @param reason - motivo estável do chunk `error` (F4-03); quando presente, a
+ *   mensagem do catálogo de motivos vence o texto genérico do código.
  * @returns a mensagem pronta para a UI.
  */
-export function describeError(code: string, hostMessage: string, t: (key: BtwKey, params?: Record<string, unknown>) => string): string {
+export function describeError(
+  code: string,
+  hostMessage: string,
+  t: (key: BtwKey, params?: Record<string, unknown>) => string,
+  reason?: BtwFailureReason,
+): string {
+  if (reason !== undefined) return t(reasonKeyOf(reason))
   switch (code) {
     case 'btw/provider':
       return t('btw.error.provider', { code: providerTokenOf(hostMessage), hint: clip(hostMessage, 160) })
