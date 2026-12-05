@@ -29,11 +29,15 @@ import type {
   BtwAskRequest,
   BtwChunk,
   BtwExchange,
+  BtwFailureReason,
   BtwPromoteReceipt,
   BtwStartResult,
   BtwStatus,
+  BtwStatusState,
   BtwUsage,
 } from '../shared/wire.ts'
+import { bannerFor } from './error-ui.ts'
+import type { Banner } from './error-ui.ts'
 import { describeError } from './locales.ts'
 import type { BtwKey } from './locales.ts'
 
@@ -52,6 +56,12 @@ export interface BtwViewError {
   readonly code: string
   readonly message: string
   readonly retryable?: boolean
+  /** Motivo estável do chunk `error` (F4-03); ausente em erros de admissão. */
+  readonly reason?: BtwFailureReason
+  /** Status HTTP observado, quando o Host o envia. */
+  readonly httpStatus?: number
+  /** `Retry-After` do provedor em ms, quando o Host o envia. */
+  readonly retryAfterMs?: number
 }
 
 /** Snapshot imutável da UI de UMA sessão. */
@@ -82,6 +92,13 @@ export interface BtwView {
   readonly promotionDelivery?: 'parent' | 'caller'
   /** Rascunho do campo de follow-up (sobrevive a `hide()`/`reopen()`). */
   readonly followUpDraft?: string
+  /**
+   * Subestado de espera em curso (`retrying`/`queued`/`waiting`; F4-03) —
+   * `data-btw-substate` do banner. Limpo no 1.º conteúdo, `done` ou `error`.
+   */
+  readonly substate?: BtwStatusState
+  /** Banner decidido para o chunk `status` corrente (F4-03; limpo como `substate`). */
+  readonly banner?: Banner
 }
 
 /** Fonte observável no formato `HostObservable` que o slot do DSH consome. */
@@ -205,6 +222,11 @@ export interface BtwStore {
   setFollowUpDraft?(text: string): void
   /** Descarta o fio local (modo `none`; nada além da própria view). */
   discard?(): void
+  /**
+   * Reenvia a MESMA pergunta depois de um erro com `retryable` (F4-03).
+   * Idempotente (clique duplo = UM pedido) e no-op fora de `state === 'error'`.
+   */
+  retry?(): void
   dispose(): void
 }
 
@@ -216,6 +238,8 @@ export interface BtwThreadControls {
   focusNext(): void
   setFollowUpDraft(text: string): void
   discard(): void
+  /** Reenvia a mesma pergunta de um erro retentável (F4-03; OBRIGATÓRIO na store real). */
+  retry(): void
 }
 
 /**
@@ -290,10 +314,26 @@ function isExchange(value: unknown): value is BtwExchange {
 }
 
 /**
+ * Remove o banner/subestado de espera do snapshot (F4-03).
+ *
+ * Devolve a MESMA referência quando não há nada a limpar (o `reduceChunk` só
+ * aloca um snapshot novo quando o chunk muda o estado).
+ * @param view - snapshot atual.
+ * @returns o snapshot sem `banner`/`substate`.
+ */
+function clearBanner(view: BtwView): BtwView {
+  if (view.banner === undefined && view.substate === undefined) return view
+  const next = { ...view }
+  delete (next as { banner?: Banner }).banner
+  delete (next as { substate?: BtwStatusState }).substate
+  return next
+}
+
+/**
  * Aplica UM chunk ao snapshot, devolvendo um snapshot novo (puro).
  *
  * `kind` desconhecido, malformado ou não-objeto devolve a **MESMA referência**
- * (nunca `switch` exaustivo: a F4-03 acrescenta `status` sem quebrar isto).
+ * (nunca `switch` exaustivo: a F4-03 agregou `status` sem quebrar isto).
  * @param view - snapshot atual.
  * @param chunk - chunk vindo do stream (dado não confiável).
  * @returns o próximo snapshot.
@@ -307,20 +347,37 @@ export function reduceChunk(view: BtwView, chunk: unknown): BtwView {
       const openTurn = chunk['openTurn']
       const route = chunk['route']
       return {
-        ...view,
+        ...clearBanner(view),
         state: 'streaming',
         exchangeId,
         ...(typeof openTurn === 'boolean' ? { openTurn } : {}),
         ...(isRoute(route) ? { route } : {}),
       }
     }
+    case 'status': {
+      // F4-03: indicador NÃO terminal de retry/fila/espera. `data-btw-state`
+      // continua `accepting` enquanto não chega conteúdo; o banner carrega o
+      // texto e o substate. Estado/motivo desconhecido é ignorado.
+      const banner = bannerFor(chunk)
+      if (banner === undefined) return view
+      return {
+        ...view,
+        state: 'accepting',
+        ...(banner.substate === undefined ? {} : { substate: banner.substate }),
+        banner,
+      }
+    }
     case 'reasoning-delta': {
       const text = chunk['text']
-      return typeof text === 'string' ? { ...view, reasoning: view.reasoning + text } : view
+      if (typeof text !== 'string') return view
+      const base = clearBanner(view)
+      return { ...base, reasoning: base.reasoning + text }
     }
     case 'text-delta': {
       const text = chunk['text']
-      return typeof text === 'string' ? { ...view, text: view.text + text } : view
+      if (typeof text !== 'string') return view
+      const base = clearBanner(view)
+      return { ...base, text: base.text + text }
     }
     case 'degraded': {
       const reason = chunk['reason']
@@ -336,7 +393,7 @@ export function reduceChunk(view: BtwView, chunk: unknown): BtwView {
       if (!isExchange(exchange)) return view
       const degraded = exchange.degraded as string | undefined
       const base: BtwView = {
-        ...view,
+        ...clearBanner(view),
         text: exchange.answer,
         exchangeId: exchange.id,
         ...(exchange.reasoning === undefined ? {} : { reasoning: exchange.reasoning }),
@@ -354,7 +411,21 @@ export function reduceChunk(view: BtwView, chunk: unknown): BtwView {
       const message = chunk['message']
       if (typeof code !== 'string' || typeof message !== 'string') return view
       const retryable = chunk['retryable'] === true
-      return { ...view, state: 'error', error: { code, message, ...(retryable ? { retryable } : {}) } }
+      const reason = chunk['reason']
+      const httpStatus = chunk['httpStatus']
+      const retryAfterMs = chunk['retryAfterMs']
+      return {
+        ...clearBanner(view),
+        state: 'error',
+        error: {
+          code,
+          message,
+          ...(retryable ? { retryable } : {}),
+          ...(typeof reason === 'string' ? { reason: reason as BtwFailureReason } : {}),
+          ...(typeof httpStatus === 'number' ? { httpStatus } : {}),
+          ...(typeof retryAfterMs === 'number' ? { retryAfterMs } : {}),
+        },
+      }
     }
     default:
       return view
@@ -568,6 +639,8 @@ class BtwSessionStore implements BtwStore {
   private acked = false
   /** Hidratação em voo (reentrância: `reopen()` + ACK não chamam 2×). */
   private hydrateInFlight: Promise<void> | undefined
+  /** `retry()` em voo (clique duplo envia UM pedido; F4-03). */
+  private retrying = false
 
   /**
    * Cria a store de uma sessão (o `BtwStores` é o dono do ciclo de vida).
@@ -698,9 +771,8 @@ class BtwSessionStore implements BtwStore {
   /** Aborta a troca em voo (idempotente) e mantém o texto parcial. */
   cancel(): void {
     const state = this.current.state
-    if (state === 'accepting') {
+    if (state === 'accepting' && this.pending !== undefined) {
       const pending = this.pending
-      if (pending === undefined) return
       this.seq += 1
       this.pending = undefined
       pending.settle(new BtwAskError('btw/aborted', this.deps.t('btw.error.aborted')))
@@ -708,12 +780,33 @@ class BtwSessionStore implements BtwStore {
       this.setView(pending.previous)
       return
     }
-    if (state !== 'streaming' && state !== 'degraded') return
+    // F4-03: `accepting` SEM ACK pendente é o indicador de retry/fila/espera de
+    // um stream JÁ aceito (o chunk `status` mantém `data-btw-state=accepting`):
+    // o `btw-stop` continua aparecendo e precisa cancelar de verdade.
+    if (state !== 'accepting' && state !== 'streaming' && state !== 'degraded') return
     const exchangeId = this.current.exchangeId
     this.seq += 1
     this.abortLive()
     this.setView({ ...this.current, state: 'idle', visible: true, cancelled: true })
     if (exchangeId !== undefined) this.cancelRemote(exchangeId)
+  }
+
+  /**
+   * Reenvia a MESMA pergunta de um erro `retryable` (F4-03, PASSO 5) pelo
+   * handle BRUTO do transporte (`ask` → `remote.start`), com `clientRequestId`
+   * novo. Idempotente: um clique duplo dispara UM pedido; fora de
+   * `state === 'error'`/sem `retryable` é no-op.
+   */
+  retry(): void {
+    if (this.disposed || this.retrying) return
+    if (this.current.state !== 'error') return
+    if (this.current.error?.retryable !== true) return
+    const question = this.current.question
+    if (question === '') return
+    this.retrying = true
+    void this.ask(question)
+      .catch(() => {})
+      .finally(() => { this.retrying = false })
   }
 
   /**
@@ -1068,7 +1161,9 @@ class BtwSessionStore implements BtwStore {
         if (isTerminalChunk(chunk)) return
       }
       if (this.seq !== seq) return
-      this.setView(this.errorView('btw/internal', this.deps.t('btw.error.interrupted')))
+      // Fim do stream SEM chunk terminal (F4-03): falha explícita, nunca
+      // silêncio — `reason: 'stream-closed'` alimenta a UI e o retry manual.
+      this.setView(this.errorView('btw/internal', this.deps.t('btw.error.interrupted'), undefined, 'stream-closed'))
     } catch (error) {
       if (this.seq !== seq) return
       const code = codeOf(error) ?? 'btw/internal'
@@ -1085,12 +1180,24 @@ class BtwSessionStore implements BtwStore {
     }
   }
 
-  /** Snapshot de erro, preservando o texto parcial já recebido. */
-  private errorView(code: string, message: string, error?: unknown): BtwView {
+  /**
+   * Snapshot de erro, preservando o texto parcial já recebido.
+   * @param code - código estável.
+   * @param message - mensagem localizada.
+   * @param error - erro cru (para `retryable` do Remote).
+   * @param reason - motivo estável quando conhecido no cliente (ex.: `stream-closed`).
+   * @returns o snapshot de erro.
+   */
+  private errorView(code: string, message: string, error?: unknown, reason?: BtwFailureReason): BtwView {
     return {
-      ...this.current,
+      ...clearBanner(this.current),
       state: 'error',
-      error: { code, message, ...(retryableOf(error) ? { retryable: true } : {}) },
+      error: {
+        code,
+        message,
+        ...(retryableOf(error) ? { retryable: true } : {}),
+        ...(reason === undefined ? {} : { reason }),
+      },
     }
   }
 
