@@ -1,7 +1,7 @@
 /**
  * i18n mínimo do `/btw` (F2-02): dicionários `en`, `pt` e `zh` com as MESMAS
  * chaves e os MESMOS `{placeholders}`, o catálogo canônico do Apêndice E.2 do
- * ROADMAP (menos `btw.tripwire.notLoaded`, que é documentação) e as chaves
+ * ROADMAP (menos a chave de tripwire, que é documentação) e as chaves
  * novas da F2-02 (listadas no relatório do PR).
  *
  * Regras do DSH (client-locale): `locale.register(ns, dicts)` exige `zh`+`en`

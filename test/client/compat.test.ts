@@ -77,7 +77,7 @@ test('sessions sem subagentAddress/list gera só warnings (o serviço continua)'
   assert.ok(probe.warnings.includes('sessions.subagentAddress'))
   assert.ok(probe.warnings.includes('sessions.list'))
   assert.notEqual(probe.services.sessions, undefined)
-  assert.equal(isComplete(probe), false)
+  assert.equal(isComplete(probe), true, 'sessões sem os opcionais ainda completam os 5 serviços')
 })
 
 test('isComplete só com os CINCO serviços bem formados', () => {

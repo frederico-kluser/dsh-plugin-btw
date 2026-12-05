@@ -150,7 +150,8 @@ test('M3: serviço-base ausente/malformado ⇒ degrada sem chamar $mount', async
     assert.equal(fake.warnings.length, 1, `exatamente 1 aviso (${item.label})`)
     const line = fake.warnings[0]
     assert.ok(line?.startsWith('[dsh-btw] '), `prefixo do aviso: ${line}`)
-    assert.ok(!line?.includes('/btw '), 'aviso não cita a pergunta')
+    assert.ok(!line?.includes('pergunta'), 'aviso não cita a pergunta')
+    assert.ok(!line?.includes('s1'), 'aviso não cita a sessão')
     assert.deepEqual(states, ['degraded'], item.label)
     await assert.doesNotReject(async () => { await dispose() }, item.label)
     assert.equal(fake.mountDisposes(), 0, item.label)
