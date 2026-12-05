@@ -134,7 +134,7 @@ describe('live-report · schema fechado dsh-btw-live/1', () => {
       assert.equal(validateReport(report), true)
       assert.equal(report.mode, 'dry')
       assert.equal(report.scenariosRun, report.scenarios.length)
-      assert.ok(report.scenarios.some(entry => entry.name === 'no-tools'))
+      assert.ok(report.scenarios.some((entry: { name: string }) => entry.name === 'no-tools'))
       assert.equal(report.aborted, false)
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -183,7 +183,7 @@ describe('live-report · schema fechado dsh-btw-live/1', () => {
     assert.equal(report.k2.pass, true)
     assert.equal(report.k3.pass, true)
     assert.equal(report.zeroWrite, true)
-    assert.deepEqual(report.scenarios.map(entry => entry.name), ['idle', 'open-turn', 'follow-up', 'no-tools'])
+    assert.deepEqual(report.scenarios.map((entry: { name: string }) => entry.name), ['idle', 'open-turn', 'follow-up', 'no-tools'])
     assert.equal(report.scenarios[3]!.ok, true, 'no-tools usa raw.noTools.pass')
   })
 })
