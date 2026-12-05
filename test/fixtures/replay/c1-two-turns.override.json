@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "chunks",
+    "chunks": [
+      { "type": "block-start", "index": 0, "blockType": "text" },
+      { "type": "text-delta", "index": 0, "text": "PARENT_1" },
+      { "type": "block-end", "index": 0, "block": { "type": "text", "text": "PARENT_1" } },
+      { "type": "usage", "usage": { "inputTokens": 6000, "cacheReadTokens": 0, "outputTokens": 20 } },
+      { "type": "finish", "reason": { "kind": "stop" } }
+    ]
+  },
+  {
+    "kind": "chunks",
+    "chunks": [
+      { "type": "block-start", "index": 0, "blockType": "text" },
+      { "type": "text-delta", "index": 0, "text": "PARENT_2" },
+      { "type": "block-end", "index": 0, "block": { "type": "text", "text": "PARENT_2" } },
+      { "type": "usage", "usage": { "inputTokens": 7000, "cacheReadTokens": 0, "outputTokens": 25 } },
+      { "type": "finish", "reason": { "kind": "stop" } }
+    ]
+  }
+]
