@@ -95,7 +95,10 @@ function assertEnvironment() {
     } catch {
       listing = ''
     }
-    const competing = listing.split('\n').filter(line => line.trim() !== '' && !line.includes('test/perf/transport-latency') && /[t]sc|[t]sdown|[v]itest/.test(line))
+    const competing = listing.split('\n').filter(line => line.trim() !== '' && !line.includes('test/perf/transport-latency')
+      // `pgrep -f '...playwright...'` (monitoramento) se auto-casaria no argumento.
+      && !line.includes('pgrep')
+      && /[t]sc|[t]sdown|[v]itest/.test(line))
     if (competing.length > 0) {
       fail(`processo concorrente invalida a medição (${competing.length} linha(s) de tsc/tsdown/vitest)`, 'encerre o build/teste concorrente e rode de novo')
     }

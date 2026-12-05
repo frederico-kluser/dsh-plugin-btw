@@ -132,7 +132,11 @@ function competingProcesses(): string[] {
   return listing
     .split('\n')
     .map(line => line.trim())
-    .filter(line => line !== '' && !line.includes('--expose-gc') && !line.startsWith('pnpm') && FORBIDDEN_PROCESS_RE.test(line))
+    .filter(line => line !== '' && !line.includes('--expose-gc') && !line.startsWith('pnpm')
+      // Um comando de MONITORAMENTO (pgrep -f 'chrome-headless|playwright') tem a
+      // palavra no PRÓPRIO argumento e se auto-casaria com o regex do portão.
+      && !line.includes('pgrep')
+      && FORBIDDEN_PROCESS_RE.test(line))
 }
 
 /**
