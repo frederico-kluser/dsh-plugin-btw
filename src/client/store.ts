@@ -90,10 +90,29 @@ export interface BtwObservable<T> {
   subscribe(listener: () => void): () => void
 }
 
+/**
+ * Erro do Remote no cliente (estrutural): `code` estável + mensagem e, desde a
+ * F3-05, os `details` tipados que o Remote da F3-04 preserva
+ * (`retryable` e o vocabulário `BtwPromoteReason` em `reason`). A extensão é
+ * **aditiva**: um Host antigo que não os envia mantém o cliente compilando e
+ * o comportamento anterior.
+ */
+export interface BtwRemoteError {
+  /** Código estável do fio (`btw/*`, `gateway/*`, …). */
+  readonly code: string
+  /** Mensagem do Host (a UI só a usa no `{hint}` do erro genérico). */
+  readonly message: string
+  /** Detalhes tipados do Remote (F3-04): se repetir faz sentido e o motivo. */
+  readonly details?: {
+    readonly retryable?: boolean
+    readonly reason?: string
+  }
+}
+
 /** Resultado unário do Remote (estrutural: espelha o `RemoteResult` do DSH). */
 export type BtwRemoteResult<T> =
   | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } }
+  | { readonly ok: false; readonly error: BtwRemoteError }
 
 /**
  * Face ESTRUTURAL do namespace `remote.btw` (transporte `(b)` do ADR-02).

@@ -1,5 +1,5 @@
 /**
- * Cartão do `/btw` no slot `conversation.input.dock` — **F2-04 + F3-03**.
+ * Cartão do `/btw` no slot `conversation.input.dock` — **F2-04 + F3-03 + F3-05**.
  *
  * Entrega o cartão completo: fio lateral (as 5 trocas mais recentes + contagem
  * das antigas, até `historyMax` guardadas), campo de **follow-up** (Enter envia
@@ -7,9 +7,12 @@
  * `[`/`]` e `Shift+←/→` por TODAS as trocas, ação **"Inserir no rascunho"**
  * (sem enviar), atalhos locais `c` (copiar Markdown bruto), `x` (limpar — com
  * confirmação quando há mais de uma troca) e `Escape` (cancelar o *stream* ou
- * ocultar preservando o estado), pergunta, raciocínio colapsável, resposta em
- * *streaming* com Markdown pré-sanitizado ({@link sanitizeMarkdown}), rodapé de
- * métricas, degradação/erro da linha em foco e a11y.
+ * ocultar preservando o estado) e **`f` promove** a troca em foco a um
+ * subagente (F3-05: `promote(exchangeId)`, estados, aviso de aprovações,
+ * fluxo do resultado, "Abrir subagente" e degradação por tool-call), pergunta,
+ * raciocínio colapsável, resposta em *streaming* com Markdown pré-sanitizado
+ * ({@link sanitizeMarkdown}), rodapé de métricas, degradação/erro da linha em
+ * foco e a11y.
  *
  * O cartão **nunca rouba foco** (sem `.focus()` automático/`autoFocus`), nunca
  * é uma camada modal — as camadas modais do DSH bloqueiam os
@@ -42,6 +45,8 @@ import type { InputActionsLike, InputStateLike } from './keys.ts'
 import { describeError } from './locales.ts'
 import type { BtwKey } from './locales.ts'
 import { sanitizeMarkdown } from './markdown-safe.ts'
+import { EMPTY_PROMOTE_SNAPSHOT, PROMOTE_IDLE, canPromote, describePromoteError } from './promote-ui.ts'
+import type { PromoteSnapshot, PromoteState } from './promote-ui.ts'
 import { CARD_CSS } from './styles.ts'
 import { DEFAULT_HISTORY_MAX, buildRows } from './store.ts'
 import type { BtwView, BtwViewError, Row } from './store.ts'
@@ -87,10 +92,22 @@ export interface BtwCardProps {
   /** Atualiza o rascunho do follow-up (sobrevive a `hide()`/`reopen()`). */
   readonly setFollowUpDraft?: (text: string) => void
   /**
-   * Promoção `f` (a F3-05 preenche). `undefined` ⇒ a tecla `f` e o botão
+   * Hook seletor do estado da promoção por troca (F3-05; sintetizado de
+   * `inject.hooks.promote` pelo slot). Ausente ⇒ a tecla `f` e o botão
    * `btw-promote` não existem.
    */
-  readonly promote?: () => void
+  readonly usePromote?: <T>(select: (snapshot: PromoteSnapshot) => T, equal?: (left: T, right: T) => boolean) => T
+  /**
+   * Promove a troca `exchangeId` a um subagente (F3-05: `f`/botão). O
+   * controlador por sessão garante UMA chamada por troca em voo.
+   */
+  readonly promote?: (exchangeId: string) => void
+  /**
+   * Abre a conversa do subagente criado (`ctx.uiWorkspace.openSession` com o
+   * endereço `continuable`). Ausente ⇒ a ação "Abrir subagente" não aparece
+   * (serviço de navegação pré-estável: degrada sem erro).
+   */
+  readonly openSubagent?: (parentSessionId: string, childId: string) => void
   /**
    * `InputActions` do `InputZone` (prop PADRÃO do dock, sem fiação extra):
    * `captureInsertion()`/`insertText(text, span)` — usados por "Inserir no
@@ -105,7 +122,11 @@ export interface BtwCardProps {
 
 /** Subconjunto da sessão do `InputZone` que o cartão conhece (estrutural). */
 export interface BtwCardSessionLike {
-  readonly subagent?: boolean
+  /**
+   * `session.subagent` do `InputZone`: `{ address } | null` no DSH (booleano
+   * nas fixtures antigas). Qualquer valor não nulo ⇒ sessão de subagente.
+   */
+  readonly subagent?: boolean | { readonly address?: unknown } | null
   readonly running?: boolean
 }
 
@@ -126,6 +147,16 @@ const NO_EXPANDED_STATE: BtwCardExpandedState = { supported: false, open: false 
  */
 function useNoExpandedState<T>(select: (state: BtwCardExpandedState) => T): T {
   return select(NO_EXPANDED_STATE)
+}
+
+/**
+ * Seletor de emergência da promoção quando a face não injeta o hook (Remote
+ * sem `promote`): o snapshot vazio deixa tudo em `idle` e nada é oferecido.
+ * @param select - projeção sobre o snapshot vazio.
+ * @returns o valor projetado.
+ */
+function useNoPromoteSnapshot<T>(select: (snapshot: PromoteSnapshot) => T): T {
+  return select(EMPTY_PROMOTE_SNAPSHOT)
 }
 
 /** `data-testid` estáveis do cartão para os E2E da F2-08/F5-02 (não renomear). */
@@ -151,6 +182,9 @@ export const BTW_TEST_IDS = {
   live: 'btw-live',
   keysHint: 'btw-keys-hint',
   promote: 'btw-promote',
+  openSubagent: 'btw-open-subagent',
+  promoteNote: 'btw-promote-note',
+  promoteRetry: 'btw-promote-retry',
 } as const
 
 /** Quantas linhas do fio ficam visíveis na lista (as demais viram contagem). */
@@ -382,6 +416,8 @@ interface ThreadRowProps {
   readonly row: Row
   readonly index: number
   readonly focused: boolean
+  /** `true` quando ESTA troca já virou subagente (`data-btw-promoted`). */
+  readonly promoted: boolean
   onFocusRow(index: number): void
 }
 
@@ -401,6 +437,7 @@ const ThreadRow = memo(function ThreadRow(props: ThreadRowProps): ReactNode {
       data-testid={BTW_TEST_IDS.row}
       data-btw-exchange-id={props.row.id}
       data-btw-focused={props.focused ? 'true' : 'false'}
+      data-btw-promoted={props.promoted ? '' : undefined}
       aria-current={props.focused ? 'true' : undefined}
       title={props.row.question}
       onClick={onFocus}
@@ -477,6 +514,8 @@ function BtwCardView(props: BtwCardProps): ReactNode {
   const useExpanded = props.useExpanded ?? useNoExpandedState
   const expandedSupported = useExpanded((state) => state.supported)
   const expandedOpen = useExpanded((state) => state.open)
+  const usePromote = props.usePromote ?? useNoPromoteSnapshot
+  const promoteSnapshot = usePromote((snapshot) => snapshot)
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const rootRef = useRef<HTMLElement | null>(null)
   // "Gruda no fim" só enquanto o usuário estava a ≤ 24 px do fim do corpo.
@@ -529,6 +568,37 @@ function BtwCardView(props: BtwCardProps): ReactNode {
     stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight <= 24
   }
   if (visible !== true) return null
+
+  // ── Promoção `f` (F3-05) ──────────────────────────────────────────────────
+  // A linha em foco define a troca promovida; o controlador por sessão
+  // (injetado pelo `mount.ts`) garante UMA chamada por troca em voo.
+  const focusedId = pane.id
+  const promoteState: PromoteState = focusedId === ''
+    ? PROMOTE_IDLE
+    : (promoteSnapshot.states[focusedId] ?? PROMOTE_IDLE)
+  const promotePromising = promoteState.kind === 'promoting'
+  const promoteError = promoteState.kind === 'error' ? describePromoteError(promoteState) : undefined
+  const subagentSession = props.session?.subagent
+  const isSubagentSession = subagentSession !== undefined && subagentSession !== null && subagentSession !== false
+  const promoteOffered = canPromote({
+    promotion: view.promotion === 'available' ? 'available' : 'unavailable',
+    isSubagent: isSubagentSession,
+    rowCommitted: focused !== undefined && !pane.live,
+    state: promoteState,
+  }) && props.promote !== undefined
+  const promoteSection = promoteOffered || promoteState.kind === 'done'
+  const promoteErrorMessage = promoteState.kind === 'error' && promoteError !== undefined && !promoteError.silent
+    ? t(
+      promoteError.key as BtwKey,
+      promoteError.key === 'btw.promote.error.generic' ? { hint: promoteState.hostMessage ?? '' } : {},
+    )
+    : undefined
+  const promoteDeliveryKey: BtwKey = view.promotionDelivery === 'caller'
+    ? 'btw.promote.callerResult'
+    : 'btw.promote.parentWakes'
+  const keysHint = promoteOffered
+    ? `${t('btw.keys.hint')} · ${t('btw.keys.hintPromote')}`
+    : t('btw.keys.hint')
 
   const docOf = (): Document | undefined => {
     const own = rootRef.current
@@ -646,7 +716,9 @@ function BtwCardView(props: BtwCardProps): ReactNode {
     }, {
       inEditable: isEditableTarget(native.target),
       streaming: active,
-      canPromote: props.promote !== undefined,
+      // A tecla `f` acompanha o botão: existe só quando a promoção é oferecida
+      // e fica desabilitada durante `promoting` (idempotência no controlador).
+      canPromote: promoteOffered && !promotePromising,
       hasRows: rows.length > 0,
     })
     // "Outra tecla desarma o x" (decisão 3; sem modal — R16).
@@ -668,7 +740,7 @@ function BtwCardView(props: BtwCardProps): ReactNode {
         doClear()
         break
       case 'promote':
-        props.promote?.()
+        props.promote?.(pane.id)
         break
       case 'prev':
         props.focusPrev?.()
@@ -703,6 +775,7 @@ function BtwCardView(props: BtwCardProps): ReactNode {
       data-btw-card=""
       data-btw-session={props.sessionId}
       data-btw-state={state}
+      data-btw-promote={promoteState.kind}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
@@ -750,15 +823,28 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           >
             {t('btw.action.clear')}
           </button>
-          {props.promote !== undefined && rows.length > 0 ? (
+          {promoteOffered ? (
             <button
               type="button"
               className="dsh-btw-btn"
               data-testid={BTW_TEST_IDS.promote}
               aria-keyshortcuts="f"
-              onClick={() => { disarm(); props.promote?.() }}
+              aria-busy={promotePromising ? true : undefined}
+              disabled={promotePromising}
+              data-btw-emphasis={pane.degraded === 'tool-call-attempt' ? 'primary' : undefined}
+              onClick={() => { disarm(); props.promote?.(pane.id) }}
             >
               {t('btw.action.promote')}
+            </button>
+          ) : null}
+          {promoteState.kind === 'error' && promoteState.retryable && promoteError?.hidesButton !== true ? (
+            <button
+              type="button"
+              className="dsh-btw-btn"
+              data-testid={BTW_TEST_IDS.promoteRetry}
+              onClick={() => { disarm(); props.promote?.(pane.id) }}
+            >
+              {t('btw.action.retry')}
             </button>
           ) : null}
           <button
@@ -791,6 +877,43 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           aria-label={state === 'accepting' ? t('btw.status.accepting') : t('btw.status.streaming')}
         />
       ) : null}
+      {promoteSection ? (
+        <div
+          className="dsh-btw-promote"
+          data-testid={BTW_TEST_IDS.promoteNote}
+          data-btw-promote-state={promoteState.kind}
+        >
+          {promoteState.kind === 'done' ? (
+            <>
+              <div className="dsh-btw-promote-created">
+                {t('btw.promote.created', { name: promoteState.name })}
+              </div>
+              {props.openSubagent !== undefined ? (
+                <button
+                  type="button"
+                  className="dsh-btw-btn"
+                  data-testid={BTW_TEST_IDS.openSubagent}
+                  onClick={() => { props.openSubagent?.(props.sessionId, promoteState.childId) }}
+                >
+                  {t('btw.promote.open')}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {/* Avisos persistentes e discretos: o filho NUNCA pede aprovações. */}
+              <div className="dsh-btw-promote-warning">{t('btw.promote.warning')}</div>
+              <div className="dsh-btw-promote-delivery">{t(promoteDeliveryKey)}</div>
+              {props.session?.running === true ? (
+                <div className="dsh-btw-promote-snapshot">{t('btw.promote.snapshot')}</div>
+              ) : null}
+              {promotePromising ? (
+                <div className="dsh-btw-promote-busy" role="status">{t('btw.promote.promoting')}</div>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
       {rows.length > 0 ? (
         <div className="dsh-btw-thread" data-testid={BTW_TEST_IDS.thread} data-btw-thread-count={rows.length}>
           {visibleRows.map((row, offset) => (
@@ -799,6 +922,7 @@ function BtwCardView(props: BtwCardProps): ReactNode {
               row={row}
               index={firstVisibleIndex + offset}
               focused={focused?.index === firstVisibleIndex + offset}
+              promoted={promoteSnapshot.states[row.id]?.kind === 'done'}
               onFocusRow={(index) => { disarm(); props.focusAt?.(index) }}
             />
           ))}
@@ -870,10 +994,10 @@ function BtwCardView(props: BtwCardProps): ReactNode {
         </div>
       ) : null}
       <div className="dsh-btw-live" data-testid={BTW_TEST_IDS.live} aria-live="polite">
-        {armedMessage !== '' ? armedMessage : liveMessage}
+        {armedMessage !== '' ? armedMessage : (promoteErrorMessage ?? liveMessage)}
       </div>
       <div className="dsh-btw-keys-hint" data-testid={BTW_TEST_IDS.keysHint}>
-        {t('btw.keys.hint')}
+        {keysHint}
       </div>
     </section>
   )
