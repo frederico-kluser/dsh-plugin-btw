@@ -532,9 +532,13 @@ describe('authz (F2-07, N5/ADR-14)', { skip: SKIP }, () => {
       assert.deepEqual(await invoke(world, 'list', { sessionId: 'S1' }), [])
       assert.equal(await invoke(world, 'cancel', { sessionId: 'S1', exchangeId: ack.exchangeId }), true)
       await invoke(world, 'clear', { sessionId: 'S1' })
-      // `promote` sem porta é o stub de negócio (`btw/disabled`), não uma negativa de ACL.
+      // `promote`: a F3-04 compõe a porta de promoção sempre que o serviço é
+      // real; neste mundo sintético não há agente vivo, então o BtwPromoter
+      // recusa com `btw/invalid-request`/`parent-not-live` — uma recusa de
+      // NEGÓCIO (a ACL do owner deixou a chamada passar), nunca `remote-access/denied`.
       const promote = await rejection(invoke(world, 'promote', { sessionId: 'S1', exchangeId: ack.exchangeId }))
-      assert.equal(promote.code, 'btw/disabled')
+      assert.equal(promote.code, 'btw/invalid-request')
+      assert.equal(promote.details?.['reason'], 'parent-not-live')
       assert.equal(world.decideCalls.length, 0, 'o owner nunca consulta a política')
     } finally {
       await world.dispose()
