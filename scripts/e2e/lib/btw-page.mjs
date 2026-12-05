@@ -462,17 +462,31 @@ export async function waitContentPhase(page, phases, ms = 15000) {
 
 /**
  * Fecha o modal "Preview Notice" do primeiro boot (a máscara dele intercepta
- * todo clique da página).
+ * todo clique da página) e espera a interface ficar utilizável.
+ *
+ * O modal é montado DEPOIS da shell (carrega o ack das settings): um único
+ * `getByRole` logo após o `goto` pode não achar o botão e a máscara fica — por
+ * isso a espera é por CONDIÇÃO (até `ms`): clica em Continue enquanto ele
+ * estiver visível e só devolve pronto quando não há diálogo e o compositor
+ * está editável.
  * @param {import('playwright-core').Page} page - página com a shell montada.
- * @returns {Promise<boolean>} `true` quando o modal estava aberto e foi fechado.
+ * @param {number} [ms] - teto.
+ * @returns {Promise<{ shown: boolean, ready: boolean }>} se o aviso apareceu e
+ *   se a interface ficou pronta (sem diálogo e compositor editável).
  */
-export async function dismissBootNotice(page) {
-  const button = page.getByRole('button', { name: 'Continue', exact: true }).first()
-  if ((await button.count()) === 0) return false
-  if (!(await button.isVisible().catch(() => false))) return false
-  await button.click({ timeout: 8000 }).catch(() => {})
-  // O modal some quando o ack grava; a espera é por estado (a máscara some).
-  return Boolean(await waitFor(async () => (await button.count()) === 0 || !(await button.isVisible().catch(() => false)), 8000, 100))
+export async function dismissBootNotice(page, ms = 20000) {
+  let shown = false
+  const ready = await waitFor(async () => {
+    const button = page.getByRole('button', { name: 'Continue', exact: true }).first()
+    if ((await button.count()) > 0 && (await button.isVisible().catch(() => false))) {
+      shown = true
+      await button.click({ timeout: 8000 }).catch(() => {})
+      return false
+    }
+    if ((await page.locator('[role="dialog"]').count()) > 0) return false
+    return (await composerEditable(page)) ? true : false
+  }, ms, 100)
+  return { shown, ready: Boolean(ready) }
 }
 
 /**
@@ -517,8 +531,8 @@ export async function openApp(page) {
     250,
   )
   if (!shell) fail('a shell do DSH não renderizou em 60 s', 'veja o log do servidor e o build do DSH (apps/cli/lib/bin.js)')
-  await dismissBootNotice(page)
-  if (await waitFor(() => composerEditable(page), 15000, 100)) return
+  const notice = await dismissBootNotice(page)
+  if (notice.ready) return
   const workspace = process.env.E2E_WS
   if (workspace === undefined || workspace === '') fail('compositor não editável e E2E_WS ausente', 'rode via scripts/e2e/with-server.sh')
   await connectWorkspace(page, workspace)
