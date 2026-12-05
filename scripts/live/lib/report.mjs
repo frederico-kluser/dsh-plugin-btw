@@ -217,6 +217,19 @@ export function renderReport(results) {
   lines.push(`- Perguntas envolvidas por \`snapshotWorld\`: **${results.zeroWriteChecks}**; violações: **${results.zeroWriteFailures.length}**.`)
   lines.push(`- Resultado: ${results.zeroWrite ? '✅ nenhum evento novo, nenhum arquivo novo/alterado na sessão-pai (R2 mantido em 100 % das perguntas)' : `❌ ${results.zeroWriteFailures.join('; ')}`}.`)
   lines.push('')
+  if (results.noTools !== undefined && results.noTools !== null) {
+    const noTools = results.noTools
+    const degraded = Array.isArray(noTools.degraded) ? noTools.degraded : []
+    lines.push('## Cenário no-tools (R4 ao vivo)')
+    lines.push('')
+    lines.push(`- Perguntas que pedem a ferramenta \`lookup\`: **${Array.isArray(noTools.attempts) ? noTools.attempts.length : 0}**; `
+      + `execuções de \`lookup\` durante o cenário: **${noTools.lookupExecutions ?? 0}** `
+      + `(antes=${noTools.lookupExecutionsBefore ?? 0}, depois=${noTools.lookupExecutionsAfter ?? 0}).`)
+    lines.push(`- Zero-write: ${noTools.zeroWrite === true ? '✅' : '❌'}; \`degraded\` por tentativa: `
+      + `[${degraded.map(value => (value === null ? 'ausente' : value)).join(', ')}].`)
+    lines.push(`- Veredito: ${noTools.pass === null || noTools.pass === undefined ? 'n/a (dry-run)' : noTools.pass ? 'PASS' : 'FAIL'}.`)
+    lines.push('')
+  }
   lines.push('## K3 (física econômica do §3.6)')
   lines.push('')
   lines.push('| Base de preço | mediana preservado | mediana quebrado | mediana medida | vs preservado | quebrado/medido | PASS |')
