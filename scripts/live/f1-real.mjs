@@ -99,6 +99,7 @@ export function parseArgs(argv) {
     stateDir: undefined,
     seed: 20261204,
     provider: undefined,
+    scale: 1,
     help: false,
   }
   const valueOf = (index, flag) => {
@@ -133,6 +134,7 @@ export function parseArgs(argv) {
     if (argument === '--state-dir') { options.stateDir = valueOf(index, argument); index += 1; continue }
     if (argument === '--seed') { options.seed = Number(valueOf(index, argument)); index += 1; continue }
     if (argument === '--provider') { options.provider = valueOf(index, argument); index += 1; continue }
+    if (argument === '--scale') { options.scale = Number(valueOf(index, argument)); index += 1; continue }
     throw new Error(`unexpected argument: ${argument}`)
   }
   if (!Number.isFinite(options.k2) || options.k2 <= 0 || options.k2 > 1) throw new Error('--k2 must be a ratio in (0, 1]')
@@ -142,6 +144,12 @@ export function parseArgs(argv) {
   if (!Number.isInteger(options.seed) || options.seed < 0) throw new Error('--seed must be a non-negative integer')
   for (const scenario of options.scenarios) {
     if (!['idle', 'open-turn', 'follow-up'].includes(scenario)) throw new Error(`unknown scenario: ${scenario}`)
+  }
+  if (!Number.isInteger(options.scale) || options.scale < 1) throw new Error('--scale must be a positive integer')
+  if (options.scale !== 1) {
+    options.nIdle *= options.scale
+    options.nOpen *= options.scale
+    options.nFollow *= options.scale
   }
   return options
 }
@@ -870,7 +878,7 @@ export async function main(argv) {
     process.stdout.write('node scripts/live/f1-real.mjs [--dry-run] [--strict] [--model ID] [--effort E] [--policy omit|pass-and-exclude]\n'
       + '  [--k2 0.90] [--cap-usd 0.50] [--scenarios idle,open-turn,follow-up] [--n-idle 10] [--n-open 5] [--n-follow 4]\n'
       + '  [--wait-ms 0] [--gap-ms 1500] [--max-attempts 3] [--prefix-tokens 50000] [--out F.md] [--json F.json]\n'
-      + '  [--state-dir DIR] [--seed N] [--provider ID]\n'
+      + '  [--state-dir DIR] [--seed N] [--provider ID] [--scale N]\n'
       + 'Real runs need DSH_E2E_REAL=1 + DEEPSEEK_API_KEY (use scripts/live/with-keys.mjs --key-env NAME).\n')
     return EXIT.ok
   }

@@ -205,6 +205,29 @@ describe('f1-real · with-keys (allowlist de ambiente)', () => {
   })
 })
 
+describe('f1-real · CLI parsing', () => {
+  test('--scale multiplica n-idle/n-open/n-follow', async () => {
+    const { parseArgs } = await import('../../scripts/live/f1-real.mjs')
+    const options = parseArgs(['--scale', '2', '--dry-run'])
+    assert.equal(options.nIdle, 20)
+    assert.equal(options.nOpen, 10)
+    assert.equal(options.nFollow, 8)
+    assert.equal(options.scale, 2)
+    assert.throws(() => parseArgs(['--scale', '0']), /--scale must be a positive integer/)
+  })
+
+  test('defaults do protocolo F1-10 (K2 0.90, cap 0.50, wait-ms 0, prefix 50000)', async () => {
+    const { parseArgs } = await import('../../scripts/live/f1-real.mjs')
+    const options = parseArgs([])
+    assert.equal(options.k2, 0.9)
+    assert.equal(options.capUsd, 0.5)
+    assert.equal(options.waitMs, 0)
+    assert.equal(options.prefixTokens, 50_000)
+    assert.equal(options.maxAttempts, 3)
+    assert.deepEqual(options.scenarios, ['idle', 'open-turn', 'follow-up'])
+  })
+})
+
 describe('f1-real · SpendTracker (teto e guarda de 90 %)', () => {
   test('cap é FORÇADO a ≤ 0,50 (valor maior é recusado, não silenciado)', () => {
     assert.throws(() => new SpendTracker(0.51, { route: { model: 'deepseek-flash' } }), /exceeds the hard ceiling/)
