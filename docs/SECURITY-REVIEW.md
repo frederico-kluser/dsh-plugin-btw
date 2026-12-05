@@ -8,8 +8,10 @@
 ## 1. Escopo, commit revisado e método
 
 - **Base revisada:** `71b9e3a` (`origin/main` no início da F5-04) numa worktree isolada
-  (`feat/f5-04-security-review`). As correções **F-01** e **F-02** desta revisão estão commitadas
-  nesta branch com regressão própria.
+  (`feat/f5-04-security-review`); antes de fechar, `origin/main` avançou para `d882b8a` (F2-08,
+  infraestrutura de E2E de browser) e foi integrado por merge nesta branch — a revisão cobre o
+  código após o merge. As correções **F-01** e **F-02** desta revisão estão commitadas nesta
+  branch com regressão própria.
 - **Componentes revistos:** metade Host (`src/host/**`, `src/index.ts`), metade cliente
   (`src/client/**`), contratos compartilhados (`src/shared/**`), persistência `private-jsonl`,
   empacotamento (`package.json`, `pnpm-lock.yaml`, `npm pack`) e a documentação de segurança.
