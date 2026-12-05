@@ -1,18 +1,23 @@
-# Fixtures do spike F0-09 — **MOCK** (bloqueio da API real)
+# Fixtures do spike F0-09 — medição **REAL** (rota OpenRouter)
 
 Estes ficheiros foram gerados por `spikes/cache/fixtures.ts` a partir da execução
-**offline** (`--mock --reps 1`, `llm-mock-server` local, sem rede externa e sem
-custo). Todos carregam `"mode": "mock"`.
+**real** da F0-09 em 2026-12-04/05 (`mode: "live"`, `route: "openrouter-http"`,
+modelo `deepseek/deepseek-v4.1-flash`, provedor pinado `Wafer`, 113/113
+repetições válidas, custo real **US$ 1,2338**). Ver
+[`docs/spikes/cache-viability.md`](../../docs/spikes/cache-viability.md) para o
+desvio de rota (a chave DeepSeek oficial deu HTTP 401; o titular autorizou a
+OpenRouter) e para as decisões/números completos.
 
-- **Não são evidência de cache real**: o mock não emula o *KV-cache*/cache-on-disk
-  da DeepSeek; qualquer `hitRate: 0` aqui é o comportamento do mock.
-- A matriz real está **bloqueada** (HTTP 401 na chave disponível no ambiente do
-  Mac) — ver [`docs/spikes/cache-viability.md`](../../docs/spikes/cache-viability.md)
-  (Resultado, Bloqueio e Reprodução).
-- Conteúdo permitido (PASSO 7): `usage`, hashes de `system`/`tools`/mensagens,
-  tempos, contagens e custo estimado; **nunca** prompt, texto de resposta, chave
-  ou cabeçalhos de autenticação do provedor. Os `grep`/`wc` de verificação dão
-  0/0/0 no doc do spike.
-- Quando houver uma chave DeepSeek válida, o comando de reexecução do doc regenera
-  estes ficheiros a partir da medição real (o campo `mode` passa a `live`) e o
-  Mac os commitá na mesma branch (G4).
+- **Fases**: `controls.json` (C0–C3), `q11.json` (aceitação de IDs), `f1.json`
+  (a0/a5/a30/tools omitidas), `f2.json` (pares D0×D1), `f3.json`
+  (effort/escada/Q6), `f4.json` (tentadora/`tool_choice: none`).
+- **Conteúdo**: `usage` do provedor (`prompt/cached/completion/reasoning`),
+  `hitRate`, `usd` (custo real de `usage.cost`), tempos (TTFB/total), hashes de
+  `system`/`tools`/mensagens e paridade de fio; **nunca** prompt, texto de
+  resposta, chave ou cabeçalhos de autenticação.
+- **Não reescrever à mão**: para comparar com a F1-10 use
+  `results/openrouter-analysis.json` (decisões) e `results/openrouter-tables.md`
+  (tabelas); os fixtures são o congelamento dos dados por repetição.
+- Se a API oficial DeepSeek voltar (a chave oficial continua 401), o harness
+  `spikes/cache/run.ts` (adaptador DSH real) regenera os fixtures na rota oficial
+  com a tabela de preços do §3.6 — a F1-10 deve preferir essa via.

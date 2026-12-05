@@ -114,3 +114,15 @@ env -i PATH="$PATH" HOME="$HOME" OPENROUTER_API_KEY="$OPENROUTER_API_KEY" \
 `TokenUsage` do DSH não transporta o **custo real** (`usage.cost`). O desvio de
 rota está documentado no spike, com a tabela de preços efetiva ao lado da do
 §3.6; os preços do oficial continuam a ser a referência do produto.
+
+## Resultado real (OpenRouter, 2026-12-04/05)
+
+Execução concluída: **113/113 repetições válidas**, custo real **US$ 1,2338**
+(teto 2,00), provedor pinado `Wafer`, modelo `deepseek/deepseek-v4.1-flash`.
+Números e decisões em `docs/spikes/cache-viability.md`; dados em
+`spikes/cache/results/` (`openrouter-analysis.json`, `openrouter-tables.md`,
+`openrouter-summary.json`, `openrouter-catalog.json`, `openrouter-probe.json`).
+Resumo: a0 **99,63%** hit (n=10); tools omitidas **0,00%**; ADR-06 **D0**
+(Δ_pool −0,14 p.p. em 28 pares); Q5 **D1** (Δ +0,015 p.p.); K2' = **0,90**
+(limitado; best3 99,84%, p10 99,56%); `maxTokens` **1536**; effort **herdar**
+(low/off quebram o hit para 0%); `tool_choice: none` **não adotar** (hit 50%).
