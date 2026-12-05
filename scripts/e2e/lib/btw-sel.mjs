@@ -51,9 +51,14 @@ export const SEL = {
 }
 
 /**
- * `data-testid` DO PLUGIN = `Object.values(BTW_TEST_IDS)` (F2-04) ∪
- * `Object.values(BTW_EXPANDED_TEST_IDS)` (F2-05). O `selectors.test.ts` exige
- * IGUALDADE com as constantes do código-fonte e que cada id seja renderizado.
+ * `data-testid` DO PLUGIN = `Object.values(BTW_TEST_IDS)` (F2-04 + fio/promoção
+ * da F3-03/F3-05) ∪ `Object.values(BTW_EXPANDED_TEST_IDS)` (F2-05). O
+ * `selectors.test.ts` exige IGUALDADE com as constantes do código-fonte e que
+ * cada id seja renderizado.
+ *
+ * ATENÇÃO upstream: quem acrescentar `data-testid` a `BTW_TEST_IDS`/
+ * `BTW_EXPANDED_TEST_IDS` precisa acrescentá-lo aqui e garantir o render no
+ * `selectors.test.ts` (item do F2-GATE para a F3/F4).
  */
 export const PLUGIN_TESTIDS = Object.freeze([
   'btw-question',
@@ -66,6 +71,20 @@ export const PLUGIN_TESTIDS = Object.freeze([
   'btw-stop',
   'btw-hide',
   'btw-expand',
+  'btw-thread',
+  'btw-thread-row',
+  'btw-older',
+  'btw-counter',
+  'btw-followup',
+  'btw-copy',
+  'btw-insert',
+  'btw-clear',
+  'btw-live',
+  'btw-keys-hint',
+  'btw-promote',
+  'btw-open-subagent',
+  'btw-promote-note',
+  'btw-promote-retry',
   'btw-expanded-close',
   'btw-indicator',
 ])

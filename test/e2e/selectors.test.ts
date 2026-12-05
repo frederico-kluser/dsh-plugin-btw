@@ -26,6 +26,7 @@ import type { BtwKey } from '../../src/client/locales.ts'
 import { INITIAL_VIEW } from '../../src/client/store.ts'
 import type { BtwView } from '../../src/client/store.ts'
 import { BTW_STATES } from '../../src/shared/wire.ts'
+import type { BtwExchange } from '../../src/shared/wire.ts'
 import { PLUGIN_TESTIDS, SEL } from '../../scripts/e2e/lib/btw-sel.mjs'
 import { installDom } from '../client/helpers/dom.ts'
 import { loadClient } from '../client/helpers/tsx.ts'
@@ -121,25 +122,131 @@ function viewOf(state: BtwView['state']): BtwView {
 }
 
 /**
+ * Props-base do cartão (o `renderFactorySlot` fica de fora: o fallback de texto
+ * cru já exercita o markup sem acoplar a Factory do DSH).
+ * @param view - snapshot da view.
+ * @param extra - props específicas do render.
+ * @returns as props do cartão.
+ */
+function cardProps(view: BtwView, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    sessionId: 'session-1',
+    useBtw: makeUseBtw(view),
+    cancel: () => {},
+    hide: () => {},
+    t: translate,
+    useExpanded: (select: (state: { supported: boolean, open: boolean }) => unknown) =>
+      select({ supported: true, open: false }),
+    expand: () => {},
+    ...extra,
+  }
+}
+
+/** Troca sintética do fio lateral (forma de `BtwExchange`). */
+function exchange(n: number): BtwExchange {
+  return {
+    id: `ex-${n}`,
+    question: `q${n}`,
+    answer: `a${n}`,
+    at: new Date(1_700_000_000_000 + n * 1000).toISOString(),
+    openTurn: false,
+  }
+}
+
+/**
  * HTML do cartão em TODOS os estados, com o botão do expandido presente.
  * @returns o HTML concatenado dos renders.
  */
 async function renderAllCardStates(): Promise<string> {
   const parts: string[] = []
   for (const state of BTW_STATES) {
-    const view = viewOf(state)
-    parts.push(await renderHtml(createElement(cardApi.BtwCard, {
-      sessionId: 'session-1',
-      useBtw: makeUseBtw(view),
-      cancel: () => {},
-      hide: () => {},
-      t: translate,
-      useExpanded: (select: (state: { supported: boolean, open: boolean }) => unknown) =>
-        select({ supported: true, open: false }),
-      expand: () => {},
-    })))
+    parts.push(await renderHtml(createElement(cardApi.BtwCard, cardProps(viewOf(state)))))
   }
   return parts.join('\n')
+}
+
+/**
+ * HTML do cartão com o FIO lateral (F3-03): `btw-thread`, `btw-thread-row`,
+ * `btw-older` (6 trocas > 5 visíveis) e `btw-counter`.
+ * @returns o HTML renderizado.
+ */
+async function renderThreadCard(): Promise<string> {
+  const view: BtwView = {
+    ...INITIAL_VIEW,
+    visible: true,
+    state: 'done',
+    question: '',
+    text: '',
+    reasoning: '',
+    thread: [exchange(1), exchange(2), exchange(3), exchange(4), exchange(5), exchange(6)],
+    historyMax: 20,
+    focusIndex: 5,
+  }
+  return renderHtml(createElement(cardApi.BtwCard, cardProps(view)))
+}
+
+/**
+ * HTML do cartão com a promoção OFERECIDA (F3-05): `btw-promote` e
+ * `btw-promote-note`.
+ * @returns o HTML renderizado.
+ */
+async function renderPromoteOffered(): Promise<string> {
+  const view: BtwView = {
+    ...INITIAL_VIEW,
+    visible: true,
+    state: 'done',
+    question: '',
+    text: '',
+    reasoning: '',
+    thread: [exchange(1)],
+    focusIndex: 0,
+    promotion: 'available',
+  }
+  return renderHtml(createElement(cardApi.BtwCard, cardProps(view, {
+    promote: () => {},
+    openSubagent: () => {},
+    usePromote: (select: (snapshot: { states: Record<string, unknown> }) => unknown) => select({ states: {} }),
+  })))
+}
+
+/**
+ * HTML do cartão com a promoção CONCLUÍDA: `btw-promote-note` +
+ * `btw-open-subagent`.
+ * @returns o HTML renderizado.
+ */
+async function renderPromoteDone(): Promise<string> {
+  const view = { ...viewOf('done'), thread: [exchange(1)], question: '', text: '', focusIndex: 0 }
+  return renderHtml(createElement(cardApi.BtwCard, cardProps(view, {
+    promote: () => {},
+    openSubagent: () => {},
+    usePromote: (select: (snapshot: { states: Record<string, unknown> }) => unknown) =>
+      select({ states: { 'ex-1': { kind: 'done', childId: 'child-1', name: 'sub' } } }),
+  })))
+}
+
+/**
+ * HTML do cartão com a promoção em ERRO repetível: `btw-promote-retry` +
+ * `btw-promote-note` (a razão `capacity-reached` é retryable e não esconde o
+ * botão).
+ * @returns o HTML renderizado.
+ */
+async function renderPromoteRetry(): Promise<string> {
+  const view: BtwView = {
+    ...INITIAL_VIEW,
+    visible: true,
+    state: 'done',
+    question: '',
+    text: '',
+    reasoning: '',
+    thread: [exchange(1)],
+    focusIndex: 0,
+    promotion: 'available',
+  }
+  return renderHtml(createElement(cardApi.BtwCard, cardProps(view, {
+    promote: () => {},
+    usePromote: (select: (snapshot: { states: Record<string, unknown> }) => unknown) =>
+      select({ states: { 'ex-1': { kind: 'error', reason: 'capacity-reached', retryable: true } } }),
+  })))
 }
 
 /**
@@ -216,13 +323,27 @@ test('PLUGIN_TESTIDS = BTW_TEST_IDS ∪ BTW_EXPANDED_TEST_IDS (sem duplicatas)',
 })
 
 test('cada data-testid do plugin aparece em pelo menos um render', async () => {
-  const html = [await renderAllCardStates(), await renderExpandedBody(), await renderIndicator()].join('\n')
+  const html = [
+    await renderAllCardStates(),
+    await renderThreadCard(),
+    await renderPromoteOffered(),
+    await renderPromoteDone(),
+    await renderPromoteRetry(),
+    await renderExpandedBody(),
+    await renderIndicator(),
+  ].join('\n')
   const rendered = testIds(html)
   for (const id of PLUGIN_TESTIDS) assert.ok(rendered.has(id), `data-testid ausente nos renders: ${id}`)
 })
 
 test('cada data-btw-* de SEL aparece em pelo menos um render', async () => {
-  const html = [await renderAllCardStates(), await renderExpandedBody(), await renderIndicator()].join('\n')
+  const html = [
+    await renderAllCardStates(),
+    await renderThreadCard(),
+    await renderPromoteOffered(),
+    await renderExpandedBody(),
+    await renderIndicator(),
+  ].join('\n')
   const rendered = attributeNames(html)
   /** @type {string[]} */
   const expected = []

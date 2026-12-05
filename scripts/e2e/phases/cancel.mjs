@@ -23,7 +23,9 @@
 
 import { countSessions, resolveSessionLog, stableLog } from '../lib/btw-log.mjs'
 import {
+  btwState,
   clickNewSession,
+  clickWhenStable,
   installBtwTripwire,
   installStateTrail,
   openApp,
@@ -83,7 +85,9 @@ async function growingReadings(page, wanted, ms = 8000) {
  * @returns {Promise<boolean>} `true` quando o aborto apareceu.
  */
 async function waitAbort(h, n, ms) {
-  return Boolean(await h.waitForMock((log) => abortedOf(log, n, 'btw'), ms))
+  const started = Date.now()
+  const found = await waitFor(() => Boolean(abortedOf(h.readMockLog(), n, 'btw')), ms, 100)
+  return { ok: Boolean(found), waitedMs: Date.now() - started }
 }
 
 /** Número do pedido lateral cujo `lastUserText` contém `token`. */
@@ -142,10 +146,15 @@ export default async function run(h) {
   const nA = sideNOf(h, Q1)
   if (nA === null) throw new Error(`Erro: pedido lateral de ${Q1} não apareceu no log do mock — Solução: confira o provider e2e-mock no perfil`)
   const stopClickA = Date.now()
-  await page.locator(SEL.tid('btw-stop')).click({ timeout: 5000 })
+  const stopClicked = await clickWhenStable(page, SEL.tid('btw-stop'))
+  const stateAfterStop = await btwState(page)
   const abortedA = await waitAbort(h, nA, 5000)
   const abortMsA = Date.now() - stopClickA
-  h.check('cancel: A aborted do lateral em ≤ 1000 ms após Stop', abortedA && abortMsA <= 1000, `${abortMsA} ms`)
+  h.check(
+    'cancel: A aborted do lateral em ≤ 1000 ms após Stop',
+    abortedA.ok && abortMsA <= 1000,
+    `${abortMsA} ms espera=${abortedA.waitedMs} clicou=${stopClicked} estadoDepois=${stateAfterStop} stopAinda=${(await page.locator(SEL.tid('btw-stop')).count()) > 0}`,
+  )
 
   const idleA = await waitBtwState(page, 'idle', 5000)
   const textA = await answerText(page)
@@ -184,7 +193,7 @@ export default async function run(h) {
   await page.locator(SEL.card).focus()
   const clickAtB = Date.now()
   await page.keyboard.press('Escape')
-  const abortedB = await waitAbort(h, nB, 5000)
+  const abortedB = (await waitAbort(h, nB, 5000)).ok
   const abortMsB = Date.now() - clickAtB
   const idleB = await waitBtwState(page, 'idle', 5000)
   const textB = await answerText(page)
@@ -225,7 +234,7 @@ export default async function run(h) {
   if (nD === null) throw new Error(`Erro: pedido lateral de ${Q3} não apareceu no log do mock — Solução: confira o provider e2e-mock no perfil`)
   const newSessionAt = Date.now()
   const newSessionId = await clickNewSession(page, { expectChange: true })
-  const abortedD = await waitAbort(h, nD, 6000)
+  const abortedD = (await waitAbort(h, nD, 6000)).ok
   const abortMsD = Date.now() - newSessionAt
   h.check(
     'cancel: D "New session" aborta o lateral em ≤ 3000 ms',

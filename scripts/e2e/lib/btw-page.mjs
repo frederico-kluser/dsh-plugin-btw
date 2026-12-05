@@ -344,6 +344,37 @@ export async function sendParent(page, text, options = {}) {
 }
 
 /**
+ * Clica num elemento com o layout ASSENTADO (gesto real, sem perder o clique).
+ *
+ * Achado da F2-08 no cliente F3: o primeiro clique do mouse num botão do cartão
+ * pode ser perdido porque o `mousedown` FOCA o botão e o scroll do foco move o
+ * cartão ANTES do `mouseup` (o `click` vira o ancestral comum dos dois alvos —
+ * a seção). A cura no teste: focar por `focus()` (o scroll acontece antes),
+ * esperar o `boundingBox` ficar igual em duas leituras e só então clicar.
+ * @param {import('playwright-core').Page} page - página da fase.
+ * @param {string} selector - seletor do elemento.
+ * @param {{ stableMs?: number }} [options] - teto da espera de estabilidade.
+ * @returns {Promise<boolean>} `true` quando o clique foi disparado.
+ */
+export async function clickWhenStable(page, selector, options = {}) {
+  const locator = page.locator(selector).first()
+  if ((await locator.count()) === 0) return false
+  await locator.focus().catch(() => {})
+  let previous = null
+  const stable = await waitFor(async () => {
+    const box = await locator.boundingBox().catch(() => null)
+    if (box === null) return false
+    const key = `${Math.round(box.x)}:${Math.round(box.y)}:${Math.round(box.width)}:${Math.round(box.height)}`
+    const same = previous === key
+    previous = key
+    return same
+  }, options.stableMs ?? 3000, 120)
+  if (!stable) return false
+  await locator.click({ timeout: 5000 })
+  return true
+}
+
+/**
  * Envia uma pergunta lateral (`/btw …`) + Enter.
  * @param {import('playwright-core').Page} page - página da fase.
  * @param {string} text - linha completa (ex.: `/btw E2E_Q_B1`).
