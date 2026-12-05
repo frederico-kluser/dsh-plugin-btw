@@ -1,63 +1,36 @@
 /**
- * TEMPORARY probe (F1-09) — delete before delivery.
+ * TEMPORARY probe v3 (F1-09) — delete before delivery.
  */
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import type { GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm'
-import type { Session } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { BtwCore } from '../../src/host/service.ts'
 import type { BtwChunk } from '../../src/shared/wire.ts'
 import { dshSkip } from '../helpers/dsh-loader.ts'
 import { composeReal } from '../helpers/composition.ts'
-import { orphanInClosedTurn, sessionFromMessages, DEFAULT_TOOLS } from '../helpers/session-builder.ts'
-import { genHistory } from '../helpers/gen-history.ts'
-import { assertPrefixParity, compareOptionsPrefix, wireBody } from '../helpers/wire-diff.ts'
-import { FakeClock } from '../helpers/clock.ts'
-import { registerBtwExclusion } from '../../src/host/dsh-compat.ts'
-import { diffWorld, snapshotWorld } from '../helpers/diff-session.ts'
+import {
+  allAnsweredOpenStep, DEFAULT_TOOLS, orphanInClosedTurn, partialParallelBatch, pendingToolCall,
+  sessionFromMessages, streamingFirstStep,
+} from '../helpers/session-builder.ts'
+import { corruptHistory, genHistory, TAIL_KINDS } from '../helpers/gen-history.ts'
+import { wireBody } from '../helpers/wire-diff.ts'
+import { snapshotWorld, diffWorld } from '../helpers/diff-session.ts'
 
 const skip = dshSkip()
 
-function lookupTool() {
+function toolFixture(name: string, onStart?: () => void, gate?: Promise<void>) {
   return {
-    name: 'lookup',
-    description: 'Look up one stored value by key.',
-    parameters: { key: { type: 'string', description: 'The key to look up.' } },
-    async execute(args: Record<string, unknown>) {
-      return [{ type: 'text' as const, text: `value(${String(args['key'])}) = azul` }]
-    },
-  }
-}
-
-function slowTool(onStart: () => void, gate: Promise<void>) {
-  return {
-    name: 'slow',
-    description: 'Wait for the requested number of milliseconds.',
+    name,
+    description: `Fixture tool ${name}.`,
     parameters: { ms: { type: 'number', description: 'ms' } },
-    async execute() {
-      onStart()
-      await gate
-      return [{ type: 'text' as const, text: 'slow done' }]
+    async execute(): Promise<readonly { type: 'text'; text: string }[]> {
+      onStart?.()
+      if (gate !== undefined) await gate
+      return [{ type: 'text' as const, text: `${name} done` }]
     },
   }
-}
-
-function lateTool() {
-  return {
-    name: 'late_tool',
-    description: 'Registered mid-session.',
-    parameters: { note: { type: 'string', description: 'note' } },
-    async execute() {
-      return [{ type: 'text' as const, text: 'late' }]
-    },
-  }
-}
-
-async function collect(gen: AsyncGenerator<BtwChunk, void, void>): Promise<BtwChunk[]> {
-  const chunks: BtwChunk[] = []
-  for await (const chunk of gen) chunks.push(chunk)
-  return chunks
 }
 
 function gate(): { until: Promise<void>; release(): void } {
@@ -66,277 +39,133 @@ function gate(): { until: Promise<void>; release(): void } {
   return { until, release: () => release() }
 }
 
-async function waitFor(predicate: () => boolean, label: string, deadlineMs = 10_000): Promise<void> {
-  const started = Date.now()
-  while (!predicate()) {
-    if (Date.now() - started > deadlineMs) throw new Error(`timed out: ${label}`)
-    await new Promise(resolve => setImmediate(resolve))
-  }
+async function collect(gen: AsyncGenerator<BtwChunk, void, void>): Promise<BtwChunk[]> {
+  const chunks: BtwChunk[] = []
+  for await (const chunk of gen) chunks.push(chunk)
+  return chunks
 }
 
-function startedSignal(): { until: Promise<void>; signal(): void } {
-  let signal: () => void = () => {}
-  const until = new Promise<void>((resolve) => { signal = resolve })
-  return { until, signal: () => signal() }
-}
+const ROUTE = { provider: 'deepseek-official', model: 'mock-model' } as const
 
-const sequence = ['tool_call_success', 'success', 'reasoning_success', 'success'] as const
-
-describe('probe', { skip }, () => {
-  it('A mock-model tool-added cell', async (t) => {
-    const composition = await composeReal({
-      mock: { sequence: [...sequence], toolName: 'lookup', toolArguments: '{"key":"deploy-color"}' },
-      model: 'mock-model',
-      tools: [lookupTool()],
-    })
-    try {
-      const parent = await composition.createParent('probe-mock-added')
-      await composition.send(parent, 'use lookup')
-      composition.registerTool(lateTool())
-      await composition.send(parent, 'e agora?')
-      const core = new BtwCore(composition.ctx)
-      const chunks = await collect(core.ask(String(parent.session.id), 'Why?'))
-      t.diagnostic(`chunks ${chunks.map((c) => c.kind).join(',')}`)
-      const n = composition.server.requests.length
-      t.diagnostic(`requests=${n}`)
-      const parentBody = wireBody(composition.server, n - 2)
-      const lateralBody = wireBody(composition.server, n - 1)
-      t.diagnostic(`parentTools=${JSON.stringify(parentBody.tools).slice(0, 400)}`)
-      t.diagnostic(`parentMsgs=${JSON.stringify(parentBody.messages).slice(0, 1200)}`)
-      t.diagnostic(`lateralMsgs=${JSON.stringify(lateralBody.messages).slice(0, 1600)}`)
-      const report = assertPrefixParity(parentBody, lateralBody)
-      t.diagnostic(`parity ok fused=${report.fusedLast} shared=${report.sharedMessages} extra=${JSON.stringify(report.extraKeysInLateral)}`)
-      t.diagnostic(`maxTokens parent=${String(parentBody.max_tokens)} lateral=${String(lateralBody.max_tokens)}`)
-    } finally {
-      await composition.close()
-    }
+/** Log the request/header the real loop would already have written. */
+function ensureHeader(session: Session, route: { provider: string; model: string }, tools = true): void {
+  if (session.requestHeader() !== undefined) return
+  ;(session as unknown as { append(type: string, data: unknown): unknown }).append('request/header', {
+    header: {
+      config: { ...route },
+      ...tools ? { tools: [...DEFAULT_TOOLS] } : {},
+    },
+    reason: 'initial',
   })
+}
 
-  it('B zero-write + NEG1/NEG2', async (t) => {
+describe('probe v3', { skip }, () => {
+  it('C2 partial parallel real batch', async (t) => {
+    const startedFast = { done: false }
+    const startedSlow = gate()
+    let slowStarted = false
+    const slow2Gate = gate()
+    let slow2Started = false
     const composition = await composeReal({
-      mock: { sequence: ['tool_call_success', 'success', 'success', 'success'], toolName: 'lookup', toolArguments: '{"key":"x"}' },
+      mock: { sequence: ['success'], repeatLast: true },
       model: 'mock-model',
-      tools: [lookupTool()],
-      sessionLog: true,
-      persistence: true,
+      tools: [
+        toolFixture('fast', () => { startedFast.done = true }),
+        toolFixture('slow', () => { slowStarted = true }, startedSlow.until),
+        toolFixture('slow2', () => { slow2Started = true }, slow2Gate.until),
+      ],
+      parentRouter: [
+        {
+          blocks: [
+            { type: 'text', text: 'vou ler os três' },
+            { type: 'tool-call', id: 'call-a', name: 'fast', arguments: '{}' },
+            { type: 'tool-call', id: 'call-b', name: 'slow', arguments: '{}' },
+            { type: 'tool-call', id: 'call-c', name: 'slow2', arguments: '{}' },
+          ],
+        },
+        { blocks: [{ type: 'text', text: 'pronto' }] },
+      ],
     })
     try {
-      const streams: GenerateOptions[] = []
+      const parent = await composition.createParent('probe-c2')
+      const seen: string[] = []
       ;(composition.ctx as unknown as { on(n: string, l: unknown): () => void }).on(
-        'llm/stream',
-        (options: GenerateOptions, next: () => AsyncIterable<StreamChunk>) => {
-          streams.push(options)
-          return next()
+        'session/event',
+        (session: Session, event: SessionEvent) => {
+          const data = event.data as { callId?: string }
+          seen.push(`${event.type}:${data.callId ?? ''}`)
         },
       )
-      const parent = await composition.createParent('probe-b')
-      await composition.send(parent, 'use lookup')
-      t.diagnostic(`streams=${streams.length}`)
-      const parentBody = wireBody(composition.server, 1)
-      t.diagnostic(`parentHasLog=${parentBody['dsh_session_log'] !== undefined}`)
-
+      const settled = composition.send(parent, 'leia os três')
+      const waitFor = async (predicate: () => boolean, label: string): Promise<void> => {
+        const started = Date.now()
+        while (!predicate()) {
+          if (Date.now() - started > 10_000) throw new Error(`timeout ${label}`)
+          await new Promise(resolve => setImmediate(resolve))
+        }
+      }
+      await waitFor(() => seen.includes('tool/call:call-b') && seen.includes('tool/result:call-a'), 'A result + B start')
+      t.diagnostic(`c2 seen=${seen.join('|')}`)
+      t.diagnostic(`c2 status=${parent.status} requests=${composition.server.requests.length}`)
+      assert.equal(startedFast.done, true)
+      assert.equal(slowStarted, true)
+      assert.equal(slow2Started, true)
       const before = await snapshotWorld(composition, parent.session)
       const core = new BtwCore(composition.ctx)
-      const chunks = await collect(core.ask(String(parent.session.id), 'q'))
+      const chunks = await collect(core.ask(String(parent.session.id), 'e agora?'))
       const after = await snapshotWorld(composition, parent.session)
-      const diff = diffWorld(before, after)
-      t.diagnostic(`ask done=${chunks.at(-1)?.kind} diff=${JSON.stringify(diff.reasons)}`)
-      const lateral = wireBody(composition.server, 2)
-      t.diagnostic(`lateralHasLog=${lateral['dsh_session_log'] !== undefined} lateralSidHeader=${String(composition.server.requests[2]?.headers['x-deepseek-harness-session-id'])}`)
-      t.diagnostic(`lateralBodyKeys=${Object.keys(lateral).join(',')}`)
-
-      // B-NEG1: replay the parent request with the parent sessionId and no exclusion.
-      const parentOptions = streams.at(-1) as GenerateOptions
-      const llm = (composition.ctx as unknown as { llm: { stream(o: GenerateOptions): AsyncIterable<StreamChunk> } }).llm
-      const controller = new AbortController()
-      const replayOptions = { ...parentOptions, sessionId: parent.session.id, purpose: 'btw', signal: controller.signal } as GenerateOptions
-      for await (const _chunk of llm.stream(replayOptions)) { /* consume */ }
-      const afterNeg1 = await snapshotWorld(composition, parent.session)
-      const neg1Diff = diffWorld(before, afterNeg1)
-      t.diagnostic(`neg1 diff=${JSON.stringify(neg1Diff.reasons)}`)
-      const neg1Body = wireBody(composition.server, 3)
-      t.diagnostic(`neg1HasLog=${neg1Body['dsh_session_log'] !== undefined}`)
-
-      // B-NEG2: same with the F1-01 exclusion registered.
-      const exclusion = registerBtwExclusion(composition.ctx, 'btw')
-      t.diagnostic(`exclusion registered=${exclusion.registered}`)
-      const before2 = await snapshotWorld(composition, parent.session)
-      const controller2 = new AbortController()
-      for await (const _chunk of llm.stream({ ...parentOptions, sessionId: parent.session.id, purpose: 'btw', signal: controller2.signal } as GenerateOptions)) { /* consume */ }
-      const afterNeg2 = await snapshotWorld(composition, parent.session)
-      t.diagnostic(`neg2 diff=${JSON.stringify(diffWorld(before2, afterNeg2).reasons)}`)
-      const neg2Body = wireBody(composition.server, 4)
-      t.diagnostic(`neg2HasLog=${neg2Body['dsh_session_log'] !== undefined}`)
-      exclusion.dispose()
-      const types = Object.keys(afterNeg1.typeCounts)
-      t.diagnostic(`types=${types.join(',')}`)
-    } finally {
-      await composition.close()
-    }
-  })
-
-  it('C1 open turn: lateral while tool hangs', async (t) => {
-    const started = startedSignal()
-    const hang = gate()
-    const composition = await composeReal({
-      mock: { sequence: ['tool_call_success', 'success', 'success'], toolName: 'slow', toolArguments: '{}' },
-      tools: [slowTool(() => started.signal(), hang.until)],
-      model: 'mock-model',
-    })
-    try {
-      const parent = await composition.createParent('probe-c1')
-      const streams: GenerateOptions[] = []
-      ;(composition.ctx as unknown as { on(n: string, l: unknown): () => void }).on(
-        'llm/stream',
-        (options: GenerateOptions, next: () => AsyncIterable<StreamChunk>) => {
-          streams.push(options)
-          return next()
-        },
-      )
-      const settled = composition.send(parent, 'use slow')
-      await started.until
-      t.diagnostic(`parentStatus=${parent.status} requests=${composition.server.requests.length} streams=${streams.length}`)
-      const core = new BtwCore(composition.ctx)
-      let firstDeltaWhileClosed = false
-      // Drive manually to observe the first delta before releasing the gate.
-      const gen = core.ask(String(parent.session.id), 'what is it doing?')
-      const manual: BtwChunk[] = []
-      for (;;) {
-        const step = await gen.next()
-        if (step.done === true) break
-        manual.push(step.value)
-        if (step.value.kind === 'text-delta') {
-          firstDeltaWhileClosed = true
-          break
-        }
-      }
-      t.diagnostic(`manual chunks=${manual.map((c) => c.kind).join(',')} firstDelta=${firstDeltaWhileClosed}`)
-      // drain the rest
-      for (;;) {
-        const step = await gen.next()
-        if (step.done === true) break
-        manual.push(step.value)
-      }
-      const accepted = manual[0] as Extract<BtwChunk, { kind: 'accepted' }>
-      const done = manual.at(-1) as Extract<BtwChunk, { kind: 'done' }>
-      t.diagnostic(`accepted.openTurn=${accepted.openTurn} done=${done.kind} lastReq=${composition.server.requests.length}`)
-      const n = composition.server.requests.length
-      const body0 = wireBody(composition.server, 0)
-      const body1 = wireBody(composition.server, 1)
-      t.diagnostic(`c1 parentBody=${JSON.stringify(body0).slice(0, 900)}`)
-      t.diagnostic(`c1 lateralBody=${JSON.stringify(body1).slice(0, 1600)}`)
-      const report = assertPrefixParity(body0, body1)
-      t.diagnostic(`c1 parity fused=${report.fusedLast} shared=${report.sharedMessages}`)
-      t.diagnostic(`c1 lastLateralText=${JSON.stringify(body1.messages?.at(-1)).slice(0, 600)}`)
-      t.diagnostic(`c1 preOpts=${JSON.stringify(compareOptionsPrefix(streams[0] as GenerateOptions, streams[1] as GenerateOptions))}`)
-      hang.release()
+      const accepted = chunks[0] as Extract<BtwChunk, { kind: 'accepted' }>
+      t.diagnostic(`c2 chunks=${chunks.map((c) => c.kind).join(',')} openTurn=${accepted.openTurn}`)
+      t.diagnostic(`c2 diff=${JSON.stringify(diffWorld(before, after).reasons)}`)
+      t.diagnostic(`c2 reqCount=${composition.server.requests.length}`)
+      t.diagnostic(`c2 body=${JSON.stringify(wireBody(composition.server, 0)).slice(0, 2000)}`)
+      startedSlow.release()
+      slow2Gate.release()
       await settled
-      t.diagnostic(`c1 parent finished status=${parent.status}`)
-      t.diagnostic(`requests final=${n} / ${composition.server.requests.length}`)
-      // close pending duplicate ask (it was started twice in this probe; harmless)
-      void chunks
+      t.diagnostic(`c2 finished status=${parent.status} requests=${composition.server.requests.length}`)
     } finally {
       await composition.close()
     }
   })
 
-  it('E lateral tool-call degrades', async (t) => {
+  it('C3-C6 fabricated scenarios with route + header', async (t) => {
     const composition = await composeReal({
-      mock: { sequence: ['tool_call_success', 'success', 'tool_call_success'], toolName: 'lookup', toolArguments: '{"key":"x"}' },
-      tools: [lookupTool()],
-      model: 'mock-model',
-    })
-    try {
-      const parent = await composition.createParent('probe-e')
-      await composition.send(parent, 'use lookup')
-      t.diagnostic(`executions=${JSON.stringify(composition.observed.toolExecutions)}`)
-      const core = new BtwCore(composition.ctx)
-      const chunks = await collect(core.ask(String(parent.session.id), 'q'))
-      t.diagnostic(`chunks=${chunks.map((c) => c.kind).join(',')} degraded=${JSON.stringify(chunks.filter(c => c.kind === 'degraded'))}`)
-      t.diagnostic(`executionsAfter=${JSON.stringify(composition.observed.toolExecutions)}`)
-      const n = composition.server.requests.length
-      t.diagnostic(`requests=${n}`)
-      const parentBody = wireBody(composition.server, n - 2)
-      const lateralBody = wireBody(composition.server, n - 1)
-      t.diagnostic(`e toolsEqual=${JSON.stringify(parentBody.tools) === JSON.stringify(lateralBody.tools)} toolChoice=${'tool_choice' in lateralBody}`)
-    } finally {
-      await composition.close()
-    }
-  })
-
-  it('F abort slow_success', async (t) => {
-    const composition = await composeReal({
-      mock: {
-        sequence: ['slow_success', 'success'],
-        repeatLast: true,
-        chunkDelayMs: 20,
-        chunkSize: 4,
-        successText: 'x'.repeat(400),
-      },
+      mock: { sequence: ['success'], repeatLast: true },
       agents: 'fake',
       model: 'mock-model',
       sessionLog: false,
       persistence: false,
     })
     try {
-      const builder = composition.newSession()
-      builder.user('q').assistantText('a').endStep().endTurn()
-      const session = builder.session
+      const fake = composition.fakeAgents
+      assert.ok(fake !== undefined)
+      const store = (composition.ctx as unknown as { sessions: never }).sessions
+      const cases = [
+        ['streamingFirstStep', streamingFirstStep],
+        ['pendingToolCall', pendingToolCall],
+        ['partialParallelBatch', partialParallelBatch],
+        ['allAnsweredOpenStep', allAnsweredOpenStep],
+        ['orphanInClosedTurn', orphanInClosedTurn],
+      ] as const
       const core = new BtwCore(composition.ctx)
-      const controller = new AbortController()
-      const gen = core.ask(String(session.id), 'q', { signal: controller.signal })
-      let text = ''
-      const kinds: string[] = []
-      for (;;) {
-        const step = await gen.next()
-        if (step.done === true) break
-        kinds.push(step.value.kind)
-        if (step.value.kind === 'text-delta') {
-          text += step.value.text
-          controller.abort()
-        }
+      for (const [name, make] of cases) {
+        const session = make(composition.dsh, { id: `probe-${name}`, route: ROUTE, store })
+        ensureHeader(session, ROUTE)
+        fake.registerSession(session)
+        const chunks = await collect(core.ask(`probe-${name}`, 'por quê?'))
+        const accepted = chunks[0] as Extract<BtwChunk, { kind: 'accepted' }>
+        const done = chunks.at(-1) as { kind: string; exchange?: { openTurn: boolean } }
+        t.diagnostic(`c3 ${name} kinds=${chunks.map((c) => c.kind).join(',')} openTurn=${String(accepted.openTurn)} doneOpen=${String(done.exchange?.openTurn)} reqs=${composition.server.requests.length}`)
+        if (done.kind === 'error') t.diagnostic(`c3 ${name} ERROR=${JSON.stringify(done)}`)
+        const body = wireBody(composition.server, composition.server.requests.length - 1)
+        t.diagnostic(`c3 ${name} body=${JSON.stringify(body.messages).slice(0, 700)}`)
       }
-      t.diagnostic(`f1 kinds=${kinds.join(',')} textLen=${text.length} active=${core.activeCount()}`)
-      const chunks2 = await collect(core.ask(String(session.id), 'again'))
-      t.diagnostic(`f1 second=${chunks2.map((c) => c.kind).join(',')}`)
     } finally {
       await composition.close()
     }
   })
 
-  it('G rate_limit retry with FakeClock', async (t) => {
-    const composition = await composeReal({
-      mock: { sequence: ['rate_limit', 'success'], retryAfterMs: 1000 },
-      agents: 'fake',
-      model: 'mock-model',
-      sessionLog: false,
-      persistence: false,
-      retry: { maxRetries: 5 },
-    })
-    try {
-      const builder = composition.newSession()
-      builder.user('q').assistantText('a').endStep().endTurn()
-      const clock = new FakeClock()
-      const retries: Array<{ attempt: number; delayMs: number; code: string }> = []
-      const core = new BtwCore(composition.ctx, {}, {
-        scheduler: clock,
-        random: () => 0.5,
-        onRetry: (info) => { retries.push({ ...info }) },
-      })
-      const pending = collect(core.ask(String(builder.session.id), 'q'))
-      await waitFor(() => retries.length === 1, 'onRetry')
-      t.diagnostic(`g1 retry=${JSON.stringify(retries)} pending=${clock.pending()} timers=${JSON.stringify(clock.timers())}`)
-      await clock.untilPending()
-      await clock.advance(1000)
-      const chunks = await pending
-      t.diagnostic(`g1 chunks=${chunks.map((c) => c.kind).join(',')} requests=${composition.server.requests.length}`)
-      t.diagnostic(`g1 bodyEq=${JSON.stringify(composition.server.requests[0]?.body) === JSON.stringify(composition.server.requests[1]?.body)}`)
-    } finally {
-      await composition.close()
-    }
-  })
-
-  it('property seeding fixed header', async (t) => {
+  it('D2 corrupted history seeding + timing', async (t) => {
     const composition = await composeReal({
       mock: { sequence: ['success'], repeatLast: true, chunkDelayMs: 0 },
       agents: 'fake',
@@ -345,53 +174,157 @@ describe('probe', { skip }, () => {
       persistence: false,
     })
     try {
-      const dsh = composition.dsh
       const fake = composition.fakeAgents
       assert.ok(fake !== undefined)
-      const history = genHistory({ seed: 1234, tailKind: 'open-partial' })
-      const session: Session = sessionFromMessages(dsh, history.messages as readonly Message[], {
-        id: 'probe-prop',
-        openTail: true,
-      })
-      ;(session as unknown as { append(type: string, data: unknown): unknown }).append('request/header', {
-        header: {
-          config: { provider: 'deepseek-official', model: 'deepseek-flash' },
-          tools: [...DEFAULT_TOOLS],
-        },
-        reason: 'initial',
-      })
-      fake.registerSession(session)
-      const core = new BtwCore(composition.ctx)
-      const chunks = await collect(core.ask('probe-prop', 'Why?'))
-      t.diagnostic(`prop chunks=${chunks.map((c) => c.kind).join(',')} openTurn=${JSON.stringify(chunks[0])}`)
-      t.diagnostic(`prop body=${JSON.stringify(wireBody(composition.server, 0)).slice(0, 2200)}`)
+      const dsh = composition.dsh
+      const core = new BtwCore(composition.ctx, { suffixFraming: 'append' })
+      const n = 60
+      const started = Date.now()
+      let ok = 0
+      let failures = 0
+      for (let i = 0; i < n; i++) {
+        const tailKind = TAIL_KINDS[i % TAIL_KINDS.length] as (typeof TAIL_KINDS)[number]
+        const history = genHistory({ seed: 1000 + i, tailKind })
+        const corrupted = tailKind === 'idle' || tailKind === 'in-flight-request'
+          ? corruptHistory(history, 55 + i)
+          : undefined
+        const messages = (corrupted?.messages ?? history.messages) as readonly Message[]
+        let session: Session
+        try {
+          session = sessionFromMessages(dsh, messages, { id: `probe-d-${i}`, openTail: tailKind !== 'idle' })
+        } catch (error) {
+          failures += 1
+          t.diagnostic(`d2 seed-fail i=${i} tail=${tailKind} err=${String(error).slice(0, 180)}`)
+          continue
+        }
+        ;(session as unknown as { append(type: string, data: unknown): unknown }).append('request/header', {
+          header: { config: { provider: 'deepseek-official', model: 'deepseek-flash' }, tools: [...DEFAULT_TOOLS] },
+          reason: 'initial',
+        })
+        fake.registerSession(session)
+        const chunks = await collect(core.ask(`probe-d-${i}`, 'Why?'))
+        const done = chunks.at(-1)
+        if (done?.kind === 'done') ok += 1
+        else t.diagnostic(`d2 ask-fail i=${i} tail=${tailKind} corrupted=${corrupted !== undefined} last=${JSON.stringify(done).slice(0, 300)}`)
+      }
+      t.diagnostic(`d2 timing=${Date.now() - started}ms ok=${ok} seedFailures=${failures} requests=${composition.server.requests.length}`)
     } finally {
       await composition.close()
     }
   })
 
-  it('orphan fixture body + openTurn', async (t) => {
-    const composition = await composeReal({
-      mock: { sequence: ['success'], repeatLast: true },
-      agents: 'fake',
-      model: 'deepseek-flash',
-      sessionLog: false,
-      persistence: false,
+  it('E textual tool call variant + G stall/G8', async (t) => {
+    const textual = await composeReal({
+      mock: {
+        sequence: ['tool_call_success', 'success', 'success'],
+        successText: 'I would call <tool_call>{"name":"lookup","arguments":{"key":"x"}}</tool_call>',
+        toolName: 'lookup',
+        toolArguments: '{"key":"x"}',
+      },
+      model: 'mock-model',
+      tools: [{
+        name: 'lookup',
+        description: 'Look up one stored value by key.',
+        parameters: { key: { type: 'string', description: 'key' } },
+        async execute() { return [{ type: 'text' as const, text: 'v' }] },
+      }],
     })
     try {
-      const fake = composition.fakeAgents
-      assert.ok(fake !== undefined)
-      const session = orphanInClosedTurn(composition.dsh, {
-        id: 'probe-orphan',
-        route: { provider: 'deepseek-official', model: 'deepseek-flash' },
+      const parent = await textual.createParent('probe-etext')
+      await textual.send(parent, 'use lookup')
+      t.diagnostic(`etext execs=${JSON.stringify(textual.observed.toolExecutions)}`)
+      const core = new BtwCore(textual.ctx)
+      const chunks = await collect(core.ask(String(parent.session.id), 'q'))
+      t.diagnostic(`etext chunks=${chunks.map((c) => c.kind).join(',')} execsAfter=${JSON.stringify(textual.observed.toolExecutions)}`)
+    } finally {
+      await textual.close()
+    }
+
+    for (const scenario of [
+      { name: 'g10-stall', sequence: ['stall', 'success'], timeout: 500 },
+      { name: 'g8-server', sequence: ['server_error', 'server_error', 'server_error', 'server_error', 'success'], timeout: 1000 },
+    ] as const) {
+      const composition = await composeReal({
+        mock: { sequence: [...scenario.sequence], retryAfterMs: 1000 },
+        agents: 'fake',
+        model: 'mock-model',
+        sessionLog: false,
+        persistence: false,
+        retry: { maxRetries: 5 },
+        streamIdleTimeoutMs: scenario.timeout,
       })
-      fake.registerSession(session)
+      try {
+        const builder = composition.newSession()
+        builder.user('q').assistantText('a').endStep().endTurn()
+        const { FakeClock } = await import('../helpers/clock.ts')
+        const clock = new FakeClock()
+        const retries: Array<{ attempt: number; delayMs: number; code: string }> = []
+        const core = new BtwCore(composition.ctx, {}, {
+          scheduler: clock,
+          random: () => 0.5,
+          onRetry: (info) => { retries.push({ ...info }) },
+        })
+        const pending = collect(core.ask(String(builder.session.id), 'q'))
+        let finished = false
+        let finalChunks: BtwChunk[] = []
+        void pending.then((value) => { finalChunks = value; finished = true })
+        const waitFor = async (predicate: () => boolean, label: string): Promise<void> => {
+          const started = Date.now()
+          while (!predicate()) {
+            if (Date.now() - started > 20_000) throw new Error(`timeout ${label}`)
+            await new Promise(resolve => setImmediate(resolve))
+          }
+        }
+        let handled = 0
+        for (;;) {
+          await waitFor(() => finished || retries.length > handled, `${scenario.name} retry-or-finish`)
+          if (finished) break
+          await clock.untilPending()
+          await clock.advance(retries[handled]!.delayMs)
+          handled += 1
+        }
+        t.diagnostic(`${scenario.name} final=${finalChunks.map((c) => c.kind).join(',')} retries=${JSON.stringify(retries)} requests=${composition.server.requests.length}`)
+      } finally {
+        await composition.close()
+      }
+    }
+  })
+
+  it('C1 statuses/inbox deltas during ask', async (t) => {
+    const started = { done: false }
+    const hang = gate()
+    const composition = await composeReal({
+      mock: { sequence: ['tool_call_success', 'success', 'success'], toolName: 'slow', toolArguments: '{}' },
+      tools: [toolFixture('slow', () => { started.done = true }, hang.until)],
+      model: 'mock-model',
+    })
+    try {
+      const parent = await composition.createParent('probe-c1b')
+      const settled = composition.send(parent, 'use slow')
+      const waitFor = async (predicate: () => boolean, label: string): Promise<void> => {
+        const startedAt = Date.now()
+        while (!predicate()) {
+          if (Date.now() - startedAt > 10_000) throw new Error(`timeout ${label}`)
+          await new Promise(resolve => setImmediate(resolve))
+        }
+      }
+      await waitFor(() => started.done, 'slow started')
+      const inboxBefore = composition.observed.inbox.length
+      const statusesBefore = composition.observed.statuses.length
       const core = new BtwCore(composition.ctx)
-      const chunks = await collect(core.ask('probe-orphan', 'q'))
-      t.diagnostic(`orphan kinds=${chunks.map((c) => c.kind).join(',')}`)
+      const pending = collect(core.ask(String(parent.session.id), 'what is it doing?'))
+      await waitFor(() => composition.server.requests.length === 2, 'lateral request')
+      const statusesDuring = composition.observed.statuses.slice(statusesBefore)
+      const inboxDuring = composition.observed.inbox.slice(inboxBefore)
+      const chunks = await pending
       const accepted = chunks[0] as Extract<BtwChunk, { kind: 'accepted' }>
       const done = chunks.at(-1) as Extract<BtwChunk, { kind: 'done' }>
-      t.diagnostic(`orphan openTurn accepted=${accepted.openTurn} done=${done.exchange.openTurn}`)
+      const statusesAfter = composition.observed.statuses.slice(statusesBefore)
+      const inboxAfter = composition.observed.inbox.slice(inboxBefore)
+      t.diagnostic(`c1b acceptedOpen=${accepted.openTurn} doneOpen=${done.exchange.openTurn} statusDuring=${JSON.stringify(statusesDuring)} statusAfter=${JSON.stringify(statusesAfter)} inbox=${JSON.stringify(inboxAfter)}`)
+      hang.release()
+      await settled
+      t.diagnostic(`c1b parent status=${parent.status}`)
     } finally {
       await composition.close()
     }
