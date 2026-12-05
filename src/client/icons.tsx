@@ -20,6 +20,7 @@ export type GlyphName =
   | 'trash'
   | 'branch'
   | 'expand'
+  | 'collapse'
   | 'hide'
   | 'show'
   | 'close'
@@ -86,6 +87,15 @@ const ARTWORK: Readonly<Record<GlyphName, ReactNode>> = {
       <path d="M9.5 2.75h3.75V6.5" />
       <path d="M13.25 2.75L9 7" />
       <path d="M6.5 13.25H2.75V9.5" />
+      <path d="M2.75 13.25L7 9" />
+    </>
+  ),
+  // Recolher o expandido: o inverso exato do `expand` (setas para dentro).
+  collapse: (
+    <>
+      <path d="M9 3.25V7h3.75" />
+      <path d="M13.25 2.75L9 7" />
+      <path d="M7 12.75V9H3.25" />
       <path d="M2.75 13.25L7 9" />
     </>
   ),
