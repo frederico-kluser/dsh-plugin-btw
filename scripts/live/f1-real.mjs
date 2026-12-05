@@ -374,6 +374,9 @@ async function run(options) {
     maxTokensParent: 2048,
     peak: isPeak(Date.now()),
     capUsd: options.capUsd,
+    waitMs: options.waitMs,
+    gapMs: options.gapMs,
+    maxAttempts: options.maxAttempts,
     route: provider,
     routeNote: live
       ? `OpenRouter + \`${model}\` via \`llm-pi-ai\`, provedor pinado **Wafer** (pelo proxy de pin loopback; ` +
@@ -403,6 +406,14 @@ async function run(options) {
     k3Options,
     risks: [],
     routeDeviation: routeDeviationText(live),
+    nextSteps: live
+      ? [
+          'Revalidar o K2 na API oficial DeepSeek (chave oficial 401) quando houver chave válida — F5-03/F5-10; este número fica registrado como **K2_OPEN**.',
+          'Revalidar os preços efetivos da rota na F5-RC (os do §3.6 continuam sendo a referência do produto e do K3).',
+          'Repetir a execução em janela off-peak quando a rota oficial voltar (a OpenRouter não tem tarifa de pico; o flag `peak` já é medido).',
+          'F1-GATE: ler o bloco `f1-real:summary` com `node scripts/live/summary.mjs docs/validation/f1-real.md --check` e usar `k2.median`/`k3.pass`/`zeroWrite` como evidência desta tarefa.',
+        ]
+      : ['Smoke apenas: nenhuma conclusão de K2/K3; executar sem `--dry-run` para medir.'],
     conclusion: '',
     startedAt: resultsDate(),
     stateDir,
@@ -558,6 +569,7 @@ async function run(options) {
       results.k3[basis] = aggregate
     }
     // Zero-write aggregate (every measured question).
+    results.fixture.warmups = attempts.filter(attempt => attempt.warmup === true).length
     results.zeroWriteChecks = attempts.length
     results.zeroWriteFailures = attempts.filter(attempt => attempt.zeroWrite === false).map(attempt => `${attempt.scenario}#${attempt.attempt}: ${attempt.zeroWriteReasons.join('; ')}`)
     results.zeroWrite = results.zeroWriteFailures.length === 0
@@ -808,6 +820,7 @@ function conclusionText(results) {
   }
   lines.push(`K3 pela tabela oficial §3.6 (projeção sobre o usage medido): ${official.pass === true ? 'PASS' : 'FAIL'} (medido ${official.vsPreserved === null ? 'n/a' : official.vsPreserved.toFixed(3)}× preservado; quebrado/medido ${official.brokenOverMeasured === null ? 'n/a' : official.brokenOverMeasured.toFixed(2)}×).`)
   lines.push(`Zero-write: ${results.zeroWrite ? 'PASS' : 'FAIL'} (${results.zeroWriteChecks - results.zeroWriteFailures.length}/${results.zeroWriteChecks} perguntas).`)
+  lines.push('Ressalvas do protocolo: cache é *best-effort* (RC-22) — a 1.ª pergunta pode falhar o cache e seria marcada `warmup`; `--wait-ms` = 0 s segue o F0-09 (imediato já ≥ K2); a tolerância de 256 tokens absorve o sufixo não cacheado; `retry` ≤ 2 só para erro de provedor. A janela de pico do §3.6 não se aplica a esta rota (preço da OpenRouter é único), mas o flag `peak` é registrado para a tabela oficial.')
   lines.push(`Esse resultado é medido na rota OpenRouter (desvio autorizado) e registrado como **K2_OPEN**; a medição oficial DeepSeek continua pendente (chave oficial 401) e deve ser refeita pela F5-03 quando houver chave válida.`)
   if (!pass) {
     lines.push('**Critério não cumprido (G11)**: a tarefa não é concluída; o relatório registra o resultado sem forçar o limiar. Decisão do titular: aceitar o K2 realista/K2_OPEN do F0-GATE como referência ou exigir nova medição oficial.')

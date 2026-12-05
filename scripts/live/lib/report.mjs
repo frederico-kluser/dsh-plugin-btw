@@ -100,6 +100,8 @@ export function summaryBlock(results) {
     requests: results.requests,
     mode: results.mode,
     route: results.route,
+    ...results.parent === undefined ? {} : { precedingInput: results.parent.precedingInput },
+    ...results.fixture === undefined ? {} : { warmups: results.fixture.warmups },
   }
   return `${SUMMARY_START}\n${JSON.stringify(summary, null, 2)}\n${SUMMARY_END}`
 }
@@ -135,6 +137,8 @@ export function renderReport(results) {
   lines.push(`| Janela de pico (§3.6) | ${results.peak ? '**pico**' : 'fora do pico'} (\`isPeak\`) |`)
   lines.push(`| Opt-in | \`DSH_E2E_REAL=1\` + chave presente (só presença) |`)
   lines.push(`| Teto de gasto | US$ ${results.capUsd.toFixed(2)} (guarda a 90 %) |`)
+  lines.push(`| Protocolo de espera | \`--wait-ms ${results.waitMs}\` (F0-09) · \`--gap-ms ${results.gapMs}\` (medição) · até ${results.maxAttempts} tentativas |`)
+  lines.push(`| Tolerância de cache | \`cacheSuffixTokens\` = 256 tokens |`)
   lines.push(`| Rota | ${results.route} — ${results.routeNote} |`)
   lines.push(`| Seed da fixture | \`${results.fixture.seed}\` nonce \`${results.fixture.nonce}\` |`)
   lines.push(`| Prefixo semeado | ${results.fixture.turns} turnos, ≈ ${results.fixture.estimatedTokens} tokens estimados (${results.fixture.slack.toFixed(2)}× o alvo) |`)
@@ -241,6 +245,10 @@ export function renderReport(results) {
   lines.push('## Conclusão')
   lines.push('')
   lines.push(results.conclusion)
+  lines.push('')
+  lines.push('## Pendências e próximos passos')
+  lines.push('')
+  for (const item of results.nextSteps ?? []) lines.push(`- ${item}`)
   lines.push('')
   lines.push(summaryBlock(results))
   lines.push('')
