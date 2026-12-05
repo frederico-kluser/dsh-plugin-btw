@@ -202,12 +202,17 @@ function userMessage(dsh, text) {
 
 /** Compare a side prefix hash list against a parent/earlier prefix list. */
 function prefixEquals(prefixHashes, candidateHashes, dropLast = false) {
+  return prefixMismatch(prefixHashes, candidateHashes, dropLast) === -1
+}
+
+/** Index of the first divergent message hash, or -1 when the prefix matches. */
+function prefixMismatch(prefixHashes, candidateHashes, dropLast = false) {
   const target = dropLast ? candidateHashes.slice(0, -1) : candidateHashes
-  if (target.length < prefixHashes.length) return false
+  if (target.length < prefixHashes.length) return prefixHashes.length
   for (let index = 0; index < prefixHashes.length; index += 1) {
-    if (prefixHashes[index] !== target[index]) return false
+    if (prefixHashes[index] !== target[index]) return index
   }
-  return true
+  return -1
 }
 
 /**
@@ -595,6 +600,13 @@ function prefixEvidence({ composition, attempts, parentWireRecords }) {
     parentVsSide: lastParent !== null && firstIdle !== undefined
       ? prefixEquals(lastParent.messageHashes, firstIdle.wireRecord.messageHashes)
       : null,
+    parentMessages: lastParent === null ? null : lastParent.messageCount,
+    parentRoles: lastParent === null ? null : lastParent.messageRoles,
+    sideMessages: firstIdle === undefined ? null : firstIdle.wireRecord.messageCount,
+    sideRoles: firstIdle === undefined ? null : firstIdle.wireRecord.messageRoles,
+    mismatch: lastParent === null || firstIdle === undefined
+      ? null
+      : prefixMismatch(lastParent.messageHashes, firstIdle.wireRecord.messageHashes),
   }
   const followAttempts = attempts.filter(attempt => attempt.scenario === 'follow-up' && attempt.prefixOfFollowReference !== undefined)
   const followMatch = followAttempts.length === 0 ? null : followAttempts.every(attempt => attempt.prefixOfFollowReference === true)
@@ -623,6 +635,11 @@ function prefixEvidence({ composition, attempts, parentWireRecords }) {
   }
   return {
     serviceParentVsSide: service.parentVsSide,
+    serviceParentMessages: service.parentMessages,
+    serviceSideMessages: service.sideMessages,
+    serviceMismatch: service.mismatch,
+    serviceParentRoles: service.parentRoles,
+    serviceSideRoles: service.sideRoles,
     followUpPrefix: followMatch,
     wireParentVsSide: wire === null ? null : wire.parentVsSide,
     wireFollowUpPrefix: wire === null ? null : wire.followUpPrefix,
