@@ -161,21 +161,21 @@ describe('f1-real · with-keys (allowlist de ambiente)', () => {
   test('buildEnv descarta FOO_SECRET e GITHUB_TOKEN e mantém PATH/DSH_HOME/a chave', () => {
     const env = buildEnv({
       PATH: '/usr/bin', HOME: '/Users/x', DSH_HOME: '/Volumes/Ext2TB/x', DSH_E2E_REAL: '1',
-      FOO_SECRET: 'nope', GITHUB_TOKEN: 'nope', OPENROUTER_API_KEY: 'sk-openrouter', DEEPSEEK_API_KEY: 'sk-deepseek',
+      FOO_SECRET: 'nope', GITHUB_TOKEN: 'nope', OPENROUTER_API_KEY: 'fake-openrouter-key', DEEPSEEK_API_KEY: 'fake-deepseek-key',
     } as NodeJS.ProcessEnv)
     assert.equal(env['PATH'], '/usr/bin')
     assert.equal(env['DSH_HOME'], '/Volumes/Ext2TB/x')
     assert.equal(env['DSH_E2E_REAL'], '1')
-    assert.equal(env[KEY_TARGET], 'sk-deepseek')
+    assert.equal(env[KEY_TARGET], 'fake-deepseek-key')
     assert.equal(env['FOO_SECRET'], undefined)
     assert.equal(env['GITHUB_TOKEN'], undefined)
   })
 
   test('--key-env mapeia outro nome para DEEPSEEK_API_KEY e NÃO passa o nome original', () => {
     const env = buildEnv({
-      PATH: '/usr/bin', OPENROUTER_API_KEY: 'sk-openrouter', LC_ALL: 'pt_BR.UTF-8', NVM_DIR: '/nvm',
+      PATH: '/usr/bin', OPENROUTER_API_KEY: 'fake-openrouter-key', LC_ALL: 'pt_BR.UTF-8', NVM_DIR: '/nvm',
     } as NodeJS.ProcessEnv, { keyEnv: 'OPENROUTER_API_KEY' })
-    assert.equal(env[KEY_TARGET], 'sk-openrouter')
+    assert.equal(env[KEY_TARGET], 'fake-openrouter-key')
     assert.equal(env['OPENROUTER_API_KEY'], undefined, 'o nome de origem não pode vazar para o filho')
     assert.equal(env['LC_ALL'], 'pt_BR.UTF-8')
     assert.equal(env['NVM_DIR'], '/nvm')
@@ -193,7 +193,9 @@ describe('f1-real · with-keys (allowlist de ambiente)', () => {
   })
 
   test('CLI sem a chave sai com 4', () => {
-    const result = spawnSync(process.execPath, [WITH_KEYS, '--', 'true'], { env: strippedEnv({ PATH: process.env['PATH'] }), encoding: 'utf8' })
+    const baseEnv = strippedEnv()
+    if (process.env['PATH'] !== undefined) baseEnv['PATH'] = process.env['PATH']
+    const result = spawnSync(process.execPath, [WITH_KEYS, '--', 'true'], { env: baseEnv, encoding: 'utf8' })
     assert.equal(result.status, 4, result.stderr)
     assert.match(result.stderr, /Erro: .+ — Solução: .+/)
   })
@@ -303,10 +305,10 @@ describe('f1-real · k3 (números do ROADMAP)', () => {
   test('officialProjectionOverride devolve a tabela oficial para a rota medida', () => {
     const route = { provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' }
     const override = officialProjectionOverride(route)
-    const entry = override[`${route.provider}/${route.model}`]
+    const entry = override[`${route.provider}/${route.model}`] as { offPeak: { hit: number; miss: number } }
     assert.ok(entry !== undefined)
-    assert.equal(entry?.offPeak.hit, 0.003)
-    assert.equal(entry?.offPeak.miss, 0.15)
+    assert.equal(entry.offPeak.hit, 0.003)
+    assert.equal(entry.offPeak.miss, 0.15)
   })
 })
 
