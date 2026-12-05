@@ -97,12 +97,21 @@ medido de novo com `allowBusy:false` e load 1,71.
 > carregado para W11.
 >
 > - `DEV_ROOT=/Volumes/Ext2TB/State/dsh-plugin-btw/rc-dev`; servidor em
->   `127.0.0.1:52238` (pid 57838, `http=401` vivo); log `rc-dev/server.log`
->   (contém o token: o titular usa `dev-instance.sh logs`, nunca lê cru).
-> - Acesso do titular: `ssh -N -L 3188:127.0.0.1:52238 macmini` + abrir
+>   **`127.0.0.1:52401`** (pid 58934, `http=401` vivo) — a porta é
+>   **aleatória por restart** (`--port 0`): o titular lê a atual com
+>   `DEV_ROOT=… scripts/dev-instance.sh status` (imprime `porta=`); o log
+>   `rc-dev/server.log` contém o token (usar `dev-instance.sh logs`, nunca ler
+>   cru).
+> - Acesso do titular: `ssh -N -L 3188:127.0.0.1:<porta> macmini` + abrir
 >   `http://127.0.0.1:3188/`; o token sai de
 >   `DEV_ROOT=… scripts/dev-instance.sh url --with-token` **no terminal dele**
 >   (o script se recusa a imprimir sem TTY; nunca vai ao chat/relatório).
+> - **Instância validada por fumaça real de browser (2026-12-05 12:40)**: com um
+>   Chromium headless, a UI carregou, o turno do pai respondeu `PARENT-OK`, o
+>   `/btw` foi a `done` com `data-btw-state="done"`, resposta `BTW-ANSWER-3`,
+>   rodapé `940 in · 60 out · cache 96%` e **0 page errors** — captura em
+>   `/Volumes/Ext2TB/tmp/rc-ui-smoke.png` (fora do repositório). A instância foi
+>   **reiniciada limpa** depois disso (0 sessões, 0 requests no mock).
 > - Roteiro de sentinelas do mock: **W2** enviar `E2E_PARENT_SLEEP` ao agente
 >   principal (passo `bash` lento) e então `/btw …`; **W7/W12** `/btw E2E_TOOL …`
 >   (degradado; `f` promove); **W9** enviar `E2E_PARENT_ASK` (pedido de
