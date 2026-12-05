@@ -255,6 +255,16 @@ function raceGate(until: Promise<void>, signal: AbortSignal | undefined): Promis
 }
 
 /**
+ * `true` quando o sinal existe e abortou (função-folha: evita o *narrowing* do
+ * `TS` sobre `signal.aborted` que persistiria depois de um `await`).
+ * @param signal - sinal do pedido.
+ * @returns se está abortado.
+ */
+function isAborted(signal: AbortSignal | undefined): boolean {
+  return signal !== undefined && signal.aborted
+}
+
+/**
  * Serve UM turno scripted, honrando `gate` (barreira após N chunks) e `hang`
  * (espera o abort depois dos blocos).
  * @param turn - turno a servir.
@@ -270,13 +280,13 @@ async function* serveTurn(
   const chunks = chunksOfTurn(turn)
   let emitted = 0
   for (const chunk of chunks) {
-    if (signal?.aborted === true) return
+    if (isAborted(signal)) return
     yield chunk
     emitted += 1
     if (turn.gate !== undefined && emitted === turn.gate.afterChunks) {
       onGate?.()
       await raceGate(turn.gate.until, signal)
-      if (signal?.aborted === true) return
+      if (isAborted(signal)) return
     }
   }
   if (turn.hang === true && signal !== undefined) {
@@ -451,7 +461,7 @@ async function createWorld(spec: WorldSpec): Promise<World> {
   let parentSettled: Promise<void> | undefined
   try {
     // 1. Gateway in-process: Registry → RemoteAccess → Gateway (ordem da F2-01).
-    const mountPlugin = (plugin: unknown, config?: unknown): Promise<unknown> =>
+    const mountPlugin = (plugin: unknown, config?: unknown): PromiseLike<unknown> =>
       (comp.ctx as unknown as { plugin(plugin: unknown, config?: unknown): PromiseLike<unknown> })
         .plugin(plugin, config)
     await mountPlugin(infra.registry)
