@@ -29,8 +29,16 @@ import { createBtwRemoteApi } from './host/remote.ts'
 import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
 import { BtwCore } from './host/service.ts'
 import type { resolveConfig } from './shared/config.ts'
-import type { BtwAskRequest, BtwChunk, BtwExchange, BtwPromoteReceipt, BtwStartResult, BtwStatus } from './shared/wire.ts'
-import type { BtwErrorCode, BtwErrorDetails } from './shared/errors.ts'
+import type {
+  BtwAskRequest,
+  BtwChunk,
+  BtwErrorCode,
+  BtwExchange,
+  BtwPromoteReceipt,
+  BtwStartResult,
+  BtwStatus,
+} from './shared/wire.ts'
+import type { BtwErrorDetails } from './shared/errors.ts'
 
 /** O serviço é o dono do namespace Cordis `btw` (`ctx.btw`). */
 declare module '@deepseek-ai/cordis' {

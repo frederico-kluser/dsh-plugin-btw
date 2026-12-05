@@ -27,9 +27,17 @@
  * `node --test` direto no fonte (o serviço Cordis fica em `src/index.ts`).
  */
 
-import type { BtwAskRequest, BtwChunk, BtwExchange, BtwPromoteReceipt, BtwStartResult, BtwStatus } from '../shared/wire.ts'
+import type {
+  BtwAskRequest,
+  BtwChunk,
+  BtwErrorCode,
+  BtwExchange,
+  BtwPromoteReceipt,
+  BtwStartResult,
+  BtwStatus,
+} from '../shared/wire.ts'
 import { BTW_NAMESPACE } from '../shared/wire.ts'
-import type { BtwErrorChunk, BtwErrorCode, BtwErrorDetails } from '../shared/errors.ts'
+import type { BtwErrorChunk, BtwErrorDetails } from '../shared/errors.ts'
 import { errorChunk } from '../shared/errors.ts'
 
 /** Teto (em chars) do id de sessão aceito no fio. */
