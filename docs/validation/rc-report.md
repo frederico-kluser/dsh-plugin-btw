@@ -1,11 +1,12 @@
 # F5-RC — Release candidate: relatório de validação (candidato `f68a3de`)
 
-> **Estado: EM AVALIAÇÃO — decisão do titular pendente (PASSO 8).**
-> K1, K4–K9 medidos e verdes nesta reexecução; **K2/K3 dependem do HITL de gasto**
-> (`test:live`, teto US$ 0,30) e o **checklist manual** (W1–W14/D1–D3) depende do
-> titular. Nada foi publicado, tagueado ou mesclado por esta porta: a F5-08 é a
-> publicação, com HITL por ação. Linhas `PENDENTE` bloqueiam a aprovação — nunca
-> são inferidas.
+> **Estado: EM AVALIAÇÃO — checklist manual pendente (PASSO 4/8).**
+> **K1–K9 medidos e verdes** nesta reexecução (K2/K3 com autorização de gasto do
+> titular, US$ 0,0176 ≤ teto de US$ 0,30). O que falta: o **checklist manual**
+> W1–W14/D1–D3 (o titular já se comprometeu a executar e devolver item a item) e
+> a **decisão final do titular** (PASSO 8). Nada foi publicado, tagueado ou
+> mesclado por esta porta: a F5-08 é a publicação, com HITL por ação. Linhas
+> `PENDENTE` bloqueiam a aprovação — nunca são inferidas.
 
 | Campo | Valor |
 |---|---|
@@ -36,8 +37,8 @@
 | K | Meta | Medido nesta execução | Fonte | Veredito |
 |---|---|---|---|---|
 | **K1** | conformidade 8/8 | R1–R8 todos com teste nomeado verde (§3) | `checkall.log`, `dsh-*.log`, `suite-*.log` | **PASS 8/8** |
-| **K2** | cache hit ≥ 0,90 | **não medido** — `test:live` não rodou (HITL de gasto; `OPENROUTER_API_KEY=set`, `DEEPSEEK_API_KEY=missing`). Reuso do relatório real anterior **não é permitido** sem aval explícito: `git diff 800f610..f68a3de -- src lib` = 30 arquivos ≠ vazio | — | **PENDENTE (HITL)** |
-| **K3** | custo ≤ 1,2× e ≥ 10× | idem K2 (mesma execução) | — | **PENDENTE (HITL)** |
+| **K2** | cache hit ≥ 0,90 | **0,998787** (mediana; modelo `deepseek/deepseek-v4.1-flash` via OpenRouter/Wafer, 14 requests, 4 cenários, teto US$ 0,30) | `rc-live.json` (`k2.median`) | **PASS** |
+| **K3** | custo ≤ 1,2× e ≥ 10× | **PASS** (`k3.pass=true`); custo real **US$ 0,017568** ≤ teto 0,30; `zeroWrite=true`; 4/4 cenários ok | `rc-live.json` | **PASS** |
 | **K4** | 0 mutações da sessão-pai | `test:dsh` 3× verde; **44** linhas `K4 case=… parent_mutations=0`, nenhuma ≠ 0; suíte: `r2_checks=12/12` em cada 1 das 3 execuções | `dsh-{1,2,3}.log`, `suite-{1,2,3}.log` | **PASS** |
 | **K5** | 0 `INVALID_REQUEST` em ≥ 1.000 históricos | `K5 framing=append histories=1000 invalid_request=0`; `K5 framing=cut-to-assistant histories=1000 invalid_request=0` (inclui `open_tail=800`, `corrupted=400/1000`); semente nova `1796480896` repetiu 1000/0 | `dsh-3.log`, `k5-seed.log` | **PASS** |
 | **K6** | host p95 ≤ 25/50 ms + ACK p95 ≤ 150 ms | host p95: **1,378 ms** (small) / **6,523 ms** (mid) / **19,351 ms** (large); pós-prepare p95 **0,113/0,088/0,093 ms** (≤ 5); ACK mediana-de-p95 **39,9 ms** (≤ 150); RSS final +2,1 MiB; `load=1.71 < 2.00` com `allowBusy:false` (medição oficial); runtime idêntico ao candidato (`src`/`lib` diff = 0) | `f5rc-perf/perf.log`, `transport.log` | **PASS** |
@@ -51,7 +52,7 @@
 |---|---|---|
 | **R1** não bloqueante | suíte fases `esc-parent` (`ep1`, `ep1b`: `/btw` `done` ≤ 6 s com o pai rodando, 0 `turn/end` novo) e `busy` (`bu1`…`bu5`); `test:dsh` matriz C3 | **PASS** |
 | **R2** log zero | 12 fases × check `<fase>/r2` × 3 execuções = `r2_checks=12/12` por execução; K4 44× `parent_mutations=0`; `test/security/authz` | **PASS** |
-| **R3** KV-cache preservado | `test:dsh` matriz C2 (`prefixOk`); fase `followup` (`PROBE last=true earlier=false`, prefixo de `messageShas` igual); K2 real **pendente** | **PARCIAL (K2 HITL)** |
+| **R3** KV-cache preservado | `test:dsh` matriz C2 (`prefixOk`); fase `followup` (`PROBE last=true earlier=false`, prefixo de `messageShas` igual); **K2 real 0,998787** (hit-rate medido em 14 requests) | **PASS** |
 | **R4** sem ferramentas | fase `promote` (`pr1`: `BTW_TOOL_RAN.marker` ausente, 0 `tool/call` novo); `test:dsh` C4 | **PASS** |
 | **R5** turno aberto | `test:dsh` C3 + K5 (1000 históricos por framing, 0 `INVALID_REQUEST`) | **PASS** |
 | **R6** efêmero | fases `reload-reopen` (`rr1`…`rr5`), `restart-a`/`restart-b` (texto NÃO reaparece após reiniciar o servidor; log do pai intacto; Q14 = `done`); testes de persistência | **PASS** |
@@ -78,6 +79,7 @@
 | Pacote | `check:pkg` rc=0; tarball 24 arquivos, sha256 `b99cece2…`; `check-tarball --tarball` rc=0 | `checkpkg.log`, `tarball.log` |
 | Instalações (RC) | `rc-tgz`, `rc-link`, `rc-git` → **verdict=PASS** (boot 401, `boot.errors=0`, remoção sem resíduo) | `inst-*.log` |
 | Fumaça do artefato | `node scripts/e2e.mjs --install file:<tgz>` → rc=0 (13/13) | `e2e-install.log` |
+| **K2/K3 reais** (`DSH_E2E_REAL=1 DSH_LIVE_KEY_VAR=OPENROUTER_API_KEY DSH_LIVE_MAX_USD=0.30 pnpm run test:live --report …`) | **rc=0** — `LIVE_RESULT mode=real result=pass exit=0 cost_usd=0.0176 requests=14 scenarios=4 k2_median=0.999`; `k3.pass=true`; `zeroWrite=true` (4/4 cenários: idle, open-turn, follow-up, no-tools) | `rc-live.json` |
 | Docs | `check-docs --strict --external --config` → **0 erros**, 9 avisos externos (links do repositório privado → 404; passam a responder após a A1 da F5-08) | `docs.log` |
 
 Nenhuma rodada foi "repetida até ficar verde" sem diagnóstico: as duas falhas
@@ -87,16 +89,34 @@ medido de novo com `allowBusy:false` e load 1,71.
 
 ## 5. Checklist manual (Apêndice D.1 — HITL)
 
-> **PENDENTE**: depende do titular executar Web (W1–W14) e Desktop (D1–D3) na
-> instância de desenvolvimento do RC, com o **artefato do candidato** (tarball
-> sha256 `b99cece2…`). Sem resposta item a item, o RC **não é aprovado**. O
-> roteiro (frases-sentinela do mock) e o acesso com token (nunca no chat) ficam
-> com o titular; os itens aceitos serão gravados aqui com data e observação.
+> **PENDENTE (titular já se comprometeu a executar)** — instância de
+> desenvolvimento **dedicada** preparada no Mac em **2026-12-05 12:34** com o
+> **artefato do candidato** (não `link:`): tarball `dsh-btw-sidecar-0.0.0.tgz`,
+> **sha256 `b99cece232e0639ff0c544073a016d7454b63520ddc2839421c1ee05d5817f53`**,
+> 24 arquivos, `check-tarball` ok, LLM **falso** (`e2e-mock`) + corpus XSS
+> carregado para W11.
+>
+> - `DEV_ROOT=/Volumes/Ext2TB/State/dsh-plugin-btw/rc-dev`; servidor em
+>   `127.0.0.1:52238` (pid 57838, `http=401` vivo); log `rc-dev/server.log`
+>   (contém o token: o titular usa `dev-instance.sh logs`, nunca lê cru).
+> - Acesso do titular: `ssh -N -L 3188:127.0.0.1:52238 macmini` + abrir
+>   `http://127.0.0.1:3188/`; o token sai de
+>   `DEV_ROOT=… scripts/dev-instance.sh url --with-token` **no terminal dele**
+>   (o script se recusa a imprimir sem TTY; nunca vai ao chat/relatório).
+> - Roteiro de sentinelas do mock: **W2** enviar `E2E_PARENT_SLEEP` ao agente
+>   principal (passo `bash` lento) e então `/btw …`; **W7/W12** `/btw E2E_TOOL …`
+>   (degradado; `f` promove); **W9** enviar `E2E_PARENT_ASK` (pedido de
+>   aprovação) e então `/btw …`; **W11** `/btw E2E_SIDE_PAYLOAD xss-image-remote`
+>   (e variantes do corpus) para Markdown malicioso; **W14** (desativado):
+>   `printf '\n- id: dsh-btw-sidecar\n  disabled: true\n' >> rc-dev/home/profiles/web/cordis.patch.yml`
+>   + `dev-instance.sh restart`, e reverter ao fim.
+> - Ao fim: `DEV_ROOT=… scripts/dev-instance.sh stop` e apagar o `rc-dev`
+>   (estado descartável; no relatório ficam só os caminhos).
 
 | Item | Cenário | Resultado |
 |---|---|---|
-| W1–W14 (Web) | ocioso / `bash sleep 60` / Stop+Esc / `/btw` vazio / follow-ups / `c`,`x`,`Esc`, inserir / pergunta com ferramenta / sessão nova / aprovação pendente / claro-escuro-estreito-reload / Markdown malicioso / `f` / duas sessões / plugin desativado | **PENDENTE** |
-| D1–D3 (Desktop) | instalar pelo comando do Desktop (app fechado), reabrir e repetir W1/W2/W3/W6 | **PENDENTE** |
+| W1–W14 (Web) | ocioso / `bash` lento / Stop+Esc / `/btw` vazio / follow-ups / `c`,`x`,`Esc`, inserir / pergunta com ferramenta / sessão nova / aprovação pendente / claro-escuro-estreito-reload / Markdown malicioso / `f` / duas sessões / plugin desativado | **PENDENTE — aguardando o titular (✅/❌ + observação por item)** |
+| D1–D3 (Desktop) | instalar pelo comando do Desktop (app fechado), reabrir e repetir W1/W2/W3/W6 | **PENDENTE — aguardando o titular** |
 
 ## 6. Riscos residuais
 
@@ -121,8 +141,8 @@ medido de novo com `allowBusy:false` e load 1,71.
 | **F5-RC-C1** | `test(security)`: S6-5 do `dos-limits` — separar os dois níveis de timeout (teto do 1.º chunk 180 s × watchdog total 600 s) | **RESOLVIDA** — PR #57 (`f68a3de`); 9/9 isolado e 450/450 na suíte |
 | **F5-RC-C2** | `test(security)`: S5-4 do `secrets-in-logs` — esperar o timer de backoff específico (1 ms) em vez de `pending() > 0` (corrida com o watchdog) | **RESOLVIDA** — PR #57; 10/10 isolado |
 | **F5-RC-C3** | K6: reexecutar `test:perf`/`test:perf:transport` com `allowBusy:false` (a 1.ª rodada abortou por load 2,95 > 2,00 — guarda de desenho) | **RESOLVIDA** — K6-host PASS (load 1,71) e K6-TRANSPORT PASS |
-| **F5-RC-C4** | K2/K3 reais (`test:live`, teto US$ 0,30) | **PENDENTE (HITL de gasto)** |
-| **F5-RC-C5** | Checklist manual W1–W14 / D1–D3 | **PENDENTE (HITL)** |
+| **F5-RC-C4** | K2/K3 reais (`test:live`, teto US$ 0,30) | **RESOLVIDA** — `LIVE_RESULT mode=real result=pass`, K2 0,998787, custo US$ 0,017568, `zeroWrite=true` |
+| **F5-RC-C5** | Checklist manual W1–W14 / D1–D3 | **PENDENTE (HITL)** — instância preparada e roteiro entregue ao titular |
 
 ## 8. Pré-condições de publicação (informativo, F5-08)
 
@@ -149,7 +169,16 @@ decisão do titular (PASSO 8).
 
 ## 10. Decisão do titular
 
-**PENDENTE** — o RC só é aprovado com a resposta literal do titular (data incluída)
-sobre: (1) aprovar o RC; (2) autorizar o gasto do `test:live` (teto US$ 0,30,
-rota OpenRouter; sem isso K2/K3 ficam não medidos e o RC não aprova); (3) aceitar
-os riscos residuais da §6; (4) realizar o checklist manual W1–W14/D1–D3.
+**Autorizações já registradas em 2026-12-05** (respostas literais):
+
+1. Gasto real: **"Sim, autorizo o test:live (teto US$ 0,30)"** — executado,
+   custo real **US$ 0,017568**, K2 **0,998787**, K3 `pass`.
+2. Checklist: **"Eu executo e devolvo item a item"** — instância e roteiro
+   entregues (§5); aguardando os resultados W1–W14/D1–D3.
+
+**Decisão final do RC: PENDENTE** — o RC só é aprovado com a resposta literal
+(data incluída) sobre: (1) **aprovar** o RC; (2) **aceitar** os riscos residuais
+da §6; (3) o checklist D.1 respondido; e (4) a versão **0.1.0**. Só depois desta
+decisão o PASSO 9 existe (CHANGELOG gerado por `oss-changelog.py --write`,
+`package.json#version` = 0.1.0 e `oss-gate.sh release` sem FAIL), e o PR de
+release é aberto **sem merge** (o merge é a F5-08).
