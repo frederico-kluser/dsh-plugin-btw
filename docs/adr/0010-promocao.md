@@ -138,11 +138,12 @@ Não aplicável — decisão aceita (✅); Q15 é decisão do titular e F3-04/05
 | `test/dsh/promote-errors.test.ts` | (e) no-delegation/depth-exceeded/capacity-reached/persistence-unavailable; (h) subagent-session/exchange-not-found/status; (j) filho falhando sem unhandled | `pass 4 · fail 0` |
 
 **Números do caso (f) (D-06):** com `delivery: 'parent'` o pai ocioso recebe
-**1 requisição extra** (novo `request/header` no log do pai) e um `user/message`
-`source.kind === 'subagent-settled'`; com `delivery: 'caller'` o pai recebe
-**0 requisições extras** e nenhum aviso de conclusão. Medido pelos
-`request/header` do log do pai (o adaptador compartilhado conta também os
-pedidos do filho, então a contagem é por evento de sessão).
+**1 requisição extra** e um `user/message` `source.kind === 'subagent-settled'`;
+com `delivery: 'caller'` o pai recebe **0 requisições extras** e nenhum aviso de
+conclusão. A contagem é por `assistant/message` no log do pai (1 pedido de texto
+puro = 1 `assistant/message`): contar chamadas do adaptador misturaria os pedidos
+do FILHO, e o `request/header` só é gravado quando o cabeçalho muda ou a série
+recomeça (o turno despertado reusa o mesmo cabeçalho).
 
 ## Tarefas
 
