@@ -315,3 +315,4 @@ Escopos: `src` = todo `src/`; `host` = `src/index.ts`, `src/host/**` e `src/shar
 - Allowlist: —
 - Solução: V4 é extensível (blocos plugin:*): trate o desconhecido
 - Referência: §4.5 item 5, RC-02
+
