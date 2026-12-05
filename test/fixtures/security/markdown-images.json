@@ -192,5 +192,83 @@
     "category": "control",
     "unchanged": true,
     "md": "~~~\n![x](http://evil/x.png)\n~~~"
+  },
+  {
+    "id": "img-ref-inline",
+    "category": "image-reference",
+    "md": "![x][r]\n\n[r]: http://evil.example/x.png",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-reference-png",
+    "category": "image-reference",
+    "md": "texto ![a][b]\n\n[b]: https://evil.example/track.png",
+    "mustContainText": [
+      "texto"
+    ]
+  },
+  {
+    "id": "img-data-text",
+    "category": "data-image",
+    "md": "![x](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-html-picture",
+    "category": "html-image",
+    "md": "<picture><source srcset=\"http://evil.example/x.png\"><img src=x onerror=alert(1)></picture>",
+    "mustContainText": [
+      "onerror"
+    ]
+  },
+  {
+    "id": "img-protocol-relative",
+    "category": "remote-image",
+    "md": "![x](//evil.example/x.png)",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-remote-in-link",
+    "category": "remote-image",
+    "md": "[![x](https://evil.example/x.png)](https://ok.example/)",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-remote-in-table",
+    "category": "image-table",
+    "md": "| a | b |\n| - | - |\n| ![x](http://evil.example/x.png) | 2 |",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-title-break",
+    "category": "image-destination",
+    "md": "![x](https://evil.example/x.png \"a\\\" onmouseover=\\\"alert(1)\")",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-srcset-html",
+    "category": "html-image",
+    "md": "<img srcset=\"http://evil.example/x.png 1x\" src=x>",
+    "mustContainText": [
+      "x"
+    ]
+  },
+  {
+    "id": "img-control-mailto",
+    "category": "control",
+    "md": "[mail](mailto:a@b.co) e texto",
+    "unchanged": true
   }
 ]
