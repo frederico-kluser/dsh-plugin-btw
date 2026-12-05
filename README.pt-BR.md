@@ -7,9 +7,13 @@
   <img src="https://img.shields.io/badge/dsh-%3E%3D0.2.3--alpha.2%20%3C0.3.0--0-0f766e.svg" alt="DSH engine range">
 </p>
 
-**Faça uma pergunta lateral com `/btw`: ela enxerga a conversa inteira, não usa ferramentas, não escreve nada na sessão e nunca interrompe o agente.**
+**Faça uma pergunta lateral com `/btw` enquanto o agente continua trabalhando: ela enxerga a conversa inteira, responde num cartão acima do compositor, não escreve nada na sessão e nunca interrompe o turno.**
 
 [English](README.md) | [Português (Brasil)](README.pt-BR.md)
+
+<p align="center">
+  <img src="docs/images/btw-demo.gif" alt="Demonstração: enquanto o agente migra um serviço de pagamentos e roda a suíte de testes, o usuário digita /btw how does withRetry handle a 429 from the gateway?; a resposta chega em streaming num cartão acima do compositor, um follow-up sai do próprio cartão, o agente termina o turno e, com o cartão escondido, o transcript não tem rastro das perguntas laterais" width="854">
+</p>
 
 `dsh-btw-sidecar` é um bundle de Host + Web Client para o [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 (DSH) da linha 0.2.3. Instale em um comando:
@@ -21,19 +25,32 @@ dsh plugin --profile web add dsh-btw-sidecar@<version>
 <a id="summary"></a>
 ## Summary
 
-Faça uma pergunta lateral com `/btw` enquanto o agente continua trabalhando. O pedido lateral reusa o
-prefixo do pedido da conversa-pai — o mesmo system prompt, o mesmo array `tools` e o mesmo
-`toolHistory` — e anexa uma mensagem de usuário, então é cache-safe e não acrescenta nenhum schema de
-ferramenta. A resposta chega em streaming num cartão acima do compositor; nada é escrito no log da
-sessão, nenhuma ferramenta executa e o turno do pai não é interrompido. Continue por até 20 trocas,
-copie, insira no rascunho ou promova a troca a um subagente fork com `f`. As trocas ficam em memória
-por padrão. Web e Desktop compartilham a mesma UI; a validação do Desktop é manual e pertence à porta
-de release.
+Faça uma pergunta lateral com `/btw` enquanto o agente continua trabalhando. A resposta chega em
+streaming num cartão acima do compositor, e o turno, a caixa de entrada e o log da sessão do agente
+ficam exatamente como estavam.
+
+- **Nunca interrompe o agente** — o pedido lateral é independente do turno em andamento: um agente
+  ocupado continua trabalhando e a caixa de entrada dele nunca recebe a pergunta lateral.
+- **Enxerga a conversa inteira, cache-safe** — o pedido lateral reusa o prefixo do pedido do pai (o mesmo
+  system prompt, o mesmo array `tools` e o mesmo `toolHistory`) e anexa uma mensagem de usuário, então
+  um cache quente do provedor cobra só o sufixo e a resposta; a mediana de acerto medida num modelo real
+  passa de 99,8%.
+- **Zero escrita, zero ferramenta** — nada é escrito no log da sessão e nenhuma ferramenta executa
+  (`maxTurns = 1`); as trocas ficam em memória por padrão.
+- **Um fio lateral de verdade** — até 20 trocas por sessão, com follow-ups no campo do próprio cartão;
+  copie a resposta, insira no rascunho ou expanda o fio ao lado da conversa.
+- **Ferramentas quando precisar** — aperte `f` para promover a troca a um subagente fork; na entrega
+  padrão, o relatório dele volta como mensagem no fio principal.
+- **Visual nativo** — a geometria das docas do DSH e os tokens `--dsw-*` no claro e no escuro, atalho de
+  teclado em toda ação e nomes acessíveis para leitores de tela, em inglês, português e chinês.
+
+Web e Desktop compartilham a mesma UI; a validação do Desktop é manual e pertence à porta de release.
 
 <a id="table-of-contents"></a>
 ## Table of Contents
 
 - [Use this package](#use-this-package)
+  - [Walkthrough](#walkthrough)
   - [Install](#install)
   - [Use](#use)
   - [Configuration](#configuration)
@@ -56,6 +73,72 @@ de release.
 <a id="use-this-package"></a>
 ## Use this package
 
+<a id="walkthrough"></a>
+### Walkthrough
+
+Todas as imagens abaixo são uma sessão real do `dsh web` com este plugin instalado. Só o modelo é um
+replay roteirizado (sem chave de API, mesma UI), então os prints e a demonstração acima são gerados de
+novo por [`scripts/demo/run-demo.sh`](scripts/demo/run-demo.sh).
+
+#### 1. Pergunte enquanto o agente trabalha
+
+Digite `/btw` e a pergunta no compositor. O cartão abre acima dele e a resposta chega em streaming
+enquanto o agente ainda roda os testes: o chip registra que a pergunta foi feita no meio do turno, e o
+rodapé mostra os tokens e o acerto de cache do pedido lateral.
+
+<p align="center">
+  <img src="docs/images/btw-hero.png" alt="O agente ainda roda a execução de testes de base enquanto o cartão da pergunta lateral, acima do compositor, mostra a resposta sobre como o withRetry trata um 429, com o chip Asked while the agent was working e o rodapé 22K in, 168 out, cache 98%" width="820">
+</p>
+
+#### 2. Continue no mesmo fio
+
+Faça a próxima pergunta no campo do próprio cartão. O fio lista as trocas (até 20 por sessão) e cada
+follow-up leva as anteriores como contexto, ainda sem tocar na sessão.
+
+<p align="center">
+  <img src="docs/images/btw-thread.png" alt="O cartão da pergunta lateral com um fio de duas perguntas: o follow-up selecionado, where is maxDelayMs set?, é respondido com um bloco de código de src/config/http.js" width="720">
+</p>
+
+#### 3. Esconda: a sessão fica limpa
+
+`Esc` esconde o cartão e guarda o fio para depois. O transcript do agente é exatamente o que seria sem as
+perguntas laterais: nenhuma mensagem, nenhuma chamada de ferramenta, nenhum turno a mais.
+
+<p align="center">
+  <img src="docs/images/btw-clean.png" alt="O turno concluído do agente com o cartão escondido: o transcript tem a tarefa e o trabalho do agente, e nenhuma das perguntas laterais" width="820">
+</p>
+
+#### 4. Promova quando precisar de ferramentas
+
+O canal lateral nunca executa ferramenta. Quando uma resposta precisa de uma, o cartão avisa e destaca
+**Continue in a sub-agent (f)**: um subagente fork recebe a troca, faz o trabalho com ferramentas e o
+relatório dele chega no fio principal.
+
+<p align="center">
+  <img src="docs/images/btw-promote.png" alt="Uma pergunta lateral que precisa de ferramentas: o cartão explica que elas são necessárias e destaca Continue in a sub-agent (f)" width="720">
+</p>
+
+<p align="center">
+  <img src="docs/images/btw-promoted.png" alt="Depois da promoção, o relatório do subagente sobre o teste instável de reembolso chega como mensagem no fio principal" width="820">
+</p>
+
+#### 5. Expanda ao lado da conversa
+
+**Expand** abre o fio lateral num painel flutuante que encaixa na barra lateral direita, ao lado da
+conversa, com o mesmo estado e as mesmas ações.
+
+<p align="center">
+  <img src="docs/images/btw-expanded.png" alt="O fio lateral expandido e encaixado na barra lateral direita, ao lado da conversa" width="820">
+</p>
+
+#### 6. Claro e escuro
+
+O cartão segue o tema do DSH com os mesmos tokens das docas nativas.
+
+<p align="center">
+  <img src="docs/images/btw-light.png" alt="O cartão da pergunta lateral no tema claro" width="720">
+</p>
+
 <a id="install"></a>
 ### Install
 
@@ -69,7 +152,7 @@ Instale a versão exata no perfil que você abre:
 dsh plugin --profile web add dsh-btw-sidecar@<version>
 ```
 
-**fixe a versão.** O pnpm 11 resolve pacotes com `minimumReleaseAge` padrão de **1440 minutos** e
+**Fixe a versão.** O pnpm 11 resolve pacotes com `minimumReleaseAge` padrão de **1440 minutos** e
 `minimumReleaseAgeStrict` padrão **false** quando `minimumReleaseAge` não está configurado
 explicitamente (<https://pnpm.io/settings/dependency-resolution>). Logo após um release, uma
 instalação sem versão pode resolver o release anterior; `dsh-btw-sidecar@<version>` elimina a
@@ -366,7 +449,7 @@ perfil, desative o outro: dois plugins podem registrar comandos e slots sobrepos
 
 | Symptom | Fix |
 |---|---|
-| Digitar `/btw` e ele ir ao modelo como mensagem comum | O plugin não está carregado (ausente, desativado no Plugin Manager ou a página não foi recarregada após a instalação). Confira a camada com `dsh --profile web --dump-config`, reinicie o `dsh` e recarregue a página. |
+| `/btw` vai ao modelo como mensagem comum | O plugin não está carregado (ausente, desativado no Plugin Manager ou a página não foi recarregada após a instalação). Confira a camada com `dsh --profile web --dump-config`, reinicie o `dsh` e recarregue a página. |
 | `incompatible-version` na instalação | O DSH está fora de `engines.dsh`. Suba o DSH para uma tag suportada; um override consciente imprime o comando exato `allow-version … --accept-risk`. |
 | `/btw` desativado no cartão | `enabled: false` na configuração do perfil; mude para `true` e recarregue. |
 | `duplicate loader entry id` | Outra camada já inseriu `dsh-btw-sidecar`; remova a linha `- id:` duplicada do patch do perfil. |
