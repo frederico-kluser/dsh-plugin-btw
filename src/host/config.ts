@@ -32,13 +32,16 @@ import {
   BTW_SIDE_EFFORT_PATTERN,
   DEFAULT_BTW_CONFIG,
   EXPANDED_MODES,
+  PI_AI_SESSION_ID_POLICIES,
   PERSISTENCE_MODES,
   PROMOTION_DELIVERIES,
+  ROUTE_FAMILIES,
   SESSION_ID_POLICIES,
   SUFFIX_FRAMINGS,
   resolveConfig,
   BtwConfigError,
   type BtwConfig,
+  type BtwProviderPolicyConfig,
   type BtwPricingOverride,
   type DeepPartial,
   type ExpandedMode,
@@ -75,6 +78,7 @@ export interface BtwPluginConfig {
     readonly sideEffort: string
     readonly maxTokens: number
   }>
+  readonly providerPolicy: BtwProviderPolicyConfig
   readonly sessionIdPolicy: SessionIdPolicy
   readonly suffixFraming: Volatile<SuffixFraming>
   readonly expanded: Volatile<ExpandedMode>
@@ -184,6 +188,22 @@ export const BtwConfigSchema = z.object({
       .default(DEFAULT_BTW_CONFIG.model.maxTokens)
       .description('Output token ceiling of one side answer.'),
   }).description('Side request model controls; the route always comes from the parent.').volatile(),
+  providerPolicy: z.object({
+    toolChoiceNone: z.boolean()
+      .default(DEFAULT_BTW_CONFIG.providerPolicy.toolChoiceNone)
+      .description('EXPERIMENTAL opt-in: send tool_choice "none" on DeepSeek official routes through the body-extension registry (Q4 measured the cache hit falling to 50%).'), // lint-banned-ok(R13): descrição da chave de config do opt-in auditado (F4-02)
+    piAiSessionId: choice(PI_AI_SESSION_ID_POLICIES, DEFAULT_BTW_CONFIG.providerPolicy.piAiSessionId)
+      .description('Session id policy on pi-ai routes: inherit follows sessionIdPolicy, omit sends none, pass sends the parent id (OpenAI prompt_cache_key; unmeasured).'),
+    families: z.dict(choice(ROUTE_FAMILIES, 'unknown')
+      .description('Route family of one provider id: deepseek, pi-ai or unknown.'))
+      .description('Explicit provider-id to route-family overrides (deepseek | pi-ai | unknown); explicit wins over the built-in heuristic.'),
+    maxTokensByFamily: z.dict(z.number()
+      .min(range('model.maxTokens')[0])
+      .max(range('model.maxTokens')[1])
+      .step(1)
+      .description('Output-token ceiling of one route family.'))
+      .description('Optional output-token ceiling per route family; the effective ceiling is min(family ceiling, parent maxTokens).'),
+  }).description('Per-route provider policy of the side request (all opt-in switches are off by default).'),
   sessionIdPolicy: choice(SESSION_ID_POLICIES, DEFAULT_BTW_CONFIG.sessionIdPolicy)
     .description('Whether the side LLM call carries the parent session id (pass-and-exclude) or omits it.'),
   suffixFraming: choice(SUFFIX_FRAMINGS, DEFAULT_BTW_CONFIG.suffixFraming)
@@ -399,6 +419,11 @@ export function analyzeConfig(config: BtwConfig): { warnings: string[] } {
   if (config.model.sideEffort !== 'inherit') {
     warnings.push(
       `dsh-btw-sidecar: model.sideEffort=${JSON.stringify(config.model.sideEffort)} não herda o esforço do pai — risco de cache (Q3): o pedido lateral pode perder o prefixo em cache`,
+    )
+  }
+  if (config.providerPolicy.toolChoiceNone) {
+    warnings.push(
+      'dsh-btw-sidecar: providerPolicy.toolChoiceNone=true envia tool_choice={type:"none"} na rota DeepSeek oficial — opt-in EXPERIMENTAL (Q4: hit caiu de 99,63% para 50,0%)', // lint-banned-ok(R13): aviso do opt-in auditado (F4-02)
     )
   }
   if (config.sessionIdPolicy === 'pass-and-exclude') {
