@@ -398,8 +398,8 @@ Execução real (`--run-now`) e `launchctl print`:
 LIVE_RESULT mode=real result=pass exit=0 cost_usd=0.0176 requests=14 scenarios=4 k2_median=0.999 peak=false report=/Volumes/Ext2TB/State/dsh-plugin-btw/live/reports/20261205T040808Z.json
 report=/Volumes/Ext2TB/State/dsh-plugin-btw/live/reports/20261205T040808Z.json
 cost guard: teto US$ 0,30 (exit 4 = aborted-cost)
-  	state = not running
-  	last exit code = 0
+    state = not running
+    last exit code = 0
 
 $ sudo launchctl print system/com.ondokai.dsh-btw-nightly | grep -E 'state =|last exit code|program =|runs ='
 	state = not running
