@@ -142,6 +142,9 @@ export function renderReport(results) {
   lines.push(`| Rota | ${results.route} — ${results.routeNote} |`)
   lines.push(`| Seed da fixture | \`${results.fixture.seed}\` nonce \`${results.fixture.nonce}\` |`)
   lines.push(`| Prefixo semeado | ${results.fixture.turns} turnos, ≈ ${results.fixture.estimatedTokens} tokens estimados (${results.fixture.slack.toFixed(2)}× o alvo) |`)
+  if (results.parent !== undefined && results.parent !== null) {
+    lines.push(`| Prefixo medido (\`precedingInput\`) | ${tokens(results.parent.precedingInput)} tokens (alvo ${results.fixture.requestedPrefixTokens ?? results.fixture.targetTokens ?? 'n/a'}); \`prefixShort\` = ${results.parent.prefixShort === true ? '**sim**' : 'não'} |`)
+  }
   lines.push('')
   lines.push('## HITL (autorização de gasto)')
   lines.push('')
