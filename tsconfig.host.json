@@ -4,6 +4,6 @@
     "types": ["node"],
     "allowJs": true
   },
-  "include": ["src/index.ts", "src/host/**/*.ts", "src/shared/**/*.ts", "test/**/*.ts"],
+  "include": ["src/index.ts", "src/host/**/*.ts", "src/shared/**/*.ts", "test/**/*.ts", "types/**/*.ts"],
   "exclude": ["test/client/**"]
 }

@@ -14,7 +14,9 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
+  detectWebSurface,
   getAgent,
+  getCommands,
   getHomeDir,
   getLlm,
   getSessionLogDeepSeek,
@@ -29,6 +31,7 @@ import {
   readDshVersion,
   readSessionSnapshot,
   registerBtwExclusion,
+  whenSettled,
 } from '../../src/host/dsh-compat.ts'
 import type { DshProbe } from '../../src/host/dsh-compat.ts'
 
@@ -63,6 +66,9 @@ interface FakeCtxOptions {
   sessionLogDeepSeek?: unknown
   typertGateway?: unknown
   profileContext?: unknown
+  commands?: unknown
+  webApp?: unknown
+  clientModules?: unknown
   throwOn?: readonly string[]
 }
 
@@ -88,7 +94,17 @@ interface FakeCtx {
 /** Cria um `ctx` falso com serviços injetados, chamadas gravadas e `emit`. */
 function fakeCtx(options: FakeCtxOptions = {}): FakeCtx {
   const services = new Map<string, unknown>()
-  const names = ['llm', 'agents', 'subagents', 'sessionLogDeepSeek', 'typertGateway', 'profileContext'] as const
+  const names = [
+    'llm',
+    'agents',
+    'subagents',
+    'sessionLogDeepSeek',
+    'typertGateway',
+    'profileContext',
+    'commands',
+    'webApp',
+    'clientModules',
+  ] as const
   for (const name of names) {
     const value = options[name]
     if (value !== undefined) services.set(name, value)
@@ -1068,4 +1084,83 @@ test('U18b (mundo): headersEqual bate com o headerEquals REAL em 500 pares', { s
   }
   assert.ok(equalPairs > 0, 'a amostra precisa ter pares iguais')
   assert.ok(differentPairs > 0, 'a amostra precisa ter pares diferentes')
+})
+
+// ────────────────────────────────────────────────────────────────────────────
+// U19–U21 — seams da superfície não-web (F4-01): commands, webApp e loader
+// ────────────────────────────────────────────────────────────────────────────
+
+test('U19: getCommands devolve o serviço só com register função e tolera ausência/getter hostil', () => {
+  const commands = {
+    register: () => () => {},
+    list: () => [],
+  }
+  assert.equal(getCommands(fakeCtx({ commands })), commands)
+  assert.equal(getCommands(fakeCtx()), undefined)
+  assert.equal(getCommands(fakeCtx({ commands: {} })), undefined)
+  assert.equal(getCommands(fakeCtx({ commands: { list: () => [] } })), undefined)
+  // getter que lança: ausente, nunca propaga
+  assert.doesNotThrow(() => getCommands(fakeCtx({ throwOn: ['commands'] })))
+  assert.equal(getCommands(fakeCtx({ throwOn: ['commands'] })), undefined)
+  assert.equal(getCommands(undefined), undefined)
+})
+
+test('U20: detectWebSurface lista webApp/clientModules na ordem e trata getter hostil como ausente', () => {
+  assert.deepEqual(detectWebSurface(fakeCtx()), { present: false, via: [] })
+  assert.deepEqual(detectWebSurface(fakeCtx({ webApp: { getAdvertisedUrl: () => 'http://x' } })), {
+    present: true,
+    via: ['webApp'],
+  })
+  assert.deepEqual(detectWebSurface(fakeCtx({ clientModules: {} })), { present: true, via: ['clientModules'] })
+  assert.deepEqual(
+    detectWebSurface(fakeCtx({ webApp: {}, clientModules: {} })),
+    { present: true, via: ['webApp', 'clientModules'] },
+  )
+  // getter que lança conta como ausente (nunca lança)
+  assert.deepEqual(detectWebSurface(fakeCtx({ throwOn: ['webApp', 'clientModules'] })), { present: false, via: [] })
+  assert.doesNotThrow(() => detectWebSurface(undefined))
+})
+
+test('U21: whenSettled espera loader.await(), resolve sem loader e engole rejeição', async () => {
+  // sem loader: resolve já
+  await assert.doesNotReject(whenSettled(fakeCtx()))
+  await assert.doesNotReject(whenSettled(undefined))
+
+  // com loader: espera a promessa pendente e chama await() uma vez
+  let calls = 0
+  let release: () => void = () => {}
+  const settled = new Promise<void>((resolve) => { release = resolve })
+  const ctx = fakeCtx()
+  ctx.install('loader', {
+    await: () => {
+      calls += 1
+      return settled
+    },
+  })
+  let done = false
+  const waiting = whenSettled(ctx).then(() => { done = true })
+  await Promise.resolve()
+  assert.equal(calls, 1)
+  assert.equal(done, false, 'while pending the tree is not settled')
+  release()
+  await waiting
+  assert.equal(done, true)
+
+  // loader.await() que rejeita é engolido
+  const rejecting = fakeCtx()
+  rejecting.install('loader', { await: () => Promise.reject(new Error('loader boom')) })
+  await assert.doesNotReject(whenSettled(rejecting))
+
+  // loader.await lançando de forma SÍNCRONA também é engolido
+  const throwing = fakeCtx()
+  throwing.install('loader', { await: () => { throw new Error('await boom') } })
+  await assert.doesNotReject(whenSettled(throwing))
+
+  // loader sem await: resolve (não é um loader utilizável)
+  const noAwait = fakeCtx()
+  noAwait.install('loader', {})
+  await assert.doesNotReject(whenSettled(noAwait))
+
+  // ctx.get('loader') lançando: resolve sem lançar
+  await assert.doesNotReject(whenSettled(fakeCtx({ throwOn: ['loader'] })))
 })
