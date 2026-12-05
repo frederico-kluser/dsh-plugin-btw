@@ -13,8 +13,8 @@
  * - `promote`    cartão de uma pergunta que precisa de ferramentas;
  * - `promoted`   coluna com o resultado do sub-agente de volta ao fio principal;
  * - `expanded`   modo expandido encaixado na barra lateral direita, com um
- *                resumo da migração (o cartão do dock, que repete a mesma
- *                troca, fica escondido).
+ *                resumo da migração, na janela inteira (o cartão do dock, que
+ *                repete a mesma troca, fica escondido).
  *
  * Não é teste do produto (a suíte E2E cobre o comportamento): os checks só
  * garantem que cada print mostra o estado pretendido.
@@ -45,6 +45,7 @@ import {
   hold,
   reopenCard,
   scrollChatToEnd,
+  scrollDownButton,
   snap,
 } from '../lib/capture.mjs'
 import { demoWorkspaceRoots, writeDemoWorkspace } from '../lib/workspace.mjs'
@@ -61,6 +62,19 @@ async function darkTheme(page) {
 async function expandedVisible(page) {
   const body = page.locator(SEL.expanded).first()
   return (await body.count()) > 0 && (await body.isVisible())
+}
+
+/**
+ * Clica no botão redondo de "ir para o fim" do DSH, se ele estiver na tela.
+ * @param {object} page - página da demo.
+ * @param {{ x: number, width: number }} column - recorte da coluna.
+ * @returns {Promise<void>} resolve com o clique assentado.
+ */
+async function settleChatEnd(page, column) {
+  const down = await scrollDownButton(page, column)
+  if (down === null) return
+  await page.mouse.click(down.x, down.y)
+  await hold(700)
 }
 
 /**
@@ -146,6 +160,8 @@ export default async function run(h) {
   h.check('showcase: o pai concluiu a tarefa', finished)
   h.check('showcase: cartão escondido para o print limpo', await hideCard(page))
   await scrollChatToEnd(page, column)
+  await settleChatEnd(page, column)
+  h.check('showcase: sem o botão de ir para o fim', (await scrollDownButton(page, column)) === null)
   await snap(h, page, 'clean', column)
 
   // --- `/btw` sem pergunta reabre o fio; pergunta que precisa de ferramentas
@@ -165,6 +181,8 @@ export default async function run(h) {
   h.check('showcase: o resultado do sub-agente voltou ao pai', woke)
   h.check('showcase: cartão escondido para o print promoted', await hideCard(page))
   await scrollChatToEnd(page, column)
+  await settleChatEnd(page, column)
+  h.check('showcase: sem o botão de ir para o fim', (await scrollDownButton(page, column)) === null)
   await hold(300)
   await snap(h, page, 'promoted', column)
 
@@ -182,13 +200,14 @@ export default async function run(h) {
   }
   // O cartão do dock repete a troca do painel: escondido (o expandido não
   // depende dele), o print mostra a conversa de um lado e o painel do outro.
-  const viewport = page.viewportSize() ?? { width: 1440, height: 900 }
   const docked = await columnClip(page)
   h.check('showcase: cartão do dock escondido com o expandido aberto', await hideCard(page))
   h.check('showcase: o expandido continua aberto sem o cartão', await expandedVisible(page))
-  await hold(900)
-  const left = Math.max(docked.x, viewport.width - 1120)
-  await snap(h, page, 'expanded', { x: left, y: 0, width: viewport.width - left, height: viewport.height })
+  await settleChatEnd(page, docked)
+  h.check('showcase: sem o botão de ir para o fim', (await scrollDownButton(page, docked)) === null)
+  await hold(500)
+  // Sem recorte = janela inteira (1440×900 a 2×): a conversa aparece por inteiro.
+  await snap(h, page, 'expanded')
 
   h.check('showcase: tripwire limpo', tripwire.ok(), tripwire.detail())
 }
