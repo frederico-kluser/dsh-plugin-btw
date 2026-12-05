@@ -502,6 +502,17 @@ export function ensureStateDirs(matrix) {
   return paths
 }
 
+/**
+ * Normaliza o argv do runner: o pnpm 11 entrega um `--` literal
+ * (`pnpm run test:compat -- --no-build` chega como `run -- --no-build`) e o
+ * `node:util` parseArgs trataria o resto como posicional, ignorando a flag em
+ * silêncio. Descartamos QUALQUER `--` isolado antes de interpretar flags.
+ * (`['run','--','--no-build']` ≡ `['run','--no-build']`.)
+ */
+export function normalizeArgv(argv) {
+  return argv.filter((argument) => argument !== '--')
+}
+
 /** Verdadeiro quando `left` é um `p`-grado direto de `right` na lista de tags. */
 export function adjacentInTrain(matrix, leftTag, rightTag) {
   const left = tagEntry(matrix, leftTag)
