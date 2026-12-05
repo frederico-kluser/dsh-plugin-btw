@@ -117,7 +117,7 @@ function runNodeTest(context, suite, args, extraEnv) {
     note = `timeout após ${TIMEOUTS[suite]} ms`
   } else if (result.status === 0) {
     status = 'pass'
-    note = `tests=${counts.tests ?? '?'} pass=${counts.pass ?? '?'} fail=${counts.fail ?? 0}`
+    note = `tests=${counts.tests ?? '?'} pass=${counts.pass ?? '?'} fail=${counts.fail ?? 0} skipped=${counts.skipped ?? 0}`
   } else {
     status = 'fail'
     const failedLines = output.split('\n').filter((line) => /^(not ok|# fail|\s*error:)/u.test(line)).slice(0, 6)
