@@ -1,7 +1,7 @@
 /**
  * F3-01 — store do fio lateral (`BtwThreadStore`): os **14** casos nomeados no
- * PASSO 5 do ROADMAP. Sem DSH, sem Cordis, sem `sleep` e sem `Date.now()`
- * direto (relógio injetado); cada caso usa um store NOVO.
+ * PASSO 5 do ROADMAP. Sem DSH, sem Cordis, sem `sleep` e sem leitura direta
+ * do relógio (relógio injetado); cada caso usa um store NOVO.
  *
  * O store é a fonte única de R7 (anel de 20 + follow-up só no sufixo), R6
  * (efêmero; `none` zera a retenção) e N5 (isolamento estrito por sessão).
