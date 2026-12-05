@@ -969,9 +969,10 @@ describe('non-blocking (F2-06)', { skip: SKIP }, () => {
   // N5 — slot liberado no abort e btw/busy só para o 2.º ask simultâneo
   // ──────────────────────────────────────────────────────────────────────────
 
-  it('N5 — slot liberado: novo ask aceito após cancelar; 2.º ask simultâneo recebe btw/busy (S)', async () => {
+  it('N5 — slot liberado após cancelar; 2.º ask simultâneo recebe btw/busy; sessões diferentes concorrem (S)', async () => {
     const never = gate()
     const held = gate()
+    const otherHeld = gate()
     const world = await createWorld({
       kind: 'S',
       parentVia: 'kit',
@@ -983,6 +984,8 @@ describe('non-blocking (F2-06)', { skip: SKIP }, () => {
         { blocks: [{ type: 'text', text: 'SECOND-ANSWER' }] },
         // ask 3 — segue intacto enquanto o ask 4 recebe btw/busy.
         { blocks: [{ type: 'text', text: 'HELD-ANSWER', deltas: 2 }], gate: { afterChunks: 2, until: held.until } },
+        // ask 5 — outra SESSÃO, em paralelo (concorrência entre sessões, F1-08).
+        { blocks: [{ type: 'text', text: 'OTHER-SESSION', deltas: 2 }], gate: { afterChunks: 2, until: otherHeld.until } },
       ],
     })
     try {
@@ -1025,6 +1028,24 @@ describe('non-blocking (F2-06)', { skip: SKIP }, () => {
       assert.equal(remoteCode(busy), 'btw/busy', 'o 2.º ask simultâneo recebe btw/busy')
       assert.equal(world.core.activeCount(), 1, 'o 1.º ask segue ativo e intacto')
 
+      // (d) concorrência ENTRE SESSÕES: outra sessão-pai roda 1 ask em paralelo.
+      const otherParent = await world.comp.createParent('f2-06-n5-other')
+      await world.comp.send(otherParent, 'go')
+      const otherSessionId = String(otherParent.session.id)
+      const other = await world.startAsk(otherSessionId, 'outra sessão')
+      const otherIterator = other.watch[Symbol.asyncIterator]()
+      const otherAccepted = await otherIterator.next()
+      assert.equal((otherAccepted.value as BtwChunk).kind, 'accepted', 'a 2.ª sessão é aceita em paralelo')
+      await otherIterator.next()
+      assert.equal(world.core.activeCount(), 2, 'ask de sessões diferentes concorrem (maxActiveGlobal=4)')
+      assert.equal(world.core.activeCount(sessionId), 1, 'a 1.ª sessão mantém 1 slot ativo')
+      assert.equal(world.core.activeCount(otherSessionId), 1, 'a 2.ª sessão tem o slot dela')
+      assert.equal(await world.cancelExchange(otherSessionId, other.ack.exchangeId), true)
+      await drain(otherIterator)
+      assert.equal(world.core.activeCount(), 1, 'cancelar a 2.ª sessão libera SÓ o slot dela')
+      assert.equal(world.core.activeCount(otherSessionId), 0)
+      assert.equal(world.core.activeCount(sessionId), 1, 'o ask da 1.ª sessão segue intacto')
+
       held.open()
       const thirdTail = await drain(thirdIterator)
       assert.equal(thirdTail.error, undefined)
@@ -1033,6 +1054,7 @@ describe('non-blocking (F2-06)', { skip: SKIP }, () => {
     } finally {
       never.open()
       held.open()
+      otherHeld.open()
       await world.dispose()
     }
   })
