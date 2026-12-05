@@ -218,7 +218,9 @@ export function installFallbackCommand(
       failure = { code: 'btw/internal', message: 'falha inesperada ao responder a pergunta lateral' }
     }
     if (failure !== undefined) return { kind: 'error', text: `${failure.code}: ${failure.message}` }
-    return { kind: 'success', text: formatAnswer(answer, exchange, config) }
+    // Prefere a resposta AUTORITATIVA do chunk `done`; os `text-delta` só cobrem
+    // um stream encerrado sem troca (não deve acontecer no núcleo real).
+    return { kind: 'success', text: formatAnswer(exchange?.answer ?? answer, exchange, config) }
   }
 
   if (!config.enabled) return { state: () => state }
