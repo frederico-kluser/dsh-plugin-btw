@@ -1,20 +1,32 @@
 /**
- * Cartão do `/btw` no slot `conversation.input.dock` — **F2-04**.
+ * Cartão do `/btw` no slot `conversation.input.dock` — **F2-04 + F3-03 + F3-05**.
  *
- * Entrega o cartão completo: pergunta, raciocínio colapsável, resposta em
- * *streaming* com Markdown pré-sanitizado ({@link sanitizeMarkdown}), rodapé de
- * métricas (tokens, *cache hit*, custo estimado), degradação por tentativa de
- * ferramenta / `max-tokens`, estados `data-btw-state` (`idle|accepting|
- * streaming|done|error|degraded`), `Esc` local e a11y. O cartão **nunca rouba
- * foco** e **nunca** usa `role="dialog"`/`aria-modal`/`autoFocus` — as camadas
- * modais do DSH bloqueiam os comandos de aplicação, inclusive a parada do
- * turno.
+ * Entrega o cartão completo: fio lateral (as 5 trocas mais recentes + contagem
+ * das antigas, até `historyMax` guardadas), campo de **follow-up** (Enter envia
+ * pelo mesmo `ask`; `Shift+Enter` quebra a linha; IME não envia), navegação
+ * `[`/`]` e `Shift+←/→` por TODAS as trocas, ação **"Inserir no rascunho"**
+ * (sem enviar), atalhos locais `c` (copiar Markdown bruto), `x` (limpar — com
+ * confirmação quando há mais de uma troca) e `Escape` (cancelar o *stream* ou
+ * ocultar preservando o estado) e **`f` promove** a troca em foco a um
+ * subagente (F3-05: `promote(exchangeId)`, estados, aviso de aprovações,
+ * fluxo do resultado, "Abrir subagente" e degradação por tool-call), pergunta,
+ * raciocínio colapsável, resposta em *streaming* com Markdown pré-sanitizado
+ * ({@link sanitizeMarkdown}), rodapé de métricas, degradação/erro da linha em
+ * foco e a11y.
+ *
+ * O cartão **nunca rouba foco** (sem `.focus()` automático/`autoFocus`), nunca
+ * é uma camada modal — as camadas modais do DSH bloqueiam os
+ * comandos de aplicação, inclusive a parada do turno — e os atalhos vivem num
+ * `onKeyDown` LOCAL (nunca nos atalhos globais do shell): só valem com o foco dentro
+ * do cartão e nunca com o alvo editável (exceto `Escape`). O `Esc` sempre faz
+ * `preventDefault()` (o `stop-shortcut` global lê `defaultPrevented`) e devolve
+ * o foco ao compositor.
  *
  * Contrato fixo da F0-10 que NÃO pode ser renomeado: raiz `[data-btw-card]`
  * com `data-btw-session`, `data-btw-state` e `role="region"`; filhos
- * `data-testid` de {@link BTW_TEST_IDS}. Só `data-*`/`role`/classes
- * `dsh-btw-*` são âncoras (nada de seletor ligado à estrutura do DSH) e o CSS
- * usa só tokens `--dsw-alias-*`.
+ * `data-testid` de {@link BTW_TEST_IDS}; linhas com `data-btw-exchange-id` e
+ * `data-btw-focused`. Só `data-*`/`role`/classes `dsh-btw-*` são âncoras (nada
+ * de seletor ligado à estrutura do DSH) e o CSS usa só tokens `--dsw-alias-*`.
  *
  * Markdown: a resposta e o raciocínio passam pelo Factory
  * `conversation.chat.reasoning.content` do DSH (via `renderFactorySlot`) dentro
@@ -24,16 +36,22 @@
  * fallback é renderizado (cada atualização custaria um parse completo).
  */
 
-import { Component, memo, useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode, UIEvent } from 'react'
+import { Component, memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode, UIEvent } from 'react'
 import type { BtwUsage } from '../shared/wire.ts'
+import { restoreComposerFocus } from './focus.ts'
+import { copyText, createClearConfirm, insertIntoDraft, isEditableTarget, resolveKey } from './keys.ts'
+import type { InputActionsLike, InputStateLike } from './keys.ts'
 import { describeError } from './locales.ts'
 import type { BtwKey } from './locales.ts'
 import { sanitizeMarkdown } from './markdown-safe.ts'
+import { EMPTY_PROMOTE_SNAPSHOT, PROMOTE_IDLE, canPromote, describePromoteError } from './promote-ui.ts'
+import type { PromoteSnapshot, PromoteState } from './promote-ui.ts'
 import { CARD_CSS } from './styles.ts'
-import type { BtwView } from './store.ts'
+import { DEFAULT_HISTORY_MAX, buildRows } from './store.ts'
+import type { BtwView, BtwViewError, Row } from './store.ts'
 
-/** Props do cartão entregues pelo slot do dock (F2-04). */
+/** Props do cartão entregues pelo slot do dock (F2-04 + F3-03). */
 export interface BtwCardProps {
   /** Sessão em tela (escopo `session` do dock). */
   readonly sessionId: string
@@ -47,13 +65,69 @@ export interface BtwCardProps {
   t(key: BtwKey, params?: Record<string, unknown>): string
   /**
    * Hook seletor do modo expandido (F2-05; sintetizado de `inject.hooks.expanded`).
-   * Ausente no cartão da F2-04 sem a F2-05: o botão `btw-expand` não aparece.
+   * Ausente no cartão sem a F2-05: o botão `btw-expand` não aparece.
    */
   readonly useExpanded?: <T>(select: (state: BtwCardExpandedState) => T, equal?: (left: T, right: T) => boolean) => T
   /** Abre o modo expandido (F2-05; botão `btw-expand`). */
   readonly expand?: () => void
   /** Renderizador de Factory do DSH (presente no slot real; omitido nos testes). */
   renderFactorySlot?: (name: string, props: object, options?: { fallback?: ReactNode }) => ReactNode
+  /**
+   * Envia um follow-up (F3-03): `store.ask` do mesmo fio. A pergunta anterior
+   * (até `historyMax`) vai no SUFIXO do pedido do Host (F3-01).
+   */
+  readonly follow?: (question: string) => Promise<void>
+  /** Limpa o fio (tecla `x`, com confirmação quando há mais de uma troca). */
+  readonly clear?: () => void
+  /** Foca a linha `index` de {@link buildRows} (clique numa linha da *thread*). */
+  readonly focusAt?: (index: number) => void
+  /** Foca a troca anterior (`[`, `Shift+←`). */
+  readonly focusPrev?: () => void
+  /** Foca a próxima troca (`]`, `Shift+→`). */
+  readonly focusNext?: () => void
+  /** Hidrata `status` + `list` do Host (chamado em `reopen()` pela store). */
+  readonly hydrate?: () => Promise<void>
+  /** Descarta o fio local (modo `none`). */
+  readonly discard?: () => void
+  /** Atualiza o rascunho do follow-up (sobrevive a `hide()`/`reopen()`). */
+  readonly setFollowUpDraft?: (text: string) => void
+  /**
+   * Hook seletor do estado da promoção por troca (F3-05; sintetizado de
+   * `inject.hooks.promote` pelo slot). Ausente ⇒ a tecla `f` e o botão
+   * `btw-promote` não existem.
+   */
+  readonly usePromote?: <T>(select: (snapshot: PromoteSnapshot) => T, equal?: (left: T, right: T) => boolean) => T
+  /**
+   * Promove a troca `exchangeId` a um subagente (F3-05: `f`/botão). O
+   * controlador por sessão garante UMA chamada por troca em voo.
+   */
+  readonly promote?: (exchangeId: string) => void
+  /**
+   * Abre a conversa do subagente criado (`ctx.uiWorkspace.openSession` com o
+   * endereço `continuable`). Ausente ⇒ a ação "Abrir subagente" não aparece
+   * (serviço de navegação pré-estável: degrada sem erro).
+   */
+  readonly openSubagent?: (parentSessionId: string, childId: string) => void
+  /**
+   * `InputActions` do `InputZone` (prop PADRÃO do dock, sem fiação extra):
+   * `captureInsertion()`/`insertText(text, span)` — usados por "Inserir no
+   * rascunho". Ausente ⇒ o cartão cai no fallback de cópia.
+   */
+  readonly inputActions?: InputActionsLike
+  /** `InputState` do `InputZone` (fase do editor: `adjudicating|submitting|…`). */
+  readonly input?: InputStateLike
+  /** Sessão do `InputZone` (`subagent`/`running`; o cartão só lê a forma). */
+  readonly session?: BtwCardSessionLike
+}
+
+/** Subconjunto da sessão do `InputZone` que o cartão conhece (estrutural). */
+export interface BtwCardSessionLike {
+  /**
+   * `session.subagent` do `InputZone`: `{ address } | null` no DSH (booleano
+   * nas fixtures antigas). Qualquer valor não nulo ⇒ sessão de subagente.
+   */
+  readonly subagent?: boolean | { readonly address?: unknown } | null
+  readonly running?: boolean
 }
 
 /** Estado mínimo do modo expandido que o cartão observa (contrato do `ExpandedHub`). */
@@ -75,7 +149,17 @@ function useNoExpandedState<T>(select: (state: BtwCardExpandedState) => T): T {
   return select(NO_EXPANDED_STATE)
 }
 
-/** `data-testid` estáveis do cartão para os E2E da F2-08 (não renomear). */
+/**
+ * Seletor de emergência da promoção quando a face não injeta o hook (Remote
+ * sem `promote`): o snapshot vazio deixa tudo em `idle` e nada é oferecido.
+ * @param select - projeção sobre o snapshot vazio.
+ * @returns o valor projetado.
+ */
+function useNoPromoteSnapshot<T>(select: (snapshot: PromoteSnapshot) => T): T {
+  return select(EMPTY_PROMOTE_SNAPSHOT)
+}
+
+/** `data-testid` estáveis do cartão para os E2E da F2-08/F5-02 (não renomear). */
 export const BTW_TEST_IDS = {
   question: 'btw-question',
   reasoning: 'btw-reasoning',
@@ -87,7 +171,24 @@ export const BTW_TEST_IDS = {
   stop: 'btw-stop',
   hide: 'btw-hide',
   expand: 'btw-expand',
+  thread: 'btw-thread',
+  row: 'btw-thread-row',
+  older: 'btw-older',
+  counter: 'btw-counter',
+  followup: 'btw-followup',
+  copy: 'btw-copy',
+  insert: 'btw-insert',
+  clear: 'btw-clear',
+  live: 'btw-live',
+  keysHint: 'btw-keys-hint',
+  promote: 'btw-promote',
+  openSubagent: 'btw-open-subagent',
+  promoteNote: 'btw-promote-note',
+  promoteRetry: 'btw-promote-retry',
 } as const
+
+/** Quantas linhas do fio ficam visíveis na lista (as demais viram contagem). */
+export const THREAD_VISIBLE_ROWS = 5
 
 /** Teto de caracteres para renderizar Markdown durante o *stream* (R14). */
 export const STREAM_MARKDOWN_LIMIT = 50_000
@@ -310,73 +411,386 @@ const Usage = memo(function Usage(props: UsageProps): ReactNode {
   )
 })
 
+/** Props de uma linha da *thread*. */
+interface ThreadRowProps {
+  readonly row: Row
+  readonly index: number
+  readonly focused: boolean
+  /** `true` quando ESTA troca já virou subagente (`data-btw-promoted`). */
+  readonly promoted: boolean
+  onFocusRow(index: number): void
+}
+
+/**
+ * Uma linha da *thread*: a pergunta numa linha com reticências (CSS) e o
+ * clique focando aquela troca. `React.memo` para as atualizações do *stream*
+ * não recriarem a lista inteira (R14).
+ * @param props - linha, índice absoluto, foco e callback.
+ * @returns o botão da linha.
+ */
+const ThreadRow = memo(function ThreadRow(props: ThreadRowProps): ReactNode {
+  const onFocus = (): void => { props.onFocusRow(props.index) }
+  return (
+    <button
+      type="button"
+      className="dsh-btw-row"
+      data-testid={BTW_TEST_IDS.row}
+      data-btw-exchange-id={props.row.id}
+      data-btw-focused={props.focused ? 'true' : 'false'}
+      data-btw-promoted={props.promoted ? '' : undefined}
+      aria-current={props.focused ? 'true' : undefined}
+      title={props.row.question}
+      onClick={onFocus}
+    >
+      {props.row.question}
+    </button>
+  )
+})
+
+/** Linha em foco calculada a partir da view (índice absoluto + linha). */
+interface FocusedRow {
+  readonly row: Row
+  readonly index: number
+}
+
+/**
+ * Resolve a linha em foco: `focusIndex` quando válido, senão a mais nova.
+ * @param view - snapshot corrente.
+ * @param rows - linhas montadas por {@link buildRows}.
+ * @returns a linha e o índice absoluto, ou `undefined` sem linhas.
+ */
+function focusedRowOf(view: BtwView, rows: readonly Row[]): FocusedRow | undefined {
+  if (rows.length === 0) return undefined
+  const requested = view.focusIndex
+  const index = requested !== undefined && Number.isInteger(requested) && requested >= 0 && requested < rows.length
+    ? requested
+    : rows.length - 1
+  const row = rows[index]
+  return row === undefined ? undefined : { row, index }
+}
+
+/**
+ * Linha de fallback quando `buildRows` está vazio (cartão da F2-04 sem fio:
+ * fixtures/expansão leem direto a `view`). Espelha os campos da view.
+ * @param view - snapshot corrente.
+ * @returns a linha-síntese da view.
+ */
+function paneRowOf(view: BtwView): Row {
+  return {
+    id: view.exchangeId ?? '',
+    question: view.question,
+    answer: view.text,
+    ...(view.reasoning === '' ? {} : { reasoning: view.reasoning }),
+    ...(view.usage === undefined ? {} : { usage: view.usage }),
+    ...(view.degraded === undefined ? {} : { degraded: view.degraded }),
+    live: true,
+    ...(view.error === undefined ? {} : { error: view.error }),
+  }
+}
+
+/**
+ * Erro localizado do follow-up (o `BtwAskError` da store já traz a mensagem do
+ * catálogo; um erro cru vira `btw.error.generic`).
+ * @param error - rejeição de `follow`.
+ * @param t - `t` do namespace.
+ * @returns código estável e mensagem pronta para a UI.
+ */
+function followErrorOf(error: unknown, t: Translate): BtwViewError {
+  const message = error instanceof Error && error.message !== '' ? error.message : t('btw.error.generic')
+  const code = typeof error === 'object' && error !== null && typeof (error as { code?: unknown }).code === 'string'
+    ? (error as { code: string }).code
+    : 'btw/internal'
+  return { code, message }
+}
+
 /**
  * Corpo do cartão do `/btw` (componente puro antes do `memo`).
- * @param props - sessão, hook seletor, ações, `t` e Factory.
+ * @param props - sessão, hook seletor, ações, `t`, Factory e ações do fio.
  * @returns o cartão, ou `null` quando ele está oculto.
  */
 function BtwCardView(props: BtwCardProps): ReactNode {
-  // Todos os seletores estreitos PRIMEIRO; o early return vem depois (hooks iguais sempre).
-  const visible = props.useBtw((view) => view.visible)
-  const state = props.useBtw((view) => view.state)
-  const question = props.useBtw((view) => view.question)
-  const reasoning = props.useBtw((view) => view.reasoning)
-  const text = props.useBtw((view) => view.text)
-  const usage = props.useBtw((view) => view.usage)
-  const error = props.useBtw((view) => view.error)
-  const degraded = props.useBtw((view) => view.degraded)
-  const cancelled = props.useBtw((view) => view.cancelled)
-  const openTurn = props.useBtw((view) => view.openTurn)
+  // Todos os hooks PRIMEIRO; o early return de `visible` vem só no fim.
+  const view = props.useBtw((current) => current)
   const useExpanded = props.useExpanded ?? useNoExpandedState
   const expandedSupported = useExpanded((state) => state.supported)
   const expandedOpen = useExpanded((state) => state.open)
+  const usePromote = props.usePromote ?? useNoPromoteSnapshot
+  const promoteSnapshot = usePromote((snapshot) => snapshot)
   const bodyRef = useRef<HTMLDivElement | null>(null)
+  const rootRef = useRef<HTMLElement | null>(null)
   // "Gruda no fim" só enquanto o usuário estava a ≤ 24 px do fim do corpo.
   const stickToBottomRef = useRef(true)
+  /** Elemento que tinha o foco antes de o foco entrar no cartão (fallback do Esc). */
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const clearConfirm = useMemo(() => createClearConfirm({}), [])
+  const [clearArmed, setClearArmed] = useState(false)
+  const [liveMessage, setLiveMessage] = useState('')
+  const [localDraft, setLocalDraft] = useState('')
+  const [followError, setFollowError] = useState<BtwViewError | undefined>(undefined)
+  const [followPending, setFollowPending] = useState(false)
+
+  useEffect(() => {
+    return clearConfirm.subscribe(() => { setClearArmed(clearConfirm.isArmed()) })
+  }, [clearConfirm])
+  useEffect(() => {
+    return () => { clearConfirm.disarm() }
+  }, [clearConfirm])
+
+  const { t } = props
+  const state = view.state
+  const visible = view.visible
+  const active = state === 'accepting' || state === 'streaming'
+  const streaming = state === 'streaming'
+  const thread = view.thread
+  const historyMax = typeof view.historyMax === 'number' && view.historyMax >= 1
+    ? Math.floor(view.historyMax)
+    : DEFAULT_HISTORY_MAX
+  const rows = useMemo(() => buildRows(view), [view])
+  const focused = useMemo(() => focusedRowOf(view, rows), [view, rows])
+  const pane = focused === undefined ? paneRowOf(view) : focused.row
+  const paneIndex = focused?.index
+  const streamingPane = pane.live && streaming
+  const reasoningLabel = t('btw.reasoning.toggle', {
+    tokens: `~${Math.max(1, Math.ceil((pane.reasoning ?? '').length / 4))}`,
+  })
+  const draftValue = props.setFollowUpDraft === undefined ? localDraft : (view.followUpDraft ?? '')
+  const threadCount = thread?.length ?? 0
+  const emptyMessage = rows.length === 0 && pane.question === '' && state === 'idle'
+    ? (view.persistence === 'none' ? t('btw.thread.none') : t('btw.card.empty'))
+    : null
   useLayoutEffect(() => {
     const element = bodyRef.current
     if (element === null || !stickToBottomRef.current) return
     if (element.scrollHeight > element.clientHeight) element.scrollTop = element.scrollHeight
-  }, [text, reasoning])
+  }, [pane.answer, pane.reasoning])
   const onBodyScroll = (event: UIEvent<HTMLDivElement>): void => {
     const element = event.currentTarget
     stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight <= 24
   }
-  const { t } = props
   if (visible !== true) return null
-  const active = state === 'accepting' || state === 'streaming'
-  const streaming = state === 'streaming'
-  const reasoningLabel = t('btw.reasoning.toggle', { tokens: `~${Math.max(1, Math.ceil(reasoning.length / 4))}` })
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key !== 'Escape') return
-    if (event.nativeEvent.isComposing) return
-    // Não alimenta a sequência Esc-Esc de parada do turno (stop-shortcut).
-    event.preventDefault()
-    if (active) props.cancel()
-    else props.hide()
+
+  // ── Promoção `f` (F3-05) ──────────────────────────────────────────────────
+  // A linha em foco define a troca promovida; o controlador por sessão
+  // (injetado pelo `mount.ts`) garante UMA chamada por troca em voo.
+  const focusedId = pane.id
+  const promoteState: PromoteState = focusedId === ''
+    ? PROMOTE_IDLE
+    : (promoteSnapshot.states[focusedId] ?? PROMOTE_IDLE)
+  const promotePromising = promoteState.kind === 'promoting'
+  const promoteError = promoteState.kind === 'error' ? describePromoteError(promoteState) : undefined
+  const subagentSession = props.session?.subagent
+  const isSubagentSession = subagentSession !== undefined && subagentSession !== null && subagentSession !== false
+  const promoteOffered = canPromote({
+    promotion: view.promotion === 'available' ? 'available' : 'unavailable',
+    isSubagent: isSubagentSession,
+    rowCommitted: focused !== undefined && !pane.live,
+    state: promoteState,
+  }) && props.promote !== undefined
+  const promoteSection = promoteOffered || promoteState.kind === 'done'
+  const promoteErrorMessage = promoteState.kind === 'error' && promoteError !== undefined && !promoteError.silent
+    ? t(
+      promoteError.key as BtwKey,
+      promoteError.key === 'btw.promote.error.generic' ? { hint: promoteState.hostMessage ?? '' } : {},
+    )
+    : undefined
+  const promoteDeliveryKey: BtwKey = view.promotionDelivery === 'caller'
+    ? 'btw.promote.callerResult'
+    : 'btw.promote.parentWakes'
+  const keysHint = promoteOffered
+    ? `${t('btw.keys.hint')} · ${t('btw.keys.hintPromote')}`
+    : t('btw.keys.hint')
+
+  const docOf = (): Document | undefined => {
+    const own = rootRef.current
+    if (own !== null) return own.ownerDocument
+    return typeof document === 'undefined' ? undefined : document
   }
+
+  /** Devolve o foco ao compositor (ou ao elemento anterior ao cartão). */
+  const returnComposerFocus = (): void => {
+    const doc = docOf()
+    const own = rootRef.current
+    if (doc !== undefined && restoreComposerFocus(doc, props.sessionId, own)) return
+    const previous = previousFocusRef.current
+    if (previous === null || !previous.isConnected) return
+    try {
+      previous.focus({ preventScroll: true })
+    } catch {
+      try {
+        previous.focus()
+      } catch {
+        /* devolver o foco nunca pode lançar */
+      }
+    }
+  }
+
+  const disarm = (): void => { clearConfirm.disarm() }
+
+  const doCopy = async (): Promise<void> => {
+    if (pane.answer === '') return
+    const copied = await copyText(pane.answer)
+    setLiveMessage(t(copied ? 'btw.copy.done' : 'btw.copy.failed'))
+  }
+
+  const doInsert = async (): Promise<void> => {
+    if (pane.answer === '') return
+    const outcome = await insertIntoDraft(pane.answer, props.inputActions, props.input)
+    if (outcome === 'inserted') {
+      setLiveMessage(t('btw.insert.done'))
+      returnComposerFocus()
+      return
+    }
+    if (outcome === 'busy') {
+      setLiveMessage(t('btw.insert.busy'))
+      return
+    }
+    if (outcome === 'fallback') {
+      setLiveMessage(t('btw.insert.fallback'))
+      return
+    }
+    setLiveMessage(t('btw.copy.failed'))
+  }
+
+  const doClear = (): void => {
+    const total = rows.length
+    const outcome = clearConfirm.press(total)
+    if (outcome === 'cleared') {
+      clearConfirm.disarm()
+      setLiveMessage('')
+      props.clear?.()
+      return
+    }
+    setLiveMessage(t('btw.confirm.clear', { n: total }))
+  }
+
+  const submitFollowUp = async (): Promise<void> => {
+    if (active || followPending) return
+    const question = draftValue.trim()
+    if (question === '') return
+    const follow = props.follow
+    if (follow === undefined) return
+    setFollowError(undefined)
+    setFollowPending(true)
+    try {
+      await follow(question)
+      if (props.setFollowUpDraft === undefined) setLocalDraft('')
+      else props.setFollowUpDraft('')
+      // Decisão 1: o cartão ganha foco ao enviar um follow-up (o campo fica
+      // desabilitado durante a resposta; os atalhos voltam a valer).
+      rootRef.current?.focus({ preventScroll: true })
+    } catch (error) {
+      // Decisão 6: rejeição MANTÉM o texto e mostra a mensagem localizada.
+      setFollowError(followErrorOf(error, t))
+    } finally {
+      setFollowPending(false)
+    }
+  }
+
+  const onDraftChange = (value: string): void => {
+    if (props.setFollowUpDraft === undefined) setLocalDraft(value)
+    else props.setFollowUpDraft(value)
+  }
+
+  const onDraftKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key !== 'Enter') return
+    const native = event.nativeEvent
+    // IME (zh/ja): Enter que fecha a composição não envia o follow-up.
+    if (native.isComposing === true || native.keyCode === 229) return
+    if (event.shiftKey || event.repeat) return
+    event.preventDefault()
+    void submitFollowUp()
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    const native = event.nativeEvent
+    const action = resolveKey({
+      key: native.key,
+      ctrlKey: native.ctrlKey,
+      altKey: native.altKey,
+      metaKey: native.metaKey,
+      shiftKey: native.shiftKey,
+      repeat: native.repeat,
+      defaultPrevented: native.defaultPrevented,
+      isComposing: native.isComposing,
+      keyCode: native.keyCode,
+    }, {
+      inEditable: isEditableTarget(native.target),
+      streaming: active,
+      // A tecla `f` acompanha o botão: existe só quando a promoção é oferecida
+      // e fica desabilitada durante `promoting` (idempotência no controlador).
+      canPromote: promoteOffered && !promotePromising,
+      hasRows: rows.length > 0,
+    })
+    // "Outra tecla desarma o x" (decisão 3; sem modal — R16).
+    if (action !== 'clear') disarm()
+    if (action === undefined) return
+    event.preventDefault()
+    switch (action) {
+      case 'cancel':
+        props.cancel()
+        break
+      case 'hide':
+        returnComposerFocus()
+        props.hide()
+        break
+      case 'copy':
+        void doCopy()
+        break
+      case 'clear':
+        doClear()
+        break
+      case 'promote':
+        props.promote?.(pane.id)
+        break
+      case 'prev':
+        props.focusPrev?.()
+        break
+      case 'next':
+        props.focusNext?.()
+        break
+      default:
+        break
+    }
+  }
+
+  const onFocus = (event: FocusEvent<HTMLElement>): void => {
+    const related = event.relatedTarget
+    if (related instanceof Node && rootRef.current?.contains(related) === true) return
+    previousFocusRef.current = related instanceof HTMLElement ? related : null
+  }
+
+  const visibleRows = rows.length > THREAD_VISIBLE_ROWS ? rows.slice(-THREAD_VISIBLE_ROWS) : rows
+  const firstVisibleIndex = rows.length - visibleRows.length
+  const counterLabel = t('btw.thread.position', {
+    i: (paneIndex ?? 0) + 1,
+    n: rows.length,
+  })
+  const armedMessage = clearArmed ? t('btw.confirm.clear', { n: rows.length }) : ''
   return (
     <section
+      ref={rootRef}
       className="dsh-btw-card"
       role="region"
       aria-label={t('btw.card.region')}
       data-btw-card=""
       data-btw-session={props.sessionId}
       data-btw-state={state}
+      data-btw-promote={promoteState.kind}
       tabIndex={-1}
       onKeyDown={onKeyDown}
+      onFocus={onFocus}
     >
       <style data-btw-style="">{CARD_CSS}</style>
       <header className="dsh-btw-header">
         <span className="dsh-btw-title">{t('btw.card.title')}</span>
-        {openTurn === true ? <span className="dsh-btw-subtle">{t('btw.card.openTurn')}</span> : null}
+        {view.openTurn === true ? <span className="dsh-btw-subtle">{t('btw.card.openTurn')}</span> : null}
         <span className="dsh-btw-actions">
           {active ? (
             <button
               type="button"
               className="dsh-btw-btn dsh-btw-btn-primary"
               data-testid={BTW_TEST_IDS.stop}
-              onClick={() => { props.cancel() }}
+              onClick={() => { disarm(); props.cancel() }}
             >
               {t('btw.action.stop')}
             </button>
@@ -384,8 +798,61 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           <button
             type="button"
             className="dsh-btw-btn"
+            data-testid={BTW_TEST_IDS.copy}
+            aria-keyshortcuts="c"
+            disabled={pane.answer === ''}
+            onClick={() => { disarm(); void doCopy() }}
+          >
+            {t('btw.action.copy')}
+          </button>
+          <button
+            type="button"
+            className="dsh-btw-btn"
+            data-testid={BTW_TEST_IDS.insert}
+            disabled={pane.answer === ''}
+            onClick={() => { disarm(); void doInsert() }}
+          >
+            {t('btw.action.insert')}
+          </button>
+          <button
+            type="button"
+            className="dsh-btw-btn"
+            data-testid={BTW_TEST_IDS.clear}
+            aria-keyshortcuts="x"
+            onClick={() => { disarm(); doClear() }}
+          >
+            {t('btw.action.clear')}
+          </button>
+          {promoteOffered ? (
+            <button
+              type="button"
+              className="dsh-btw-btn"
+              data-testid={BTW_TEST_IDS.promote}
+              aria-keyshortcuts="f"
+              aria-busy={promotePromising ? true : undefined}
+              disabled={promotePromising}
+              data-btw-emphasis={pane.degraded === 'tool-call-attempt' ? 'primary' : undefined}
+              onClick={() => { disarm(); props.promote?.(pane.id) }}
+            >
+              {t('btw.action.promote')}
+            </button>
+          ) : null}
+          {promoteState.kind === 'error' && promoteState.retryable && promoteError?.hidesButton !== true ? (
+            <button
+              type="button"
+              className="dsh-btw-btn"
+              data-testid={BTW_TEST_IDS.promoteRetry}
+              onClick={() => { disarm(); props.promote?.(pane.id) }}
+            >
+              {t('btw.action.retry')}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="dsh-btw-btn"
             data-testid={BTW_TEST_IDS.hide}
-            onClick={() => { props.hide() }}
+            aria-keyshortcuts="Escape"
+            onClick={() => { disarm(); returnComposerFocus(); props.hide() }}
           >
             {t('btw.action.hide')}
           </button>
@@ -410,35 +877,128 @@ function BtwCardView(props: BtwCardProps): ReactNode {
           aria-label={state === 'accepting' ? t('btw.status.accepting') : t('btw.status.streaming')}
         />
       ) : null}
+      {promoteSection ? (
+        <div
+          className="dsh-btw-promote"
+          data-testid={BTW_TEST_IDS.promoteNote}
+          data-btw-promote-state={promoteState.kind}
+        >
+          {promoteState.kind === 'done' ? (
+            <>
+              <div className="dsh-btw-promote-created">
+                {t('btw.promote.created', { name: promoteState.name })}
+              </div>
+              {props.openSubagent !== undefined ? (
+                <button
+                  type="button"
+                  className="dsh-btw-btn"
+                  data-testid={BTW_TEST_IDS.openSubagent}
+                  onClick={() => { props.openSubagent?.(props.sessionId, promoteState.childId) }}
+                >
+                  {t('btw.promote.open')}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {/* Avisos persistentes e discretos: o filho NUNCA pede aprovações. */}
+              <div className="dsh-btw-promote-warning">{t('btw.promote.warning')}</div>
+              <div className="dsh-btw-promote-delivery">{t(promoteDeliveryKey)}</div>
+              {props.session?.running === true ? (
+                <div className="dsh-btw-promote-snapshot">{t('btw.promote.snapshot')}</div>
+              ) : null}
+              {promotePromising ? (
+                <div className="dsh-btw-promote-busy" role="status">{t('btw.promote.promoting')}</div>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+      {rows.length > 0 ? (
+        <div className="dsh-btw-thread" data-testid={BTW_TEST_IDS.thread} data-btw-thread-count={rows.length}>
+          {visibleRows.map((row, offset) => (
+            <ThreadRow
+              key={row.id === '' ? `live-${offset}` : row.id}
+              row={row}
+              index={firstVisibleIndex + offset}
+              focused={focused?.index === firstVisibleIndex + offset}
+              promoted={promoteSnapshot.states[row.id]?.kind === 'done'}
+              onFocusRow={(index) => { disarm(); props.focusAt?.(index) }}
+            />
+          ))}
+          {rows.length > THREAD_VISIBLE_ROWS ? (
+            <div className="dsh-btw-older" data-testid={BTW_TEST_IDS.older}>
+              {t('btw.thread.older', { k: rows.length - THREAD_VISIBLE_ROWS })}
+            </div>
+          ) : null}
+          {threadCount > 0 ? (
+            <div className="dsh-btw-counter" data-testid={BTW_TEST_IDS.counter} aria-label={counterLabel}>
+              {t('btw.thread.counter', { n: threadCount, max: historyMax })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div className="dsh-btw-question" data-testid={BTW_TEST_IDS.question}>
-        {question !== '' ? question : (state === 'idle' ? t('btw.card.empty') : null)}
+        {pane.question !== '' ? pane.question : emptyMessage}
       </div>
       <div className="dsh-btw-body" ref={bodyRef} onScroll={onBodyScroll}>
-        {reasoning !== '' ? (
+        {pane.reasoning !== undefined ? (
           <Reasoning
-            text={reasoning}
-            running={streaming}
+            text={pane.reasoning}
+            running={streamingPane}
             toggleLabel={reasoningLabel}
             renderFactorySlot={props.renderFactorySlot}
           />
         ) : null}
-        {active && text === '' ? <div className="dsh-btw-subtle">{t('btw.card.thinking')}</div> : null}
-        <div className="dsh-btw-answer" data-testid={BTW_TEST_IDS.answer} aria-live="polite" aria-busy={active}>
-          <Answer text={text} running={streaming} renderFactorySlot={props.renderFactorySlot} />
+        {streamingPane && pane.answer === '' ? <div className="dsh-btw-subtle">{t('btw.card.thinking')}</div> : null}
+        <div
+          className="dsh-btw-answer"
+          data-testid={BTW_TEST_IDS.answer}
+          aria-live="polite"
+          aria-busy={active}
+        >
+          <Answer text={pane.answer} running={streamingPane} renderFactorySlot={props.renderFactorySlot} />
         </div>
       </div>
-      {degraded !== undefined ? (
+      {pane.degraded !== undefined ? (
         <div className="dsh-btw-degraded" data-testid={BTW_TEST_IDS.degraded} role="status">
-          {degraded === 'max-tokens' ? t('btw.degraded.maxTokens') : t('btw.degraded.tool')}
+          {pane.degraded === 'max-tokens' ? t('btw.degraded.maxTokens') : t('btw.degraded.tool')}
         </div>
       ) : null}
-      {error !== undefined ? (
-        <div className="dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={error.code}>
-          {describeError(error.code, error.message, t)}
+      {pane.error !== undefined ? (
+        <div className="dsh-btw-error" data-testid={BTW_TEST_IDS.error} role="alert" data-code={pane.error.code}>
+          {describeError(pane.error.code, pane.error.message, t)}
         </div>
       ) : null}
-      {usage !== undefined ? <Usage usage={usage} t={t} /> : null}
-      {cancelled === true ? <div className="dsh-btw-cancelled">{t('btw.card.cancelled')}</div> : null}
+      {pane.usage !== undefined ? <Usage usage={pane.usage} t={t} /> : null}
+      {view.cancelled === true ? <div className="dsh-btw-cancelled">{t('btw.card.cancelled')}</div> : null}
+      <textarea
+        className="dsh-btw-followup"
+        data-testid={BTW_TEST_IDS.followup}
+        rows={1}
+        aria-label={t('btw.followup.label')}
+        placeholder={t('btw.placeholder')}
+        value={draftValue}
+        disabled={active}
+        onChange={(event) => { onDraftChange(event.currentTarget.value) }}
+        onKeyDown={onDraftKeyDown}
+      />
+      {followError !== undefined ? (
+        <div
+          className="dsh-btw-error"
+          data-testid="btw-followup-error"
+          role="alert"
+          data-code={followError.code}
+        >
+          {followError.message}
+        </div>
+      ) : null}
+      <div className="dsh-btw-live" data-testid={BTW_TEST_IDS.live} aria-live="polite">
+        {armedMessage !== '' ? armedMessage : (promoteErrorMessage ?? liveMessage)}
+      </div>
+      <div className="dsh-btw-keys-hint" data-testid={BTW_TEST_IDS.keysHint}>
+        {keysHint}
+      </div>
     </section>
   )
 }

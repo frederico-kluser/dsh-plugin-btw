@@ -610,7 +610,14 @@ describe('BtwCore com ctx falso (sem DSH)', () => {
         return async () => {}
       },
     }
-    const world = fakeWorld({ script: [textDelta('ok'), finishStop()], sessionLog })
+    // F4-02: a rota é a família `deepseek` (adaptador dsh-llm-deepseek), a única
+    // em que a política de `sessionId` do ADR-04 se aplica; rotas desconhecidas
+    // são pedido-espelho puro (sem sessionId).
+    const world = fakeWorld({
+      script: [textDelta('ok'), finishStop()],
+      sessionLog,
+      header: { config: { provider: 'deepseek-official', model: 'fake-model' } },
+    })
     const core = new BtwCore(world.ctx, { sessionIdPolicy: 'pass-and-exclude' })
     assert.equal(registrations, 1)
     await drain(core.ask('fake-session', 'q'))
@@ -1091,7 +1098,9 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
         return async () => {}
       },
     }
-    await withWorld({ script: [...HAPPY_SCRIPT] }, async (comp) => {
+    // F4-02: rota conhecida (família `deepseek`) — a política de `sessionId` do
+    // ADR-04 só se aplica a famílias conhecidas (unknown = espelho puro).
+    await withWorld({ script: [...HAPPY_SCRIPT], routes: ['deepseek-official'] }, async (comp) => {
       const provide = (comp.ctx as unknown as { provide(name: string, value: unknown): () => void }).provide.bind(comp.ctx)
       provide('sessionLogDeepSeek', sessionLog)
       const session = idleSession(comp)
@@ -1118,7 +1127,9 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
         return async () => {}
       },
     }
-    await withWorld({ script: [...HAPPY_SCRIPT] }, async (comp) => {
+    // F4-02: rota conhecida (família `deepseek`) para a política de `sessionId`
+    // do ADR-04 valer (rotas unknown são espelho puro).
+    await withWorld({ script: [...HAPPY_SCRIPT], routes: ['deepseek-official'] }, async (comp) => {
       const provide = (comp.ctx as unknown as { provide(name: string, value: unknown): () => void }).provide.bind(comp.ctx)
       provide('sessionLogDeepSeek', sessionLog)
       const session = idleSession(comp)
@@ -1361,9 +1372,11 @@ describe('BtwCore com composeLight (C1–C32)', { skip: skipWorld }, () => {
   })
 
   it("C25c sideEffort='low' ⇒ reasoningEffort do pedido é 'low'", async () => {
-    await withWorld({ script: [...HAPPY_SCRIPT], modelInfo: REASONING }, async (comp) => {
+    // F4-02: o override de esforço só é aplicado em família CONHECIDA
+    // (unknown = espelho puro, override ignorado com aviso).
+    await withWorld({ script: [...HAPPY_SCRIPT], modelInfo: REASONING, routes: ['deepseek-official'] }, async (comp) => {
       const builder = comp.newSession({
-        route: { provider: 'scripted', model: 'scripted-model', reasoningEffort: 'high' } as never,
+        route: { provider: 'deepseek-official', model: 'scripted-model', reasoningEffort: 'high' } as never,
       })
       builder.user('q').assistantText('a').endStep().endTurn()
       const core = new BtwCore(comp.ctx, { model: { sideEffort: 'low' } })

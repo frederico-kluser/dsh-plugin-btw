@@ -83,6 +83,20 @@ export interface BtwHistoryInfo {
     readonly max: number;
 }
 /**
+ * Política por provedor observável no `status` (F4-02; aditiva e opcional).
+ *
+ * `toolChoice` é o estado do opt-in EXPERIMENTAL do `tool_choice: none` via
+ * extensão de corpo do adaptador DeepSeek oficial (ADR-05/Q4): `off` = a
+ * configuração está desligada; `active` = o campo é registrado e injetado
+ * SOMENTE em pedidos com `purpose: 'btw'`; `unavailable` = o opt-in foi pedido
+ * mas o registro de extensões do DSH não está montado (ou já tinha o campo) —
+ * o pedido lateral continua sem o campo e sem lançar.
+ */
+export interface BtwProviderPolicyInfo {
+    /** Estado do opt-in experimental (`off` | `active` | `unavailable`). */
+    readonly toolChoice: 'off' | 'active' | 'unavailable';
+}
+/**
  * `delivery` da promoção exposta no `status` (F3-01; consumida pela F3-04/05).
  * Espelha `PROMOTION_DELIVERIES` de `src/shared/config.ts` — a igualdade é
  * verificada por atribuição em `src/host/remote.ts` (largura estreita).
@@ -105,6 +119,8 @@ export interface BtwStatus {
     readonly promotion: 'available' | 'unavailable';
     readonly history?: BtwHistoryInfo;
     readonly promotionDelivery?: BtwPromotionDelivery;
+    /** Estado do opt-in de `tool_choice` por rota (F4-02; aditivo e opcional). */
+    readonly providerPolicy?: BtwProviderPolicyInfo;
 }
 /** Recibo da promoção `f` (sessão-filha criada; F3-04). */
 export interface BtwPromoteReceipt {

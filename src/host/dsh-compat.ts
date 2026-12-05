@@ -26,6 +26,10 @@
  * ({@link detectWebSurface}: `webApp`/`clientModules`) e o assentamento da
  * árvore de plugins ({@link whenSettled}: `loader.await()`).
  *
+ * F4-02 acrescenta o seam do registro de extensões de corpo do adaptador
+ * DeepSeek ({@link getDeepSeekApiExtensions}) — usado só pelo opt-in
+ * experimental do `tool_choice: none`; sem *declaration-merge* global.
+ *
  * Regras do arquivo: `import type` apenas para tipos do DSH (`Pick<>` dos tipos
  * reais faz o `typecheck` quebrar se a assinatura mudar); nenhum `await`;
  * nenhuma chamada com efeito (nada de `prepareCall`/`stream`/`append`); e
@@ -64,6 +68,42 @@ export type DshSubagents = Pick<SubagentRuntime, 'getProvider' | 'resolveMaxDept
  */
 export type DshSessionLogDeepSeek = {
   registerExclusion(pred: (req: { readonly sessionId?: unknown; readonly purpose?: unknown }) => boolean): () => unknown
+}
+
+/**
+ * Pedido visível a um provedor de campo do registro de extensões do adaptador
+ * DeepSeek ({@link DeepSeekApiExtensionRequest} do DSH, forma estrutural).
+ */
+export interface DeepSeekApiExtensionRequest {
+  /** Corpo Messages serializado ANTES da fusão dos campos de extensão. */
+  readonly body: unknown
+  /** Cancelamento da preparação do pedido (deve ser honrado). */
+  readonly signal: AbortSignal
+  /** Sessão do pedido, quando houver (`x-deepseek-harness-session-id`). */
+  readonly sessionId?: unknown
+  /** Propósito do pedido (`'btw'` para a chamada lateral). */
+  readonly purpose?: unknown
+}
+
+/**
+ * Provedor de UM campo de extensão do corpo DeepSeek (forma estrutural de
+ * `DeepSeekLlmApiExtensionProvider`; **sem** *declaration-merge* global — um
+ * DSH futuro pode declarar o campo e o tipo global quebraria a compilação).
+ */
+export interface DeepSeekApiExtensionProvider {
+  prepare(request: DeepSeekApiExtensionRequest):
+    | { readonly value: unknown }
+    | undefined
+    | Promise<{ readonly value: unknown } | undefined>
+}
+
+/**
+ * Superfície do serviço `deepseekLlmApiExtensions` usada pelo plugin (F4-02):
+ * registrar UM campo por provedor. O `register` real é *effect-scoped*, devolve
+ * um disposer e **lança** quando o campo já está registrado.
+ */
+export interface DeepSeekApiExtensionsLike {
+  register(field: string, provider: DeepSeekApiExtensionProvider): () => unknown
 }
 
 /**
@@ -517,6 +557,20 @@ export function getSubagents(ctx: unknown): DshSubagents | undefined {
  */
 export function getSessionLogDeepSeek(ctx: unknown): DshSessionLogDeepSeek | undefined {
   return sessionLogOf(readService(ctx, 'sessionLogDeepSeek').value)
+}
+
+/**
+ * Serviço `deepseekLlmApiExtensions` utilizável (só com `register` função) —
+ * F4-02. É o ÚNICO caminho do plugin até o registro de campos de corpo do
+ * adaptador DeepSeek oficial; o `tool_choice: none` opt-in é o único uso e o
+ * tipo estrutural fica aqui para não fazer *declaration-merge* global (G5/N3).
+ * @param ctx - contexto Cordis.
+ * @returns o próprio serviço, ou `undefined` (ausente/sem `register`/getter lançando).
+ */
+export function getDeepSeekApiExtensions(ctx: unknown): DeepSeekApiExtensionsLike | undefined {
+  const service = readService(ctx, 'deepseekLlmApiExtensions').value
+  if (!hasMethod(service, 'register')) return undefined
+  return service as unknown as DeepSeekApiExtensionsLike
 }
 
 /**

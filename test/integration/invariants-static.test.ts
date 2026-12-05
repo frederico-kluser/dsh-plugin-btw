@@ -16,7 +16,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertGrammar } from '../dsh/support/grammar.ts'
 import type { BtwChunk } from '../../src/shared/wire.ts'
@@ -30,6 +30,11 @@ interface BannedPattern {
   readonly name: string
   /** Regex aplicado ao código SEM comentários. */
   readonly regex: RegExp
+  /**
+   * Arquivos (posix, relativos à raiz) isentos SÓ deste padrão — espelha a
+   * allowlist do lint R13. Vazio/ausente = nenhuma isenção.
+   */
+  readonly allow?: readonly string[]
 }
 
 /** Superfície proibida (G5/G6/G7; ADR-11; RC-01/07; R06 do `lint:banned`). */
@@ -41,7 +46,14 @@ const BANNED_PATTERNS: readonly BannedPattern[] = [
     name: 'deprecated session API',
     regex: /snapshotEvents|eventAt\(|ownEvents|appendLifecycle|completedTurnPrefix|latestCompletedPrefixBoundary|appendPluginRecord|isOwnedBy|agents\.roots/,
   },
-  { name: 'tool_choice', regex: /tool_choice|toolChoice/ },
+  {
+    name: 'tool_choice',
+    regex: /tool_choice|toolChoice/,
+    // F4-02 (N7/ADR-05): o opt-in auditado vive em provider-policy.ts; os demais
+    // arquivos só carregam a CHAVE de config (`toolChoiceNone`), o enum do
+    // `status` do fio e a linha de aviso — nenhum envia o campo ao provedor.
+    allow: ['src/host/provider-policy.ts', 'src/host/config.ts', 'src/shared/config.ts', 'src/shared/wire.ts'],
+  },
   { name: 'purpose compaction', regex: /purpose\s*:\s*['"]compaction['"]/ },
   { name: 'randomUUID', regex: /randomUUID/ },
 ]
@@ -66,10 +78,11 @@ function stripComments(source: string): string {
  * @param source - código-fonte.
  * @returns as ocorrências (nome do padrão + trecho casado).
  */
-function scanBanned(source: string): { readonly pattern: string; readonly match: string }[] {
+function scanBanned(source: string, path?: string): { readonly pattern: string; readonly match: string }[] {
   const code = stripComments(source)
   const violations: { pattern: string; match: string }[] = []
   for (const pattern of BANNED_PATTERNS) {
+    if (path !== undefined && pattern.allow?.includes(path) === true) continue
     const match = pattern.regex.exec(code)
     if (match !== null) violations.push({ pattern: pattern.name, match: match[0] })
   }
@@ -146,8 +159,9 @@ describe('invariantes estáticas de src/host e src/shared', () => {
     const failures: string[] = []
     for (const file of files) {
       const source = readFileSync(file, 'utf8')
-      for (const violation of scanBanned(source)) {
-        failures.push(`${relative(ROOT, file)}: ${violation.pattern} (${violation.match})`)
+      const relativePath = relative(ROOT, file).split(sep).join('/')
+      for (const violation of scanBanned(source, relativePath)) {
+        failures.push(`${relativePath}: ${violation.pattern} (${violation.match})`)
       }
     }
     assert.deepEqual(failures, [], failures.join('\n'))
@@ -206,6 +220,16 @@ describe('o scanner estático é sensível (controles sintéticos)', () => {
     assert.deepEqual(dshValueImports("import type { X } from '@deepseek-ai/dsh-llm'"), [])
     assert.deepEqual(dshValueImports("import { X } from '@deepseek-ai/dsh-llm'"), ['@deepseek-ai/dsh-llm'])
     assert.deepEqual(dshValueImports("import { readFileSync } from 'node:fs'"), [])
+  })
+
+  it('a isenção de tool_choice vale SÓ para os arquivos do contrato da F4-02', () => {
+    const sample = "const body = { tool_choice: 'none' }"
+    assert.equal(scanBanned(sample).length, 1, 'sem path: continua proibido')
+    assert.equal(scanBanned(sample, 'src/host/ask.ts').length, 1, 'fora da allowlist: proibido')
+    assert.equal(scanBanned(sample, 'src/host/service.ts').length, 1, 'service.ts não está isento')
+    for (const allowed of ['src/host/provider-policy.ts', 'src/host/config.ts', 'src/shared/config.ts', 'src/shared/wire.ts']) {
+      assert.deepEqual(scanBanned(sample, allowed), [], `${allowed}: isento pelo contrato da F4-02`)
+    }
   })
 })
 

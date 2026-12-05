@@ -39,6 +39,44 @@ export const SESSION_ID_POLICIES = ['omit', 'pass-and-exclude'] as const
 /** Política de `sessionId` na chamada lateral. */
 export type SessionIdPolicy = (typeof SESSION_ID_POLICIES)[number]
 
+/**
+ * Famílias de rota de provedor usadas pela política do pedido lateral
+ * (F4-02/N7): `deepseek` = adaptador `dsh-llm-deepseek` (cache automático do
+ * servidor); `pi-ai` = rotas Anthropic/OpenAI via `dsh-llm-pi-ai` (cache com
+ * *breakpoints* da lib); `unknown` = pedido-espelho puro, sem otimizações.
+ */
+export const ROUTE_FAMILIES = ['deepseek', 'pi-ai', 'unknown'] as const
+/** Família de rota de provedor (F4-02). */
+export type RouteFamily = (typeof ROUTE_FAMILIES)[number]
+
+/**
+ * Política de `sessionId` nas rotas `pi-ai` (F4-02): `inherit` segue o mesmo
+ * mapeamento de `sessionIdPolicy`; `omit`/`pass` são explícitos. `pass` na
+ * OpenAI usa o id como `prompt_cache_key` (hipótese NÃO medida) e dispara o
+ * `flush` *fail-closed* do `session-checkpoint-policy` (RC-07).
+ */
+export const PI_AI_SESSION_ID_POLICIES = ['inherit', 'omit', 'pass'] as const
+/** Política de `sessionId` nas rotas `pi-ai` (F4-02). */
+export type PiAiSessionIdPolicy = (typeof PI_AI_SESSION_ID_POLICIES)[number]
+
+/**
+ * Bloco `providerPolicy` da configuração (F4-02; N7/P1): tudo **desligado por
+ * padrão** e aditivo — sem ele o pedido lateral continua o espelho do ADR-03.
+ */
+export interface BtwProviderPolicyConfig {
+  /**
+   * Opt-in EXPERIMENTAL do `tool_choice: none` via extensão de corpo DeepSeek.
+   * Desligado por padrão: Q4 mediu o hit-rate cair de 99,63% para 50,0%.
+   */
+  readonly toolChoiceNone: boolean
+  /** Política de `sessionId` nas rotas `pi-ai` (ver {@link PI_AI_SESSION_ID_POLICIES}). */
+  readonly piAiSessionId: PiAiSessionIdPolicy
+  /** Override explícito de família por id de provedor (vence a heurística). */
+  readonly families: Readonly<Record<string, RouteFamily>>
+  /** Teto de `maxTokens` por família (vence `model.maxTokens` naquela família). */
+  readonly maxTokensByFamily: Readonly<Partial<Record<RouteFamily, number>>>
+}
+
 /** Enquadramento do sufixo lateral (ADR-06). */
 export const SUFFIX_FRAMINGS = ['append', 'cut-to-assistant'] as const
 /** Enquadramento do sufixo lateral. */
@@ -76,6 +114,7 @@ export interface BtwConfig {
     readonly sideEffort: string
     readonly maxTokens: number
   }
+  readonly providerPolicy: BtwProviderPolicyConfig
   readonly sessionIdPolicy: SessionIdPolicy
   readonly suffixFraming: SuffixFraming
   readonly expanded: ExpandedMode
@@ -142,6 +181,12 @@ export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
     watchdogMs: 600000,
   },
   model: { sideEffort: 'inherit', maxTokens: 1536 },
+  providerPolicy: {
+    toolChoiceNone: false,
+    piAiSessionId: 'inherit',
+    families: {},
+    maxTokensByFamily: {},
+  },
   sessionIdPolicy: 'omit',
   suffixFraming: 'append',
   expanded: 'auto',
@@ -185,6 +230,7 @@ export const BTW_FALLBACK_NAME_PATTERN = /^[a-z][a-z0-9_-]*$/
 
 const ENUMS: Readonly<Record<string, readonly string[]>> = {
   persistence: PERSISTENCE_MODES,
+  'providerPolicy.piAiSessionId': PI_AI_SESSION_ID_POLICIES,
   sessionIdPolicy: SESSION_ID_POLICIES,
   suffixFraming: SUFFIX_FRAMINGS,
   expanded: EXPANDED_MODES,
@@ -198,6 +244,7 @@ const BOOLEANS = [
   'fallbackCommand.showUsage',
   'allowSubagentSessions',
   'cost.show',
+  'providerPolicy.toolChoiceNone',
 ]
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -300,6 +347,68 @@ function validatePricingOverride(value: unknown, problems: BtwConfigProblem[]): 
   }
 }
 
+/** Lê `providerPolicy.families` do parcial (chaves dinâmicas, validadas aqui). */
+function validateProviderFamilies(value: unknown, problems: BtwConfigProblem[]): void {
+  const path = 'providerPolicy.families'
+  if (value === undefined) return
+  if (!isPlainObject(value)) {
+    problems.push({ path, message: `deve ser um objeto <provider> -> um de ${ROUTE_FAMILIES.join(' | ')}` })
+    return
+  }
+  for (const provider of Object.keys(value)) {
+    if (provider.trim() === '' || provider.length > 128) {
+      problems.push({ path, message: `o provedor ${JSON.stringify(provider)} deve ser um id não vazio de até 128 caracteres` })
+      continue
+    }
+    const family = value[provider]
+    if (typeof family !== 'string' || !(ROUTE_FAMILIES as readonly string[]).includes(family)) {
+      problems.push({ path: `${path}.${provider}`, message: `deve ser um de ${ROUTE_FAMILIES.join(' | ')}` })
+    }
+  }
+}
+
+/** Lê `providerPolicy.maxTokensByFamily` do parcial (chaves = famílias fechadas). */
+function validateMaxTokensByFamily(value: unknown, problems: BtwConfigProblem[]): void {
+  const path = 'providerPolicy.maxTokensByFamily'
+  if (value === undefined) return
+  if (!isPlainObject(value)) {
+    problems.push({ path, message: `deve ser um objeto <família> -> inteiro (famílias: ${ROUTE_FAMILIES.join(' | ')})` })
+    return
+  }
+  const [min, max] = BTW_CONFIG_RANGES['model.maxTokens'] as readonly [number, number]
+  for (const family of Object.keys(value)) {
+    if (!(ROUTE_FAMILIES as readonly string[]).includes(family)) {
+      problems.push({ path: `${path}.${family}`, message: `é família desconhecida (válidas: ${ROUTE_FAMILIES.join(', ')})` })
+      continue
+    }
+    const limit = value[family]
+    if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < min || limit > max) {
+      problems.push({ path: `${path}.${family}`, message: `deve ser um inteiro entre ${min} e ${max}` })
+    }
+  }
+}
+
+/** Clona `providerPolicy.families` (vazio quando ausente) e o congela. */
+function cloneProviderFamilies(value: unknown): Readonly<Record<string, RouteFamily>> {
+  const clone: Record<string, RouteFamily> = {}
+  if (isPlainObject(value)) {
+    for (const provider of Object.keys(value)) clone[provider] = value[provider] as RouteFamily
+  }
+  return deepFreeze(clone)
+}
+
+/** Clona `providerPolicy.maxTokensByFamily` (vazio quando ausente) e o congela. */
+function cloneMaxTokensByFamily(value: unknown): Readonly<Partial<Record<RouteFamily, number>>> {
+  const clone: Partial<Record<RouteFamily, number>> = {}
+  if (isPlainObject(value)) {
+    for (const family of ROUTE_FAMILIES) {
+      const limit = value[family]
+      if (typeof limit === 'number') clone[family] = limit
+    }
+  }
+  return deepFreeze(clone)
+}
+
 /** Valida o objeto já mesclado (tipos, enums, faixas, cross-field e preços). */
 function validateConfig(config: ConfigNode, problems: BtwConfigProblem[]): void {
   for (const path of BOOLEANS) {
@@ -359,6 +468,9 @@ export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
   const problems: BtwConfigProblem[] = []
   const defaults = DEFAULT_BTW_CONFIG as unknown as ConfigNode
   let merged: ConfigNode
+  /** Chaves dinâmicas de `providerPolicy` extraídas antes do merge (como `pricingOverride`). */
+  let providerFamiliesRaw: unknown
+  let providerMaxTokensRaw: unknown
   if (partial === undefined) {
     merged = merge(defaults, {}, '', problems)
   } else if (!isPlainObject(partial)) {
@@ -381,11 +493,32 @@ export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
       }
       partialObject['cost'] = costRest
     }
+    const providerPolicyPartial = partialObject['providerPolicy']
+    if (isPlainObject(providerPolicyPartial)) {
+      const providerRest: Record<string, unknown> = {}
+      for (const key of Object.keys(providerPolicyPartial)) {
+        if (key === 'toolChoiceNone' || key === 'piAiSessionId') {
+          providerRest[key] = providerPolicyPartial[key]
+        } else if (key === 'families') {
+          providerFamiliesRaw = providerPolicyPartial[key]
+        } else if (key === 'maxTokensByFamily') {
+          providerMaxTokensRaw = providerPolicyPartial[key]
+        } else {
+          problems.push({
+            path: `providerPolicy.${key}`,
+            message: 'é chave desconhecida (válidas: toolChoiceNone, piAiSessionId, families, maxTokensByFamily)',
+          })
+        }
+      }
+      partialObject['providerPolicy'] = providerRest
+    }
     merged = merge(defaults, partialObject, '', problems)
     validatePricingOverride(pricingOverrideRaw, problems)
   }
   const config = merged as unknown as BtwConfig
   validateConfig(merged, problems)
+  validateProviderFamilies(providerFamiliesRaw, problems)
+  validateMaxTokensByFamily(providerMaxTokensRaw, problems)
   if (problems.length > 0) throw new BtwConfigError(problems)
 
   const pricingOverride = clonePricingOverride(
@@ -393,6 +526,8 @@ export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
       ? ((partial as Record<string, Record<string, unknown>>)['cost'] as Record<string, unknown>)['pricingOverride']
       : undefined,
   )
+  const providerFamilies = cloneProviderFamilies(providerFamiliesRaw)
+  const providerMaxTokensByFamily = cloneMaxTokensByFamily(providerMaxTokensRaw)
   const result: BtwConfig = {
     enabled: config.enabled,
     persistence: config.persistence,
@@ -400,6 +535,12 @@ export function resolveConfig(partial?: DeepPartial<BtwConfig>): BtwConfig {
     history: { ...config.history },
     limits: { ...config.limits },
     model: { ...config.model },
+    providerPolicy: {
+      toolChoiceNone: config.providerPolicy.toolChoiceNone,
+      piAiSessionId: config.providerPolicy.piAiSessionId,
+      families: providerFamilies,
+      maxTokensByFamily: providerMaxTokensByFamily,
+    },
     sessionIdPolicy: config.sessionIdPolicy,
     suffixFraming: config.suffixFraming,
     expanded: config.expanded,

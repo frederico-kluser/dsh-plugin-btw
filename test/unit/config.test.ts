@@ -20,6 +20,12 @@ const LITERAL: BtwConfig = {
     watchdogMs: 600000,
   },
   model: { sideEffort: 'inherit', maxTokens: 1536 },
+  providerPolicy: {
+    toolChoiceNone: false,
+    piAiSessionId: 'inherit',
+    families: {},
+    maxTokensByFamily: {},
+  },
   sessionIdPolicy: 'omit',
   suffixFraming: 'append',
   expanded: 'auto',
@@ -96,6 +102,13 @@ test('valores inválidos são rejeitados com o caminho exato no problema', () =>
     [{ fallbackCommand: { showUsage: 1 } }, 'fallbackCommand.showUsage'],
     [{ privateJsonl: { ttlDays: 0 } }, 'privateJsonl.ttlDays'],
     [{ cost: { pricingOverride: { 'a/b': { offPeak: { hit: -1, miss: 0, out: 0 } } } } }, 'cost.pricingOverride.a/b.offPeak.hit'],
+    [{ providerPolicy: { piAiSessionId: 'side' } }, 'providerPolicy.piAiSessionId'],
+    [{ providerPolicy: { toolChoiceNone: 'yes' } }, 'providerPolicy.toolChoiceNone'],
+    [{ providerPolicy: { families: { 'acme-gateway': 'mainframe' } } }, 'providerPolicy.families.acme-gateway'],
+    [{ providerPolicy: { families: 'deepseek' } }, 'providerPolicy.families'],
+    [{ providerPolicy: { maxTokensByFamily: { deepseek: 8 } } }, 'providerPolicy.maxTokensByFamily.deepseek'],
+    [{ providerPolicy: { maxTokensByFamily: { mainframe: 100 } } }, 'providerPolicy.maxTokensByFamily.mainframe'],
+    [{ providerPolicy: { toolChoiceNone: false, extra: true } }, 'providerPolicy.extra'],
     [{ limitz: {} }, 'limitz'],
     [{ limits: { watchdog: {} } }, 'limits.watchdog'],
   ]
@@ -147,6 +160,34 @@ test('pricingOverride válido é clonado, congelado e preservado', () => {
 test('{ enabled: undefined } mantém o padrão', () => {
   const config = resolveConfig({ enabled: undefined })
   assert.equal(config.enabled, true)
+})
+
+test('providerPolicy válido é clonado, congelado e o resto do bloco fica no padrão', () => {
+  const config = resolveConfig({
+    providerPolicy: {
+      toolChoiceNone: true,
+      piAiSessionId: 'pass',
+      families: { 'acme-gateway': 'pi-ai' },
+      maxTokensByFamily: { deepseek: 2048 },
+    },
+  })
+  assert.equal(config.providerPolicy.toolChoiceNone, true)
+  assert.equal(config.providerPolicy.piAiSessionId, 'pass')
+  assert.deepEqual(config.providerPolicy.families, { 'acme-gateway': 'pi-ai' })
+  assert.deepEqual(config.providerPolicy.maxTokensByFamily, { deepseek: 2048 })
+  assert.ok(Object.isFrozen(config.providerPolicy))
+  assert.ok(Object.isFrozen(config.providerPolicy.families))
+  assert.ok(Object.isFrozen(config.providerPolicy.maxTokensByFamily))
+  assert.throws(() => {
+    ;(config.providerPolicy.families as Record<string, string>)['x'] = 'deepseek'
+  }, TypeError)
+  // Omitir o bloco preserva os padrões (tudo desligado).
+  assert.deepEqual(resolveConfig().providerPolicy, {
+    toolChoiceNone: false,
+    piAiSessionId: 'inherit',
+    families: {},
+    maxTokensByFamily: {},
+  })
 })
 
 test('cada chamada devolve objetos distintos', () => {
