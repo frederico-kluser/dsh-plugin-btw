@@ -105,7 +105,7 @@ describe('probe v3', { skip }, () => {
           await new Promise(resolve => setImmediate(resolve))
         }
       }
-      await waitFor(() => seen.includes('tool/call:call-b') && seen.includes('tool/result:call-a'), 'A result + B start')
+      await waitFor(() => startedFast.done && slowStarted && seen.includes('tool/call:call-b') && seen.includes('tool/result:call-a'), 'A result + B start')
       t.diagnostic(`c2 seen=${seen.join('|')}`)
       t.diagnostic(`c2 status=${parent.status} requests=${composition.server.requests.length}`)
       assert.equal(startedFast.done, true)
