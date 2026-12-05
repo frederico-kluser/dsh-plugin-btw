@@ -380,6 +380,19 @@ describe('B4 — RequestUserInput', () => {
 // ---------------------------------------------------------------------------
 
 describe('B5 — sessionId', () => {
+  test('DEFAULT_SIDE_CONFIG = decisão vigente (ADR-04 D1 + ADR-06 D0) e congelado', () => {
+    assert.deepEqual(DEFAULT_SIDE_CONFIG, {
+      sessionIdPolicy: 'omit',
+      suffixFraming: 'append',
+      limits: { maxQuestionChars: 8000 },
+    })
+    assert.ok(Object.isFrozen(DEFAULT_SIDE_CONFIG))
+    assert.ok(Object.isFrozen(DEFAULT_SIDE_CONFIG.limits))
+    assert.throws(() => {
+      ;(DEFAULT_SIDE_CONFIG as { suffixFraming: string }).suffixFraming = 'cut-to-assistant'
+    }, TypeError)
+  })
+
   test("'omit' não tem a chave sessionId", () => {
     const request = build()
     assert.equal('sessionId' in request.options, false)
@@ -1253,5 +1266,25 @@ describe('framing — bordas de limites', () => {
     const clippedQuestion = renderFraming({ question: 'z'.repeat(100), limits: { maxQuestionChars: 20 } })
     assert.ok(clippedQuestion.includes(`${'z'.repeat(8)}…[truncated]`))
     assert.equal(clippedQuestion.includes('z'.repeat(20)), false, 'pergunta longa é rede de segurança do clipText')
+  })
+
+  test('limites com getter hostil caem no padrão sem lançar', () => {
+    const hostile = { get maxQuestionChars(): number { throw new Error('boom') } }
+    const rendered = renderFraming({ question: 'intact?', limits: hostile as Partial<FramingLimits> })
+    assert.ok(rendered.includes('<side-question>\nintact?\n</side-question>'))
+  })
+
+  test('arrays esparsos em sideHistory/pendingCalls são ignorados sem lançar', () => {
+    const sparseHistory = new Array<FramingExchange>(1)
+    const sparseCalls = new Array<FramingInflight['pendingCalls'][number]>(2)
+    const rendered = renderFraming({
+      question: 'why?',
+      sideHistory: sparseHistory,
+      inflight: { turnOpen: true, stepOpen: true, pendingCalls: sparseCalls, partialText: '' },
+      limits: { maxPendingCalls: 1 },
+    })
+    assert.ok(rendered.startsWith(FRAMING_PREAMBLE))
+    assert.equal(rendered.slice(FRAMING_PREAMBLE.length).includes('<previous-side-exchanges>'), false)
+    assert.equal(rendered.slice(FRAMING_PREAMBLE.length).includes('<in-flight>'), false)
   })
 })

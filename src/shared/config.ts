@@ -122,7 +122,10 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
-/** Padrões do ROADMAP §5.4 (congelados em profundidade). */
+/**
+ * Padrões do ROADMAP §5.4 (congelados em profundidade). `model.maxTokens` =
+ * **1536** pelo ADR-03/F0-GATE (menor degrau 5/5 `stop` da F0-09 × 1,5).
+ */
 export const DEFAULT_BTW_CONFIG: BtwConfig = deepFreeze({
   enabled: true,
   persistence: 'memory',
