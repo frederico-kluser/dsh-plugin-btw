@@ -184,7 +184,7 @@ prática). Medições de 2026-12-05:
 |---|---|
 | Arquivos rastreados / commits | **522** / **61** |
 | Autores | 2 identidades: 57× `13138187+frederico-kluser@users.noreply.github.com` e 23× `kluserhuu@gmail.com` (e-mails já públicos no GitHub) |
-| Padrões de segredo no histórico | **0 credenciais reais**: as 286 ocorrências (arquivo × commit) são (a) **regexes de detecção** — `src/host/inflight.ts`, `scripts/check-tarball.mjs`, `lib/index.js`; (b) **fixtures sintéticas** — `test/unit/persistence.test.ts` (`sk-…` canário), self-test do `check-tarball` (`npm_…`), `test/integration/resilience-ux.test.ts` (`?token=…` de exemplo); (c) texto do ROADMAP citando os próprios padrões. `ghp_`/PEM: **0** ocorrências |
+| Padrões de segredo no histórico | **0 credenciais reais**: as 286 ocorrências (arquivo × commit) são (a) **regexes de detecção** — `src/host/inflight.ts`, `scripts/check-tarball.mjs`, `lib/index.js`; (b) **fixtures sintéticas** — `test/unit/persistence.test.ts` (`sk-…` canário), self-test do `check-tarball` (`npm_…`), `test/integration/resilience-ux.test.ts` (URL de exemplo com token na query); (c) texto do ROADMAP citando os próprios padrões. `ghp_`/PEM: **0** ocorrências |
 | Caminhos de infra pessoal | aparecem em `ROADMAP.md`, `AGENTS.md`/`CLAUDE.md`, `docs/{ENVIRONMENT,CONTRACTS}.md`, `docs/adr/0015-ambiente.md`, `scripts/remote/*`, `scripts/e2e/*`, `scripts/{dev-instance,setup-dev-env}`, `test/contract/*`, `spikes/zero-write/*` (nomes de máquina/caminhos, **nenhum segredo**) |
 
 **Decisão do titular (A1):** aceitar a exposição como está **ou** pedir limpeza
