@@ -2,7 +2,8 @@
  * scripts/demo/lib/capture.mjs — prints e quadros da demonstração do README.
  *
  * Contexto próprio (escala e viewport da demo), prints com recorte, digitação
- * em ritmo humano e gravação por *screencast* do CDP: cada quadro chega com o
+ * em ritmo humano, cursor visível nas gravações (`installCursor` + `glideTo`)
+ * e gravação por *screencast* do CDP: cada quadro chega com o
  * carimbo de tempo do compositor e vira uma entrada `ffconcat` com a duração
  * real até o quadro seguinte (o GIF reproduz o tempo de verdade, sem `sleep`
  * fixo entre capturas).
@@ -187,6 +188,105 @@ export async function askFollowUp(page, text, delay = 0) {
   await page.keyboard.type(text, { delay })
   if (delay > 0) await hold(200)
   await page.keyboard.press('Enter')
+}
+
+/** Posição atual do cursor da demo, por página (o Playwright não a expõe). */
+const cursorAt = new WeakMap()
+
+/**
+ * Cursor visível nos quadros da gravação. O *screencast* do CDP não desenha o
+ * ponteiro do sistema: uma seta numa camada fixa (sem eventos de ponteiro)
+ * segue o `mousemove` e um anel marca cada `mousedown`. Só as fases de GIF o
+ * instalam; os prints nunca o mostram.
+ * @param {object} page - página da demo.
+ * @param {{ x: number, y: number }} start - posição inicial em px CSS.
+ * @returns {Promise<void>} resolve com o cursor na tela.
+ */
+export async function installCursor(page, start) {
+  // Estilo só por CSSOM e animação pela Web Animations API: a CSP da página
+  // pode recusar `<style>` injetado, nunca `element.style`.
+  await page.evaluate(() => {
+    if (document.getElementById('demo-cursor') !== null) return
+    const svg = 'http://www.w3.org/2000/svg'
+    const arrow = document.createElementNS(svg, 'svg')
+    arrow.setAttribute('id', 'demo-cursor')
+    arrow.setAttribute('width', '22')
+    arrow.setAttribute('height', '26')
+    arrow.setAttribute('viewBox', '0 0 22 26')
+    arrow.setAttribute('aria-hidden', 'true')
+    Object.assign(arrow.style, {
+      position: 'fixed',
+      left: '0',
+      top: '0',
+      zIndex: '2147483647',
+      pointerEvents: 'none',
+      filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,.55))',
+    })
+    const path = document.createElementNS(svg, 'path')
+    path.setAttribute('d', 'M2.5 2v18.2l4.7-4.4 3.3 7.4 3.2-1.4-3.3-7.3h6.6z')
+    path.setAttribute('fill', '#fff')
+    path.setAttribute('stroke', '#0b0b0c')
+    path.setAttribute('stroke-width', '1.5')
+    path.setAttribute('stroke-linejoin', 'round')
+    arrow.append(path)
+    document.body.append(arrow)
+    document.addEventListener('mousemove', (event) => {
+      arrow.style.transform = `translate(${event.clientX - 2.5}px, ${event.clientY - 2}px)`
+    }, true)
+    document.addEventListener('mousedown', (event) => {
+      const ring = document.createElement('div')
+      Object.assign(ring.style, {
+        position: 'fixed',
+        left: `${event.clientX - 15}px`,
+        top: `${event.clientY - 15}px`,
+        width: '30px',
+        height: '30px',
+        boxSizing: 'border-box',
+        borderRadius: '50%',
+        border: '2px solid rgba(96,165,250,.95)',
+        background: 'rgba(96,165,250,.2)',
+        zIndex: '2147483646',
+        pointerEvents: 'none',
+      })
+      document.body.append(ring)
+      const pulse = ring.animate(
+        [{ transform: 'scale(.35)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }],
+        { duration: 420, easing: 'ease-out', fill: 'forwards' },
+      )
+      pulse.onfinish = () => ring.remove()
+    }, true)
+  })
+  await page.mouse.move(start.x, start.y)
+  cursorAt.set(page, { x: start.x, y: start.y })
+}
+
+/**
+ * Leva o cursor ao alvo num trajeto suave (ease-in-out), para o clique do
+ * Playwright que vem depois cair no mesmo ponto: o centro do elemento.
+ * @param {object} page - página da demo.
+ * @param {object | { x: number, y: number }} target - locator ou ponto em px CSS.
+ * @param {{ ms?: number }} [options] - duração do trajeto (padrão: pela distância).
+ * @returns {Promise<{ x: number, y: number }>} o ponto de chegada.
+ */
+export async function glideTo(page, target, options = {}) {
+  let point = target
+  if (typeof target.boundingBox === 'function') {
+    const box = await target.boundingBox()
+    if (box === null) throw new Error('Erro: alvo do cursor sem caixa — Solução: espere o elemento aparecer antes do trajeto')
+    point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const from = cursorAt.get(page) ?? point
+  const distance = Math.hypot(point.x - from.x, point.y - from.y)
+  const ms = options.ms ?? Math.min(850, Math.max(300, distance * 1.2))
+  const steps = Math.max(6, Math.round(ms / 20))
+  for (let step = 1; step <= steps; step += 1) {
+    const t = step / steps
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2
+    await page.mouse.move(from.x + (point.x - from.x) * eased, from.y + (point.y - from.y) * eased)
+    await hold(ms / steps)
+  }
+  cursorAt.set(page, point)
+  return point
 }
 
 /**

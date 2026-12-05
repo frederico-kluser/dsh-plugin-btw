@@ -6,6 +6,7 @@
  * pagamentos; o usuário digita `/btw …` no compositor, a resposta chega no
  * cartão enquanto o pai continua, vem um follow-up no campo do cartão, o pai
  * termina e o cartão se esconde: o transcript não tem rastro da conversa lateral.
+ * Um cursor desenhado (`installCursor`) desliza até cada clique.
  *
  * Grava os quadros em `<OUT_DIR>/demo/gif/` (`frames.ffconcat` com as durações
  * reais) e o recorte da coluna da conversa em `<OUT_DIR>/demo/gif.json`; o
@@ -24,7 +25,20 @@ import {
   waitFor,
 } from '../../e2e/lib/btw-page.mjs'
 import { SEL } from '../../e2e/lib/btw-sel.mjs'
-import { PROMPT, QUESTIONS, askFollowUp, columnClip, demoPage, hideCard, hold, scrollChatToEnd, startRecording, writeLayout } from '../lib/capture.mjs'
+import {
+  PROMPT,
+  QUESTIONS,
+  askFollowUp,
+  columnClip,
+  demoPage,
+  glideTo,
+  hideCard,
+  hold,
+  installCursor,
+  scrollChatToEnd,
+  startRecording,
+  writeLayout,
+} from '../lib/capture.mjs'
 import { demoWorkspaceRoots, writeDemoWorkspace } from '../lib/workspace.mjs'
 
 /** Contrato de uma fase (lido pelo carregador do `ui-e2e.mjs`). */
@@ -49,11 +63,17 @@ export default async function run(h) {
   const working = await waitChatContains(page, 'green baseline', 30000)
   h.check('showcase-gif: o pai começou a tarefa', parent.ok && working, `attempts=${parent.attempts}`)
 
+  const composer = page.locator(SEL.composer).first()
+  const composerBox = await composer.boundingBox()
+  if (composerBox === null) throw new Error('Erro: compositor sem caixa — Solução: confira o openApp da fase')
+  await installCursor(page, { x: composerBox.x + composerBox.width / 2 + 150, y: composerBox.y - 170 })
+
   const recorder = await startRecording(h, page, 'gif')
-  await hold(1300)
+  await hold(1100)
 
   // /btw digitado no compositor, em ritmo de gente.
-  await page.locator(SEL.composer).first().click()
+  await glideTo(page, composer)
+  await composer.click()
   await page.keyboard.type(`/btw ${QUESTIONS[0]}`, { delay: 38 })
   await hold(350)
   await page.keyboard.press('Enter')
@@ -66,6 +86,7 @@ export default async function run(h) {
   await hold(1700)
 
   // Follow-up no campo do próprio cartão.
+  await glideTo(page, page.locator(SEL.tid('btw-followup')).first())
   await askFollowUp(page, QUESTIONS[1], 45)
   const threaded = await waitFor(async () => {
     const rows = await page.locator(SEL.tid('btw-thread-row')).count()
@@ -77,8 +98,11 @@ export default async function run(h) {
   // O pai termina; escondido o cartão, o transcript não tem rastro lateral.
   const finished = await waitChatContains(page, 'exactly as before', 90000)
   h.check('showcase-gif: o pai concluiu a tarefa', finished)
-  await hold(1800)
+  await hold(1500)
+  await glideTo(page, page.locator(SEL.tid('btw-hide')).first())
+  await hold(250)
   h.check('showcase-gif: cartão escondido no fim', await hideCard(page))
+  await glideTo(page, { x: column.x + column.width / 2, y: column.y + 160 })
   await scrollChatToEnd(page, column)
   await hold(1300)
 
