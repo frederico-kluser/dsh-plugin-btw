@@ -115,6 +115,7 @@
     "test": "node --test --test-reporter=spec \"test/unit/**/*.test.ts\" \"test/integration/**/*.test.ts\" \"test/client/**/*.test.ts\"",
     "test:contract": "DSH_CONTRACT_REQUIRED=1 node --test --test-reporter=spec \"test/contract/**/*.test.ts\"",
     "test:dsh": "node --test --test-timeout=120000 \"test/dsh/**/*.test.ts\"",
+    "test:e2e": "node scripts/e2e.mjs",
     "test:live": "node scripts/live/run-live.mjs",
     "test:live:offline": "node --test \"test/live/*.test.ts\"",
     "test:compat": "node scripts/compat/test-compat.mjs run",
