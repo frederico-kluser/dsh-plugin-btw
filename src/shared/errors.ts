@@ -9,7 +9,7 @@
  * UI e podem acabar em log).
  */
 
-import type { BtwChunk, BtwErrorCode } from './wire.ts'
+import type { BtwChunk, BtwErrorCode, BtwStatus } from './wire.ts'
 import { BTW_ERROR_CODES } from './wire.ts'
 
 export { BTW_ERROR_CODES }
@@ -29,6 +29,17 @@ export type BtwErrorCodeMissingFromUnion = AssertNever<Exclude<(typeof BTW_ERROR
 
 /** Chunk terminal `error` do fio lateral. */
 export type BtwErrorChunk = Extract<BtwChunk, { kind: 'error' }>
+
+/**
+ * Detalhes tipados de TODO erro `btw/*` do Remote ({@link BtwErrorDetailsMap}):
+ * `retryable` espelha o chunk de erro e `reason` é um rótulo estável e curto
+ * (nunca conteúdo da pergunta/sessão). Estenda só de forma ADITIVA: mudar a
+ * tabela de códigos/detalhes exige regenerar os artefatos Typert.
+ */
+export interface BtwErrorDetails {
+  readonly retryable: boolean
+  readonly reason?: string
+}
 
 /**
  * Erro tipado do serviço: carrega o código estável do fio e se a operação pode

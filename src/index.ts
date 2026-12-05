@@ -1,15 +1,192 @@
 /**
- * METADE HOST do `dsh-btw-sidecar`.
+ * METADE HOST do `dsh-btw-sidecar` — o serviço Cordis `ctx.btw` e a sua face
+ * **Typert Remote** (namespace `btw`), no transporte `(b)` do ADR-02:
+ * `start` unário (ACK) + `watch` em stream (baseline retomável) + `cancel`
+ * unário, mais `list`, `clear`, `status` e `promote` (stub até a F3-04).
  *
- * Esqueleto inerte (F0-04): o serviço Cordis `ctx.btw` (`BtwSidecarService`)
- * nasce na F2-01/F1-07. O entry exporta `name` + `apply` porque o DSH aceita
- * tanto um objeto de plugin clássico quanto um default class; a F2-01 troca
- * isto por `export default class BtwSidecarService extends TypertRemoteService`.
+ * Forma de entrega: **a classe de serviço é o `export default`** (o DSH aceita
+ * um default class como plugin; o `cordis.patch.yml` continua com o mesmo
+ * `id`/`name` `dsh-btw-sidecar`). As dependências reais do Host ficam na
+ * instância de `BtwCore` (F1-07) e no seam `BtwServiceSeams` — os métodos
+ * decorados aqui são FINOS (só delegam para `BtwRemoteApi`).
  *
- * ADR-02: plugin dual Host + Client, gatilho de cliente + Typert Remote em
- * stream — nunca um comando Host (gravaria `command/run`/`command/done`).
+ * Exceção declarada ao ADR-11: este arquivo importa VALORES de
+ * `@deepseek-ai/dsh-typert-protocol` (`Remote`, `RemoteError`,
+ * `TypertRemoteService`). O R16 do `lint:banned` isenta esse pacote de
+ * propósito, porque é a base do serviço (o `dsh-compat` cobre os demais).
+ *
+ * D1/Q14: **todo método Remote tem `sessionId: string` como 1º parâmetro de
+ * topo** — nunca o *lookup* `agent` (o lookup faz *cold-resume* e recusa
+ * subagente com `session/agent-busy` antes do nosso código). O nome literal
+ * `sessionId` é o que faz o Gateway derivar o recurso `session` da ACL
+ * (`api/session-controller/src/session-resource.ts:22-25`); o teste S2 trava
+ * esse nome porque renomear para `id` desligaria a autorização em silêncio.
  */
-export const name = 'dsh-btw-sidecar'
 
-/** Aplicação do plugin (inerte até a F1-07). */
-export function apply(): void {}
+import type { Context } from '@deepseek-ai/cordis'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { createBtwRemoteApi } from './host/remote.ts'
+import type { BtwCorePort, BtwPromotePort, BtwRemoteApi, BtwThreadPort } from './host/remote.ts'
+import { BtwCore } from './host/service.ts'
+import type { resolveConfig } from './shared/config.ts'
+import type {
+  BtwAskRequest,
+  BtwChunk,
+  BtwErrorCode,
+  BtwExchange,
+  BtwPromoteReceipt,
+  BtwStartResult,
+  BtwStatus,
+} from './shared/wire.ts'
+import type { BtwErrorDetails } from './shared/errors.ts'
+
+/** O serviço é o dono do namespace Cordis `btw` (`ctx.btw`). */
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    btw: BtwSidecarService
+  }
+}
+
+/** Detalhes tipados de TODOS os erros `btw/*` do fio (F2-01, §5.3). */
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface RemoteErrorDetailsMap extends Record<BtwErrorCode, BtwErrorDetails> {}
+}
+
+/**
+ * Seams de teste/decomposição (F2-06/F3-01/F3-04 injetam porta):
+ * `core` substitui o `BtwCore` real; `thread` liga o fio lateral (F3-01);
+ * `promote` liga a promoção `f` (F3-04).
+ */
+export interface BtwServiceSeams {
+  readonly core?: BtwCorePort
+  readonly thread?: BtwThreadPort
+  readonly promote?: BtwPromotePort
+}
+
+/** Opções do `ask` Cordis (TUI/CLI) — o Remote usa `start`/`watch`. */
+export interface BtwCordisAskOptions {
+  readonly signal?: AbortSignal
+  readonly clientRequestId?: string
+}
+
+/** Logger de uma linha: `ctx.logger.warn` quando existir; nunca lança. */
+function logLine(ctx: Context, line: string): void {
+  try {
+    const logger = (ctx as unknown as { readonly logger?: { readonly warn?: (text: string) => void } }).logger
+    if (logger !== undefined && typeof logger.warn === 'function') logger.warn(line)
+  } catch {
+    /* diagnóstico nunca derruba o fluxo */
+  }
+}
+
+/**
+ * Serviço Cordis `btw` + Remote Typert (namespace `btw`).
+ *
+ * `static inject` lista só os 2 serviços essenciais (RC-15): eles garantem a
+ * ORDEM de carga; drift de FORMA é tratado pelo `dsh-compat` em modo
+ * `degraded`, e `sessions`/`subagents`/`sessionLogDeepSeek` são lidos sob
+ * demanda. Nenhum serviço do gateway é injetado: ele descobre este serviço pelo
+ * binding `typertRemote` que `TypertRemoteService` publica sozinho.
+ */
+export class BtwSidecarService extends TypertRemoteService {
+  static inject = ['llm', 'agents']
+
+  private readonly api: BtwRemoteApi
+  private readonly core: BtwCorePort
+  private readonly ctxOfPlugin: Context
+
+  /**
+   * Monta o serviço, o núcleo (ou o seam) e a API Remote; registra a limpeza
+   * na fibra do Cordis.
+   * @param ctx - contexto Cordis do plugin.
+   * @param config - config parcial do `/btw` (o mesmo tipo de `BtwCore`).
+   * @param seams - substituições de teste/decomposição (F2-06/F3-01/F3-04).
+   */
+  constructor(
+    ctx: Context,
+    config?: Parameters<typeof resolveConfig>[0],
+    seams: BtwServiceSeams = {},
+  ) {
+    super(ctx, 'btw', { namespace: 'btw' })
+    this.ctxOfPlugin = ctx
+    this.core = seams.core ?? new BtwCore(ctx, config)
+    this.api = createBtwRemoteApi({
+      core: this.core,
+      ...(seams.thread === undefined ? {} : { thread: seams.thread }),
+      ...(seams.promote === undefined ? {} : { promote: seams.promote }),
+      fail: (code, message, details) => {
+        throw new RemoteError(code, message, details)
+      },
+      log: (line) => { logLine(this.ctxOfPlugin, line) },
+    })
+    const effect = (ctx as unknown as { readonly effect?: unknown }).effect
+    if (typeof effect === 'function') {
+      try {
+        ;(effect as (body: () => () => void, label?: string) => unknown).call(ctx, () => () => {
+          this.api.dispose()
+        }, 'dsh-btw: close remote api')
+      } catch {
+        /* fibra já descartada: o serviço não pode derrubar o boot */
+      }
+    }
+  }
+
+  /**
+   * API Cordis do `/btw` para TUI/CLI (F4-01): mesmo gerador do núcleo, sem
+   * transporte. NÃO é um método Remote.
+   * @param sessionId - sessão-pai viva.
+   * @param question - pergunta lateral.
+   * @param options - sinal do chamador e correlação.
+   * @returns o gerador de chunks (`accepted` primeiro).
+   */
+  ask(sessionId: string, question: string, options: BtwCordisAskOptions = {}): AsyncIterable<BtwChunk> {
+    return this.core.ask(sessionId, question, {
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(options.clientRequestId === undefined ? {} : { clientRequestId: options.clientRequestId }),
+    })
+  }
+
+  /** Abre a troca em segundo plano e devolve o ACK (transporte `(b)`). */
+  @Remote
+  start(sessionId: string, request: BtwAskRequest): Promise<BtwStartResult> {
+    return this.api.start(sessionId, request)
+  }
+
+  /** Stream retomável: baseline do buffer + chunks ao vivo. */
+  @Remote({ mode: 'stream' })
+  watch(sessionId: string, exchangeId: string, signal: AbortSignal): AsyncIterable<BtwChunk> {
+    return this.api.watch(sessionId, exchangeId, signal)
+  }
+
+  /** Aborta a troca e libera o buffer (`false` se não existia). */
+  @Remote
+  cancel(sessionId: string, exchangeId: string): Promise<boolean> {
+    return this.api.cancel(sessionId, exchangeId)
+  }
+
+  /** Trocas guardadas da sessão (fio da F3-01). */
+  @Remote
+  list(sessionId: string): Promise<BtwExchange[]> {
+    return this.api.list(sessionId)
+  }
+
+  /** Descarta o fio da sessão e aborta as trocas em voo. */
+  @Remote
+  clear(sessionId: string): Promise<void> {
+    return this.api.clear(sessionId)
+  }
+
+  /** Estado observável do serviço (enabled/compat/busy/persistence/promotion). */
+  @Remote
+  status(sessionId: string): Promise<BtwStatus> {
+    return this.api.status(sessionId)
+  }
+
+  /** Promoção para subagente (stub `btw/disabled` até a F3-04). */
+  @Remote
+  promote(sessionId: string, exchangeId: string): Promise<BtwPromoteReceipt> {
+    return this.api.promote(sessionId, exchangeId)
+  }
+}
+
+export default BtwSidecarService

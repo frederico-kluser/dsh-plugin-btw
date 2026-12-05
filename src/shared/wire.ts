@@ -2,6 +2,10 @@
  * Contratos de fio do `/btw` (ROADMAP §5.3) — somente JSON, para o transporte
  * Typert Remote. `sessionId` é SEMPRE parâmetro de topo (decisão Q14 da F2-01):
  * o Gateway deriva o recurso `session` da ACL a partir dele.
+ *
+ * Transporte `(b)` do ADR-02/F0-07: `start` unário (ACK) + `watch` em stream
+ * (baseline + ao vivo) + `cancel` unário. O ACK é {@link BtwStartResult} e a
+ * troca é retomável pelo `exchangeId` — o buffer vive no Host.
  */
 
 /** Pedido de uma pergunta lateral. */
@@ -85,3 +89,48 @@ export const BTW_CHUNK_KINDS = [
 
 /** Tipo de chunk do stream. */
 export type BtwChunkKind = (typeof BTW_CHUNK_KINDS)[number]
+
+/** Estado do serviço exposto pelo Remote `status` (JSON-only). */
+export interface BtwStatus {
+  readonly enabled: boolean
+  readonly compat: 'ok' | 'degraded'
+  readonly busy: boolean
+  readonly persistence: 'memory' | 'none' | 'private-jsonl'
+  readonly promotion: 'available' | 'unavailable'
+}
+
+/** Recibo da promoção `f` (sessão-filha criada; F3-04). */
+export interface BtwPromoteReceipt {
+  readonly childId: string
+  readonly name: string
+}
+
+/**
+ * ACK do Remote `start` (transporte `(b)`): a troca abriu no Host e a rota foi
+ * resolvida ANTES do primeiro token. Os demais chunks chegam pelo `watch`.
+ */
+export interface BtwStartResult {
+  readonly exchangeId: string
+  readonly route: BtwRoute
+  readonly openTurn: boolean
+}
+
+/** Namespace Cordis/Typert do serviço (`super(ctx, 'btw', { namespace: 'btw' })`). */
+export const BTW_NAMESPACE = 'btw' as const
+
+/**
+ * Métodos Remote do serviço no transporte `(b)` (ordem estável): `start`/`watch`
+ * carregam a troca, `cancel` a aborta e os demais são o contrato do §5.3.
+ */
+export const BTW_REMOTE_METHODS = [
+  'start',
+  'watch',
+  'cancel',
+  'list',
+  'clear',
+  'status',
+  'promote',
+] as const
+
+/** Nome de um método Remote do serviço. */
+export type BtwRemoteMethod = (typeof BTW_REMOTE_METHODS)[number]

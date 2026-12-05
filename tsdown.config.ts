@@ -13,6 +13,7 @@
  *
  * O Host NÃO é minificado: o Typert da F2-01 lê nomes de parâmetros em runtime.
  */
+import ts from 'typescript'
 import type { UserConfig } from 'tsdown'
 
 /** Id do pacote na tabela de módulos do cliente (nome do pacote). */
@@ -40,10 +41,44 @@ export const PLATFORM_MODULES = [
 const INLINE_SAFE = /^@deepseek-ai\/dsh-typert-protocol(?:\/|$)/
 
 /**
- * Gancho para o `decoratorPlugin()` do typert-generator / decoradores
- * standard no Host (decidido na F0-07, aplicado na F2-01).
+ * Baixa decoradores *standard* (`@Remote`) dos módulos TypeScript antes do
+ * bundle — a MESMA transformação de `decoratorPlugin()` do
+ * `@deepseek-ai/dsh-typert-generator/tsdown` (receita do spike F0-07). Fica
+ * inlinada aqui porque o `check:lib` roda no CI **sem** o checkout do DSH; é
+ * `ts.transpileModule` puro, determinístico nas duas máquinas, sem metadata.
+ * @returns o plugin de transform do rolldown.
  */
-const HOST_PLUGINS: NonNullable<UserConfig['plugins']> = []
+function hostPlugins(): NonNullable<UserConfig['plugins']> {
+  const typescriptModule = /^[^?]*\.[cm]?tsx?(?:\?|$)/
+  const decoratorSyntax = /^\s*@[A-Za-z_$][\w$]*/m
+  const plugin = {
+    name: 'dsh-btw-decorators',
+    transform: {
+      filter: { id: typescriptModule },
+      handler(code: string, id: string): { code: string; map: string | undefined } | undefined {
+        if (!typescriptModule.test(id) || !decoratorSyntax.test(code)) return undefined
+        const file = id.replace(/\?.*$/su, '')
+        const result = ts.transpileModule(code, {
+          fileName: file,
+          compilerOptions: {
+            target: ts.ScriptTarget.ES2024,
+            module: ts.ModuleKind.ESNext,
+            ...(file.endsWith('x') ? { jsx: ts.JsxEmit.ReactJSX } : {}),
+            sourceMap: true,
+          },
+        })
+        return {
+          code: result.outputText.replace(/\n?\/\/# sourceMappingURL=.*$/u, '\n'),
+          map: result.sourceMapText,
+        }
+      },
+    },
+  }
+  return [plugin] as unknown as NonNullable<UserConfig['plugins']>
+}
+
+/** Gancho de plugins do bundle Host (F0-07 → F2-01). */
+const HOST_PLUGINS: NonNullable<UserConfig['plugins']> = hostPlugins()
 
 const COMMON = {
   outDir: 'lib',

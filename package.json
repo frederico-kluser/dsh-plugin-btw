@@ -14,6 +14,17 @@
     ".": {
       "default": "./lib/index.js"
     },
+    "./types": {
+      "types": "./lib/types.d.ts"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
     "./client": {
       "default": "./lib/client.cjs"
     },
@@ -25,6 +36,12 @@
   "files": [
     "lib/index.js",
     "lib/client.cjs",
+    "lib/types.d.ts",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -50,7 +67,11 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0-alpha.2"
+    "@deepseek-ai/cordis": "~4.2.0-alpha.2",
+    "@deepseek-ai/dsh-typert-protocol": "^0.2.3-alpha.3"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/jsdom": "^28.0.3",
@@ -68,8 +89,10 @@
     "setup:dev": "node scripts/setup-dev-env.mjs",
     "check:lib": "node scripts/check-lib.mjs",
     "typecheck": "node scripts/setup-dev-env.mjs --check && tsc -p tsconfig.json && tsc -p tsconfig.host.json && tsc -p tsconfig.client.json",
-    "build": "pnpm run typecheck && tsdown --config tsdown.config.ts",
-    "check": "pnpm run build && pnpm test && pnpm run check:lib",
+    "gen:typert": "node scripts/gen-typert.mjs",
+    "check:typert": "node scripts/gen-typert.mjs --check",
+    "build": "pnpm run gen:typert && pnpm run typecheck && tsdown --config tsdown.config.ts",
+    "check": "pnpm run build && pnpm test && pnpm run check:lib && pnpm run check:typert",
     "test": "node --test --test-reporter=spec \"test/unit/**/*.test.ts\" \"test/integration/**/*.test.ts\" \"test/client/**/*.test.ts\"",
     "test:contract": "DSH_CONTRACT_REQUIRED=1 node --test --test-reporter=spec \"test/contract/**/*.test.ts\"",
     "test:dsh": "node --test --test-timeout=120000 \"test/dsh/**/*.test.ts\"",

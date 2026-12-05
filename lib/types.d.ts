@@ -1,0 +1,110 @@
+/**
+ * Contratos de fio do `/btw` (ROADMAP §5.3) — somente JSON, para o transporte
+ * Typert Remote. `sessionId` é SEMPRE parâmetro de topo (decisão Q14 da F2-01):
+ * o Gateway deriva o recurso `session` da ACL a partir dele.
+ *
+ * Transporte `(b)` do ADR-02/F0-07: `start` unário (ACK) + `watch` em stream
+ * (baseline + ao vivo) + `cancel` unário. O ACK é {@link BtwStartResult} e a
+ * troca é retomável pelo `exchangeId` — o buffer vive no Host.
+ */
+/** Pedido de uma pergunta lateral. */
+export interface BtwAskRequest {
+    readonly question: string;
+    readonly clientRequestId: string;
+}
+/** Rota efetivamente usada (herdada do pedido do pai). */
+export interface BtwRoute {
+    readonly provider: string;
+    readonly model: string;
+    readonly effort?: string;
+}
+/** Uso de tokens de uma troca lateral + derivados de cache/custo. */
+export interface BtwUsage {
+    readonly inputTokens: number;
+    readonly cacheReadTokens: number;
+    readonly cacheWriteTokens: number;
+    readonly outputTokens: number;
+    readonly cacheHitRatio: number | null;
+    readonly costUsd: number | null;
+}
+/** Uma troca do fio lateral (pergunta + resposta). */
+export interface BtwExchange {
+    readonly id: string;
+    readonly question: string;
+    readonly answer: string;
+    readonly reasoning?: string;
+    readonly at: string;
+    readonly usage?: BtwUsage;
+    readonly degraded?: 'tool-call-attempt' | 'max-tokens';
+    readonly openTurn: boolean;
+}
+/** Códigos de erro estáveis do serviço (usados pelo cliente e pelo Remote). */
+export declare const BTW_ERROR_CODES: readonly ["btw/no-header", "btw/subagent-unsupported", "btw/busy", "btw/too-long", "btw/aborted", "btw/provider", "btw/invalid-request", "btw/compat", "btw/disabled", "btw/internal"];
+/** Código de erro do serviço. */
+export type BtwErrorCode = (typeof BTW_ERROR_CODES)[number];
+/** Chunk do stream do `/btw` (Remote em modo `stream`). */
+export type BtwChunk = {
+    readonly kind: 'accepted';
+    readonly exchangeId: string;
+    readonly openTurn: boolean;
+    readonly route: BtwRoute;
+} | {
+    readonly kind: 'reasoning-delta';
+    readonly text: string;
+} | {
+    readonly kind: 'text-delta';
+    readonly text: string;
+} | {
+    readonly kind: 'degraded';
+    readonly reason: 'tool-call-attempt' | 'max-tokens';
+} | {
+    readonly kind: 'usage';
+    readonly usage: BtwUsage;
+} | {
+    readonly kind: 'done';
+    readonly exchange: BtwExchange;
+} | {
+    readonly kind: 'error';
+    readonly code: BtwErrorCode;
+    readonly message: string;
+    readonly retryable: boolean;
+};
+/** Estados da UI expostos em `data-btw-state` (barreira própria do E2E). */
+export declare const BTW_STATES: readonly ["idle", "accepting", "streaming", "done", "error", "degraded"];
+/** Estado da UI do cartão do `/btw`. */
+export type BtwState = (typeof BTW_STATES)[number];
+/** Tipos de chunk (ordem = contrato do stream). */
+export declare const BTW_CHUNK_KINDS: readonly ["accepted", "reasoning-delta", "text-delta", "degraded", "usage", "done", "error"];
+/** Tipo de chunk do stream. */
+export type BtwChunkKind = (typeof BTW_CHUNK_KINDS)[number];
+/** Estado do serviço exposto pelo Remote `status` (JSON-only). */
+export interface BtwStatus {
+    readonly enabled: boolean;
+    readonly compat: 'ok' | 'degraded';
+    readonly busy: boolean;
+    readonly persistence: 'memory' | 'none' | 'private-jsonl';
+    readonly promotion: 'available' | 'unavailable';
+}
+/** Recibo da promoção `f` (sessão-filha criada; F3-04). */
+export interface BtwPromoteReceipt {
+    readonly childId: string;
+    readonly name: string;
+}
+/**
+ * ACK do Remote `start` (transporte `(b)`): a troca abriu no Host e a rota foi
+ * resolvida ANTES do primeiro token. Os demais chunks chegam pelo `watch`.
+ */
+export interface BtwStartResult {
+    readonly exchangeId: string;
+    readonly route: BtwRoute;
+    readonly openTurn: boolean;
+}
+/** Namespace Cordis/Typert do serviço (`super(ctx, 'btw', { namespace: 'btw' })`). */
+export declare const BTW_NAMESPACE: "btw";
+/**
+ * Métodos Remote do serviço no transporte `(b)` (ordem estável): `start`/`watch`
+ * carregam a troca, `cancel` a aborta e os demais são o contrato do §5.3.
+ */
+export declare const BTW_REMOTE_METHODS: readonly ["start", "watch", "cancel", "list", "clear", "status", "promote"];
+/** Nome de um método Remote do serviço. */
+export type BtwRemoteMethod = (typeof BTW_REMOTE_METHODS)[number];
