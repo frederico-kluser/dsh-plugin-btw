@@ -86,17 +86,18 @@ describe('probe v3', { skip }, () => {
         { blocks: [{ type: 'text', text: 'pronto' }] },
       ],
     })
+    let settled: Promise<void> | undefined
     try {
       const parent = await composition.createParent('probe-c2')
       const seen: string[] = []
       ;(composition.ctx as unknown as { on(n: string, l: unknown): () => void }).on(
         'session/event',
         (session: Session, event: SessionEvent) => {
-          const data = event.data as { callId?: string }
-          seen.push(`${event.type}:${data.callId ?? ''}`)
+          const data = event.data as { callId?: string; message?: { toolCallId?: string } }
+          seen.push(`${event.type}:${data.callId ?? data.message?.toolCallId ?? ''}`)
         },
       )
-      const settled = composition.send(parent, 'leia os três')
+      settled = composition.send(parent, 'leia os três')
       const waitFor = async (predicate: () => boolean, label: string): Promise<void> => {
         const started = Date.now()
         while (!predicate()) {
@@ -124,6 +125,9 @@ describe('probe v3', { skip }, () => {
       await settled
       t.diagnostic(`c2 finished status=${parent.status} requests=${composition.server.requests.length}`)
     } finally {
+      startedSlow.release()
+      slow2Gate.release()
+      await settled?.catch(() => {})
       await composition.close()
     }
   })
