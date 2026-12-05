@@ -142,15 +142,18 @@ function packageFor(context) {
  * pela CLI foi executado; `no-engines-copy` → a CLI não imprimiu um comando
  * utilizável e repetimos com uma cópia do pacote SEM `engines.dsh`.
  */
-function attemptInstall(context, profile, packageDir) {
-  const add = () => runDsh(context, ['plugin', '--profile', profile, 'add', `link:${packageDir}`], { timeoutMs: 600_000 })
+function attemptInstall(context, profile, packageDir, home) {
+  // DSH_HOME SEMPRE explícito: sem ele o CLI instalaria no perfil REAL do
+  // operador (~/.dsh) — o home descartável é o único alvo válido (G2/G7).
+  const profileEnv = { DSH_HOME: home }
+  const add = () => runDsh(context, ['plugin', '--profile', profile, 'add', `link:${packageDir}`], { env: profileEnv, timeoutMs: 600_000 })
   let result = add()
   let transcript = `${result.stdout ?? ''}\n${result.stderr ?? ''}`
   if (result.status === 0) return { installed: true, route: 'direct', degraded: false, transcript: clip(redact(transcript)) }
 
   const refusal = /allow-version\s+(\S+)\s+--dsh-version\s+(\S+)/u.exec(transcript)
   if (refusal !== null) {
-    const allow = runDsh(context, ['plugin', '--profile', profile, 'allow-version', refusal[1], '--dsh-version', refusal[2], '--accept-risk'], { timeoutMs: 120_000 })
+    const allow = runDsh(context, ['plugin', '--profile', profile, 'allow-version', refusal[1], '--dsh-version', refusal[2], '--accept-risk'], { env: profileEnv, timeoutMs: 120_000 })
     transcript += `\n[allow-version saiu com ${allow.status}]\n${allow.stdout ?? ''}\n${allow.stderr ?? ''}`
     result = add()
     transcript += `\n[retry add saiu com ${result.status}]\n${result.stdout ?? ''}\n${result.stderr ?? ''}`
@@ -171,7 +174,7 @@ function attemptInstall(context, profile, packageDir) {
     delete manifest.engines.dsh
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
   }
-  result = runDsh(context, ['plugin', '--profile', profile, 'add', `link:${copyDir}`], { timeoutMs: 600_000 })
+  result = runDsh(context, ['plugin', '--profile', profile, 'add', `link:${copyDir}`], { env: profileEnv, timeoutMs: 600_000 })
   transcript += `\n[cópia sem engines saiu com ${result.status}]\n${result.stdout ?? ''}\n${result.stderr ?? ''}`
   if (result.status === 0) return { installed: true, route: 'no-engines-copy', degraded: true, transcript: clip(redact(transcript)) }
   return { installed: false, route: 'refused-by-engines', degraded: false, transcript: clip(redact(transcript)) }
@@ -228,7 +231,7 @@ function runS4(context) {
   check('isolated-home', true, `home=${home}`)
 
   const pkg = packageFor(context)
-  const install = attemptInstall(context, 'headless', pkg.packageDir)
+  const install = attemptInstall(context, 'headless', pkg.packageDir, home)
   check('install', install.installed, `route=${install.route}`)
   if (!install.installed) {
     return {
@@ -337,7 +340,7 @@ function runS5(context) {
     }
   }
   const pkg = packageFor(context)
-  const install = attemptInstall(context, 'web', pkg.packageDir)
+  const install = attemptInstall(context, 'web', pkg.packageDir, home)
   if (!install.installed) {
     return {
       status: 'fail',
