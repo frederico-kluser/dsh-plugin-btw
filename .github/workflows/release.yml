@@ -6,8 +6,14 @@
 # depois do release candidate aprovado:
 #   * push de tag `v*`      → `verify` + `stage` (npm stage publish; o TITULAR
 #     aprova com `npm stage approve <id>` + 2FA);
-#   * workflow_dispatch     → `dry-run` (padrão), `stage` ou `publish`
-#     (publicação direta só por dispatch explícito).
+#   * workflow_dispatch     → `dry-run` (padrão) ou `stage` (envia ao staging do
+#     npm; a publicação continua a ser a aprovação com 2FA do titular).
+#
+# NÃO existe modo `publish` (npm publish direto): a conta npm exige 2FA para
+# publicar direto, então `npm publish` no runner falha com EOTP — e o token de
+# release é "stage only" (A5 da F5-08). A publicação acontece SEMPRE por
+# `npm stage approve` (2FA do titular). Quando o trusted publishing (OIDC) for
+# configurado, o modo direto pode voltar sem token.
 #
 # Garantias de segurança:
 #   * `permissions: {}` no topo; cada job declara só o necessário;
@@ -36,12 +42,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "dry-run valida o pipeline; stage envia ao staging do npm; publish publica (irreversível)"
+        description: "dry-run valida o pipeline; stage envia ao staging do npm (a publicação é a aprovação com 2FA do titular)"
         type: choice
         options:
           - dry-run
           - stage
-          - publish
         default: dry-run
 
 # Privilégio mínimo no topo: os jobs declaram o que precisam.
@@ -219,15 +224,6 @@ jobs:
           if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
           npm stage publish ./dist/*.tgz --provenance --access public
 
-      - name: npm publish (publicação direta — só por dispatch explícito)
-        if: steps.mode.outputs.mode == 'publish'
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
-          npm publish ./dist/*.tgz --provenance --access public
-
       - name: Resumo do job
         if: always()
         run: |
@@ -238,8 +234,6 @@ jobs:
             echo
             if [ "${{ steps.mode.outputs.mode }}" = "stage" ]; then
               echo "**Aprovação (titular, 2FA):** \`npm stage list dsh-btw-sidecar\` → \`npm stage approve <id>\`"
-            elif [ "${{ steps.mode.outputs.mode }}" = "publish" ]; then
-              echo "**Publicação direta** por \`workflow_dispatch\` com \`mode=publish\`."
             else
               echo "Ensaio (\`dry-run\`): nada foi enviado ao registro."
             fi
