@@ -1,0 +1,171 @@
+{
+  "_doc": "Fontes do material do projeto dsh-plugin-btw para `coala.py sync`. rules: mode markdown|text|whole|pdf · type episodic|semantic|procedural · origin owner|agent|untrusted|system · tags aceitam {stem} {name} {dir} {rule}; a primeira regra que apanha um ficheiro ganha. code: o catálogo de código (símbolos por ficheiro) é automático — `include`/`exclude` são globs, `enabled: false` desliga. Ver references/instalar.md da coala-agent-skill.",
+  "version": 2,
+  "key_prefix": "btw",
+  "path_prefix": "",
+  "exclude": [],
+  "rules": [
+    {
+      "name": "contrato",
+      "include": ["AGENTS.md", "SECURITY.md"],
+      "mode": "markdown",
+      "type": "procedural",
+      "origin": "owner",
+      "tags": "governanca,contrato,regras,{stem}"
+    },
+    {
+      "name": "readme",
+      "include": ["README.md", "README.pt-BR.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "docs,readme,{stem}"
+    },
+    {
+      "name": "roadmap",
+      "include": ["ROADMAP.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "owner",
+      "tags": "roadmap,plano,dag",
+      "max_bytes": 4000000
+    },
+    {
+      "name": "changelog",
+      "include": ["CHANGELOG.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "changelog,release"
+    },
+    {
+      "name": "adr",
+      "include": ["docs/adr/*.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "owner",
+      "tags": "adr,decisao,arquitetura,{stem}"
+    },
+    {
+      "name": "gates",
+      "include": ["docs/gates/*.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "gate,aceitacao,{stem}"
+    },
+    {
+      "name": "validacao",
+      "include": ["docs/validation/*.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "validacao,evidencia,{stem}"
+    },
+    {
+      "name": "dados-validacao",
+      "include": ["docs/validation/*.json"],
+      "mode": "whole",
+      "type": "episodic",
+      "origin": "system",
+      "tags": "validacao,dados,{stem}"
+    },
+    {
+      "name": "upstream",
+      "include": ["docs/upstream/*.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "upstream,propostas,{stem}"
+    },
+    {
+      "name": "docs",
+      "include": ["docs/**/*.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "docs,{dir}"
+    },
+    {
+      "name": "raiz",
+      "include": ["CONTRIBUTING.md", "THIRD_PARTY_NOTICES.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "docs,{stem}"
+    },
+    {
+      "name": "readmes",
+      "include": ["**/README.md"],
+      "mode": "markdown",
+      "type": "semantic",
+      "origin": "agent",
+      "tags": "readme,{dir}"
+    },
+    {
+      "name": "github",
+      "include": [".github/**/*.md"],
+      "mode": "markdown",
+      "type": "procedural",
+      "origin": "agent",
+      "tags": "github,template,{stem}"
+    },
+    {
+      "name": "contratos",
+      "include": ["contracts/*.json"],
+      "mode": "whole",
+      "type": "procedural",
+      "origin": "system",
+      "tags": "contrato,dsh,{stem}"
+    },
+    {
+      "name": "workflows",
+      "include": [".github/workflows/*.yml"],
+      "mode": "whole",
+      "type": "procedural",
+      "origin": "system",
+      "tags": "ci,workflow,{stem}"
+    },
+    {
+      "name": "rulesets",
+      "include": [".github/rulesets/*.json"],
+      "mode": "whole",
+      "type": "procedural",
+      "origin": "system",
+      "tags": "governanca,ruleset,{stem}"
+    },
+    {
+      "name": "manifests",
+      "include": ["package.json", "tsconfig*.json", "pnpm-workspace.yaml", "cordis.patch.yml"],
+      "mode": "whole",
+      "type": "procedural",
+      "origin": "system",
+      "tags": "config,build,{stem}"
+    },
+    {
+      "name": "locale",
+      "include": ["locale/*.json"],
+      "mode": "whole",
+      "type": "semantic",
+      "origin": "system",
+      "tags": "i18n,meta,{stem}"
+    },
+    {
+      "name": "licencas",
+      "include": ["third_party/licenses/*/LICENSE", "docs/licenses/*.txt"],
+      "mode": "whole",
+      "type": "semantic",
+      "origin": "untrusted",
+      "tags": "licenca,terceiros,{stem}"
+    }
+  ],
+  "code": {
+    "enabled": true,
+    "include": [],
+    "exclude": []
+  },
+  "graph": {
+    "entities": [],
+    "edges": []
+  }
+}
