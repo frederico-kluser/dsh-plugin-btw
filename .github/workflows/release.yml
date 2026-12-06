@@ -15,6 +15,9 @@
 # `npm stage approve` (2FA do titular). Quando o trusted publishing (OIDC) for
 # configurado, o modo direto pode voltar sem token.
 #
+# O ensaio `dry-run` é idempotente: se a versão do tarball já está no registro,
+# ele termina com sucesso sem enviar nada (não há release nova a ensaiar).
+#
 # Garantias de segurança:
 #   * `permissions: {}` no topo; cada job declara só o necessário;
 #   * `id-token: write` SÓ no job `publish` (provenance/OIDC) — o job `verify`
@@ -207,13 +210,23 @@ jobs:
           fi
 
       - name: npm stage publish --dry-run (ensaio)
+        id: dryrun
         if: steps.mode.outputs.mode == 'dry-run'
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           if [ -n "${NPM_TOKEN:-}" ]; then export NODE_AUTH_TOKEN="$NPM_TOKEN"; fi
-          npm stage publish ./dist/*.tgz --dry-run --access public
+          TGZ="$(ls ./dist/*.tgz)"
+          VERSION="$(basename "$TGZ" .tgz)"
+          VERSION="${VERSION#dsh-btw-sidecar-}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "dsh-btw-sidecar@$VERSION" version >/dev/null 2>&1; then
+            echo "::notice::dsh-btw-sidecar@$VERSION já está publicado; o ensaio não se aplica."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm stage publish "$TGZ" --dry-run --access public
 
       - name: npm stage publish (staging; aprovação com 2FA do titular)
         if: steps.mode.outputs.mode == 'stage'
@@ -230,10 +243,12 @@ jobs:
           {
             echo "## release — modo efetivo: ${{ steps.mode.outputs.mode }}"
             echo
-            echo "Pacote publicado a partir do artefato \`package-tarball\` (SHA-256 reconferido)."
+            echo "Pacote verificado a partir do artefato \`package-tarball\` (SHA-256 reconferido)."
             echo
             if [ "${{ steps.mode.outputs.mode }}" = "stage" ]; then
               echo "**Aprovação (titular, 2FA):** \`npm stage list dsh-btw-sidecar\` → \`npm stage approve <id>\`"
+            elif [ "${{ steps.dryrun.outputs.skipped }}" = "true" ]; then
+              echo "Ensaio não aplicável: \`dsh-btw-sidecar@${{ steps.dryrun.outputs.version }}\` já está publicado; nada foi enviado."
             else
               echo "Ensaio (\`dry-run\`): nada foi enviado ao registro."
             fi
