@@ -73,7 +73,8 @@ The `release` workflow runs `npm stage publish`; the owner then approves the sta
 sending anything) and `stage` (sends the tarball to npm staging). There is deliberately **no
 direct-publish mode**: the npm account requires 2FA for direct publication and the release token is
 *stage only*, so `npm publish` from the runner fails with `EOTP`. Publication is always the owner's
-`npm stage approve`. Two practical constraints:
+`npm stage approve`. A `dry-run` is a successful **no-op** when the tarball's version is already on
+the registry: the rehearsal only applies to an unpublished version. Two practical constraints:
 
 - **Staged publishing / trusted publishing:** `npm trust github` requires the package to **already
   exist** on the registry. A trusted-publishing configuration also **expires** if the first publish
