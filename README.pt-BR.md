@@ -9,7 +9,7 @@
 
 **Faça uma pergunta lateral com `/btw` enquanto o agente continua trabalhando: ela enxerga a conversa inteira, responde num cartão acima do compositor, não escreve nada na sessão e nunca interrompe o turno.**
 
-[English](README.md) | [Português (Brasil)](README.pt-BR.md)
+[English](README.md) | [Português (Brasil)](README.pt-BR.md) | [简体中文](README.zh.md)
 
 <p align="center">
   <img src="docs/images/btw-demo.gif" alt="Demonstração: enquanto o agente migra um serviço de pagamentos e roda a suíte de testes, o usuário digita /btw how does withRetry handle a 429 from the gateway?; a resposta chega em streaming num cartão acima do compositor, um follow-up sai do próprio cartão, o agente termina o turno e, com o cartão escondido, o transcript não tem rastro das perguntas laterais" width="854">

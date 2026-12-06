@@ -9,7 +9,7 @@
 
 **Ask a side question with `/btw` while the agent keeps working: it sees the whole conversation, answers in a card above the composer, writes nothing to the session and never interrupts the turn.**
 
-[English](README.md) | [Português (Brasil)](README.pt-BR.md)
+[English](README.md) | [Português (Brasil)](README.pt-BR.md) | [简体中文](README.zh.md)
 
 <p align="center">
   <img src="docs/images/btw-demo.gif" alt="Demo: while the agent migrates a payments service and runs its test suite, the user types /btw how does withRetry handle a 429 from the gateway?; the answer streams into a card above the composer, a follow-up is asked from the card, the agent finishes its turn, and hiding the card leaves a transcript with no trace of the side questions" width="854">
@@ -487,6 +487,8 @@ BtwSidecarService ── dsh-compat ── snapshot ── request-builder ─�
 ```
 
 </details>
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
 
 The layer diagram, the `ask()` / open-turn / promotion sequence diagrams, the request anatomy (field
 by field), the module-to-test map and the ADR table are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

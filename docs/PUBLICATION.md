@@ -14,6 +14,10 @@ community post draft. Copy from here — do not re-invent the wording in another
 
 > Faça uma pergunta lateral com `/btw`: ela enxerga a conversa inteira, não usa ferramentas, não escreve nada na sessão e nunca interrompe o agente.
 
+**简体中文 (used verbatim in Chinese posts):**
+
+> 用 `/btw` 提出一个侧问：它能看见完整对话、不使用任何工具、不向会话写入任何内容，也绝不打断智能体。
+
 The sentence states only verifiable behavior (R1–R4): it sees the conversation, it uses no tools, it
 writes nothing to the session, it does not interrupt the agent. It makes **no cost promise** — the
 cache is best-effort and measured numbers live in the README and in `docs/validation/`.
@@ -30,6 +34,11 @@ section). The repository stays private until the release task publishes it: whil
 `github:` install and the npm registry links are expected to fail, and the documentation linter treats
 them as warnings (`docs/INSTALL.md` is the pending page owned by the release documentation task).
 
+**Current state (2026-12-06):** the repository is public, `dsh-btw-sidecar@0.2.0` is published on npm
+with provenance, and the release `v0.2.0` exists. The repository authorizes the community hub
+[DSH Plugin](https://dsh-plugin.org/) to list it (the required listing statement is at the end of
+`README.md`); the hub scans the `dsh-plugin` topic automatically.
+
 <a id="topics"></a>
 ## 3. Repository topics
 
@@ -39,6 +48,9 @@ them as warnings (`docs/INSTALL.md` is the pending page owned by the release doc
 The first four are mandatory; the rest are descriptive. Do not add a topic about a feature the package
 does not have (for example `tools` or `subagents` alone: promotion is documented, but the side
 question itself is tool-free).
+
+Applied topics (2026-12-06): `dsh-plugin`, `deepseek-harness`, `dsh`, `cordis`, `cordis-plugin`,
+`btw`, `side-question`, `kv-cache`, `nodejs`, `typescript`.
 
 <a id="draft-post"></a>
 ## 4. Draft post for "Show Your Plugins!"
@@ -79,11 +91,16 @@ MIT licensed. Feedback and corrections welcome — including to the comparison t
 <a id="communities"></a>
 ## 5. Community directories (optional)
 
-Optional, and only after the maintainer's review: DSH plugin lists/awesome lists and the project's
-Discussions. Each submission uses the same value sentence and the same honest limitations. Do not
-submit to a directory whose rules require a public release before the repository is public; do not
-create accounts, tokens or calendar entries for publication without an explicit request from the
-maintainer.
+The maintainer authorized autonomous promotion on 2026-12-06. The verified channels, exact submission
+rules, per-channel status and ready-to-publish drafts live in
+[`docs/promotion/SUBMISSION-CHANNELS.md`](promotion/SUBMISSION-CHANNELS.md) and
+[`docs/promotion/POSTS.md`](promotion/POSTS.md); every action is recorded in
+[`docs/promotion/TRACKING.md`](promotion/TRACKING.md).
+
+Rules kept regardless of the authorization: one submission per directory, no duplicate posts, no
+vote/star solicitation, no created accounts or tokens, and the rules of each channel win over this
+document. The «Show Your Plugins!» post already exists (deepseek-ai/deepseek-harness discussion
+#14992); update it instead of creating another.
 
 <a id="checklist"></a>
 ## 6. Pre-publication checklist
@@ -94,4 +111,8 @@ maintainer.
 - [ ] Topics from §3 applied; no duplicates.
 - [ ] npm package name `dsh-btw-sidecar` is the repository's package name (checked in the manifest).
 - [ ] `node docs/tools/check-docs.mjs --config --external --strict` passes on the release commit.
+- [ ] `README.zh.md` exists, is linked from the three language switchers and is included in
+  `package.json#files`.
+- [ ] `screenshots.json` (1–8 GitHub-hosted images) and `assets/icon-180.png` (raster, used as the
+  storefront tile) are committed.
 - [ ] The release itself follows `docs/RELEASING.md`.
