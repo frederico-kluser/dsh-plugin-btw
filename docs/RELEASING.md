@@ -60,15 +60,20 @@ git tag -a v<version> -m "v<version>"
 git push origin v<version>
 ```
 
-The tag workflow (`release.yml`) publishes the package. npm publication of a version is irreversible;
-verify the tarball before tagging, never after.
+The tag workflow (`release.yml`) stages the package; the owner publishes it with the 2FA approval
+described below. npm publication of a version is irreversible; verify the tarball before tagging,
+never after.
 
 <a id="publish"></a>
 ## 4. Publishing
 
-The `release` workflow runs the publish step (`npm stage publish` or the equivalent staged publish)
-and waits for the owner's approval with **2FA**; the published package must carry provenance. Two
-practical constraints:
+The `release` workflow runs `npm stage publish`; the owner then approves the staged version with
+**2FA** (`npm stage approve <id>`), and the published package must carry provenance. The
+`workflow_dispatch` input has two values: `dry-run` (the default; validates the pipeline without
+sending anything) and `stage` (sends the tarball to npm staging). There is deliberately **no
+direct-publish mode**: the npm account requires 2FA for direct publication and the release token is
+*stage only*, so `npm publish` from the runner fails with `EOTP`. Publication is always the owner's
+`npm stage approve`. Two practical constraints:
 
 - **Staged publishing / trusted publishing:** `npm trust github` requires the package to **already
   exist** on the registry. A trusted-publishing configuration also **expires** if the first publish
